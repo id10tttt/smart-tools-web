@@ -1,8 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, Globe, Moon, Sun } from 'lucide-react'
+import { Check, ChevronDown, Globe, Home, Moon, Sun } from 'lucide-react'
 import { manualTranslations } from '../i18n/manual'
 import { LOCALES, type Locale, type Translations } from '../i18n/types'
 import { GiggleLogo } from './PlatformIcons'
+
+const HOME_URL = 'https://gigglefone.com/'
 
 interface NavbarProps {
   t: Translations
@@ -45,7 +47,7 @@ export function Navbar({
     <header className="sticky top-0 z-40 border-b border-zinc-200/80 bg-white/80 backdrop-blur-xl dark:border-white/[0.08] dark:bg-[#09090B]/80">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6 lg:px-8">
         <a
-          href="#"
+          href={HOME_URL}
           className="flex items-center gap-2.5 text-zinc-950 transition-opacity hover:opacity-90 dark:text-white"
         >
           <GiggleLogo className="h-8 w-8 shrink-0" />
@@ -61,33 +63,41 @@ export function Navbar({
         <nav className="hidden items-center gap-1 rounded-full border border-zinc-200/80 bg-zinc-100/70 p-1 text-xs font-medium text-zinc-600 dark:border-white/[0.08] dark:bg-white/[0.03] dark:text-zinc-300 md:flex">
           <a
             href="#desktop"
-            className="rounded-full px-3.5 py-1.5 transition-colors hover:bg-white hover:text-zinc-950 dark:hover:bg-white/10 dark:hover:text-white"
+            className="whitespace-nowrap rounded-full px-2.5 py-1.5 transition-colors hover:bg-white hover:text-zinc-950 dark:hover:bg-white/10 dark:hover:text-white lg:px-3.5"
           >
             {t.nav.desktop}
           </a>
           <a
             href="#mobile"
-            className="rounded-full px-3.5 py-1.5 transition-colors hover:bg-white hover:text-zinc-950 dark:hover:bg-white/10 dark:hover:text-white"
+            className="whitespace-nowrap rounded-full px-2.5 py-1.5 transition-colors hover:bg-white hover:text-zinc-950 dark:hover:bg-white/10 dark:hover:text-white lg:px-3.5"
           >
             {t.nav.mobile}
           </a>
           <a
             href="#capabilities"
-            className="rounded-full px-3.5 py-1.5 transition-colors hover:bg-white hover:text-zinc-950 dark:hover:bg-white/10 dark:hover:text-white"
+            className="whitespace-nowrap rounded-full px-2.5 py-1.5 transition-colors hover:bg-white hover:text-zinc-950 dark:hover:bg-white/10 dark:hover:text-white lg:px-3.5"
           >
             {t.nav.capabilities}
           </a>
           <a
             href="#guide"
-            className="rounded-full px-3.5 py-1.5 transition-colors hover:bg-white hover:text-zinc-950 dark:hover:bg-white/10 dark:hover:text-white"
+            className="whitespace-nowrap rounded-full px-2.5 py-1.5 transition-colors hover:bg-white hover:text-zinc-950 dark:hover:bg-white/10 dark:hover:text-white lg:px-3.5"
           >
             {t.nav.guide}
           </a>
           <a
             href="#docs"
-            className="rounded-full px-3.5 py-1.5 transition-colors hover:bg-white hover:text-zinc-950 dark:hover:bg-white/10 dark:hover:text-white"
+            className="whitespace-nowrap rounded-full px-2.5 py-1.5 transition-colors hover:bg-white hover:text-zinc-950 dark:hover:bg-white/10 dark:hover:text-white lg:px-3.5"
           >
             {manualTranslations[locale].navLabel}
+          </a>
+          <span className="mx-0.5 h-3.5 w-px bg-zinc-300/80 dark:bg-white/10" aria-hidden="true" />
+          <a
+            href={HOME_URL}
+            className="flex items-center gap-1 whitespace-nowrap rounded-full px-2.5 py-1.5 text-amber-700 transition-colors hover:bg-white hover:text-amber-800 dark:text-amber-300 dark:hover:bg-white/10 dark:hover:text-amber-200 lg:px-3.5"
+          >
+            <Home className="h-3.5 w-3.5 shrink-0" />
+            <span>{t.nav.home}</span>
           </a>
         </nav>
 

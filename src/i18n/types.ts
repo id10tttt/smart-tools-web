@@ -26,6 +26,7 @@ export interface Translations {
     mobile: string
     capabilities: string
     guide: string
+    home: string
     toggleTheme: string
     selectLanguage: string
   }
