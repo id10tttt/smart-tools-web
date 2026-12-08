@@ -75,7 +75,7 @@ export const translations: Record<Locale, Translations> = {
     },
     platforms: {
       macos_arm64: 'macOS (Apple Silicon)',
-      macos_arm64_sub: 'M1 / M2 / M3 / M4',
+      macos_arm64_sub: 'M-series (arm64)',
       macos_x86_64: 'macOS (Intel)',
       macos_x86_64_sub: 'x86_64',
       win: 'Windows',
@@ -168,7 +168,7 @@ export const translations: Record<Locale, Translations> = {
       items: [
         {
           question: 'How do I choose between macOS Apple Silicon and Intel?',
-          answer: 'Click the Apple icon in the top-left corner of your screen and open "About This Mac". If you see Apple M1, M2, M3, or M4, download Apple Silicon (arm64). If it says Intel, download Intel (x86_64).',
+          answer: 'Click the Apple icon in the top-left corner of your screen and open "About This Mac". If you see an Apple M-series chip, download Apple Silicon (arm64). If it says Intel, download Intel (x86_64).',
         },
         {
           question: 'How do I install Giggle PDA on a new Android device?',
@@ -220,7 +220,7 @@ export const translations: Record<Locale, Translations> = {
     },
     platforms: {
       macos_arm64: 'macOS (Apple Silicon)',
-      macos_arm64_sub: 'M1 / M2 / M3 / M4 芯片',
+      macos_arm64_sub: 'M 系列芯片 (arm64)',
       macos_x86_64: 'macOS (Intel)',
       macos_x86_64_sub: 'x86_64 架构',
       win: 'Windows',
@@ -313,7 +313,7 @@ export const translations: Record<Locale, Translations> = {
       items: [
         {
           question: 'macOS 如何区分 Apple Silicon 和 Intel 版本？',
-          answer: '点击屏幕左上角苹果图标 →「关于本机」。若显示 Apple M1 / M2 / M3 / M4 芯片，请选择 Apple Silicon（arm64）版本；若显示 Intel 处理器，请选择 Intel（x86_64）版本。',
+          answer: '点击屏幕左上角苹果图标 →「关于本机」。若显示 Apple M 系列芯片，请选择 Apple Silicon（arm64）版本；若显示 Intel 处理器，请选择 Intel（x86_64）版本。',
         },
         {
           question: '新 Android PDA 如何首次安装？',
@@ -365,7 +365,7 @@ export const translations: Record<Locale, Translations> = {
     },
     platforms: {
       macos_arm64: 'macOS (Apple Silicon)',
-      macos_arm64_sub: 'M1 / M2 / M3 / M4 晶片',
+      macos_arm64_sub: 'M 系列晶片 (arm64)',
       macos_x86_64: 'macOS (Intel)',
       macos_x86_64_sub: 'x86_64 架構',
       win: 'Windows',
@@ -458,7 +458,7 @@ export const translations: Record<Locale, Translations> = {
       items: [
         {
           question: '如何區分 macOS Apple Silicon 與 Intel 版本？',
-          answer: '點擊螢幕左上角蘋果圖示 →「關於這台 Mac」。若顯示 Apple M1 / M2 / M3 / M4 晶片，請選擇 Apple Silicon（arm64）；若顯示 Intel 處理器，請選擇 Intel（x86_64）。',
+          answer: '點擊螢幕左上角蘋果圖示 →「關於這台 Mac」。若顯示 Apple M 系列晶片，請選擇 Apple Silicon（arm64）；若顯示 Intel 處理器，請選擇 Intel（x86_64）。',
         },
         {
           question: '如何在新的 Android PDA 上首次安裝？',
@@ -510,7 +510,7 @@ export const translations: Record<Locale, Translations> = {
     },
     platforms: {
       macos_arm64: 'macOS (Apple Silicon)',
-      macos_arm64_sub: 'M1 / M2 / M3 / M4',
+      macos_arm64_sub: 'M シリーズ (arm64)',
       macos_x86_64: 'macOS (Intel)',
       macos_x86_64_sub: 'x86_64',
       win: 'Windows',
@@ -603,7 +603,7 @@ export const translations: Record<Locale, Translations> = {
       items: [
         {
           question: 'macOS の Apple Silicon 版と Intel 版の見分け方は？',
-          answer: '画面左上の Apple メニュー →「この Mac について」を開き、Apple M1/M2/M3/M4 と表示されていれば Apple Silicon (arm64)、Intel と表示されていれば Intel (x86_64) を選択してください。',
+          answer: '画面左上の Apple メニュー →「この Mac について」を開き、Apple M シリーズチップと表示されていれば Apple Silicon (arm64)、Intel と表示されていれば Intel (x86_64) を選択してください。',
         },
         {
           question: '新しい Android PDA に初回インストールするには？',
@@ -655,7 +655,7 @@ export const translations: Record<Locale, Translations> = {
     },
     platforms: {
       macos_arm64: 'macOS (Apple Silicon)',
-      macos_arm64_sub: 'M1 / M2 / M3 / M4',
+      macos_arm64_sub: 'Puce série M (arm64)',
       macos_x86_64: 'macOS (Intel)',
       macos_x86_64_sub: 'x86_64',
       win: 'Windows',
@@ -748,7 +748,7 @@ export const translations: Record<Locale, Translations> = {
       items: [
         {
           question: 'Comment choisir entre macOS Apple Silicon et Intel ?',
-          answer: 'Ouvrez le menu Pomme en haut à gauche puis « À propos de ce Mac ». Si une puce Apple M1/M2/M3/M4 apparaît, choisissez Apple Silicon (arm64) ; sinon, choisissez Intel (x86_64).',
+          answer: 'Ouvrez le menu Pomme en haut à gauche puis « À propos de ce Mac ». Si une puce Apple série M apparaît, choisissez Apple Silicon (arm64) ; sinon, choisissez Intel (x86_64).',
         },
         {
           question: 'Comment installer Giggle PDA sur un nouvel appareil Android ?',
@@ -800,7 +800,7 @@ export const translations: Record<Locale, Translations> = {
     },
     platforms: {
       macos_arm64: 'macOS (Apple Silicon)',
-      macos_arm64_sub: 'M1 / M2 / M3 / M4',
+      macos_arm64_sub: 'Chip serie M (arm64)',
       macos_x86_64: 'macOS (Intel)',
       macos_x86_64_sub: 'x86_64',
       win: 'Windows',
@@ -893,7 +893,7 @@ export const translations: Record<Locale, Translations> = {
       items: [
         {
           question: '¿Cómo saber si mi Mac usa Apple Silicon o Intel?',
-          answer: 'Haz clic en el icono de Apple en la esquina superior izquierda → "Acerca de este Mac". Si indica Apple M1/M2/M3/M4, descarga Apple Silicon (arm64); si indica Intel, descarga Intel (x86_64).',
+          answer: 'Haz clic en el icono de Apple en la esquina superior izquierda → "Acerca de este Mac". Si indica un chip Apple serie M, descarga Apple Silicon (arm64); si indica Intel, descarga Intel (x86_64).',
         },
         {
           question: '¿Cómo instalo Giggle PDA en un nuevo dispositivo Android?',
@@ -945,7 +945,7 @@ export const translations: Record<Locale, Translations> = {
     },
     platforms: {
       macos_arm64: 'macOS (Apple Silicon)',
-      macos_arm64_sub: 'M1 / M2 / M3 / M4',
+      macos_arm64_sub: 'Chip serie M (arm64)',
       macos_x86_64: 'macOS (Intel)',
       macos_x86_64_sub: 'x86_64',
       win: 'Windows',
@@ -1038,7 +1038,7 @@ export const translations: Record<Locale, Translations> = {
       items: [
         {
           question: 'Come scegliere tra macOS Apple Silicon e Intel?',
-          answer: 'Fai clic sull’icona Apple in alto a sinistra e apri "Informazioni su questo Mac". Se vedi Apple M1/M2/M3/M4, scarica Apple Silicon (arm64); se vedi Intel, scarica Intel (x86_64).',
+          answer: 'Fai clic sull’icona Apple in alto a sinistra e apri "Informazioni su questo Mac". Se vedi un chip Apple serie M, scarica Apple Silicon (arm64); se vedi Intel, scarica Intel (x86_64).',
         },
         {
           question: 'Come installare Giggle PDA su un nuovo dispositivo Android?',
