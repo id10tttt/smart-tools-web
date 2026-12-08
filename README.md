@@ -25,18 +25,18 @@ npm run dev
 内置多阶段 `Dockerfile`（Node 构建 + 轻量 `nginx:1.27-alpine` 运行时）与 `docker-compose.yml`，容器内已自带 `/manifests/desktop.json`、`/manifests/android.json` 腾讯 COS 清单反代与 `/healthz` 健康检查。
 
 ```bash
-# 构建并后台启动（默认映射宿主机 8080 -> 容器 80）
+# 构建并后台启动（默认映射宿主机 8173 -> 容器 80）
 docker compose up -d --build
 
 # 自定义端口或 COS 域名启动
-PORT=3080 COS_HOST=giggletrade-1257877234.cos.ap-hongkong.myqcloud.com docker compose up -d --build
+PORT=8173 COS_HOST=giggletrade-1257877234.cos.ap-hongkong.myqcloud.com docker compose up -d --build
 ```
 
-若宿主机已有外层 Nginx 负责 HTTPS 证书与域名，只需反代到容器端口即可：
+宿主机外层 Nginx（域名 `apps.giggletrade.com`）可直接参考 `nginx.conf.example`，将流量反代至 `http://127.0.0.1:8173`：
 
 ```nginx
 location / {
-    proxy_pass http://127.0.0.1:8080;
+    proxy_pass http://127.0.0.1:8173;
     proxy_set_header Host $host;
     proxy_set_header X-Real-IP $remote_addr;
     proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;

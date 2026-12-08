@@ -10,6 +10,6 @@ services:
     container_name: giggle-downloads-web
     restart: unless-stopped
     ports:
-      - "${PORT:-8080}:80"
+      - "${PORT:-8173}:80"
     environment:
       COS_HOST: "${COS_HOST:-giggletrade-1257877234.cos.ap-hongkong.myqcloud.com}"

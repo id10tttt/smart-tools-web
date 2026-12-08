@@ -1,5 +1,5 @@
 import { ArrowDown, Download, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react'
-import type { AppStoreResolution } from '../config/releases'
+import { DOCS_IMAGE_BASE_URL, type AppStoreResolution } from '../config/releases'
 import type { AndroidManifest, DesktopManifest } from '../hooks/useManifests'
 import type { DetectedPlatform } from '../hooks/usePlatformDetect'
 import type { Translations } from '../i18n/types'
@@ -202,7 +202,7 @@ export function Hero({ t, platform, desktop, android, loading, iosStore }: HeroP
                   </span>
                 </div>
                 <img
-                  src="/screenshots/desktop/08-label-printing.jpg"
+                  src={`${DOCS_IMAGE_BASE_URL}/desktop/08-label-printing.jpg`}
                   alt="Giggle Desktop Workstation Preview"
                   className="block w-full object-cover"
                 />

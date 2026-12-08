@@ -1,4 +1,7 @@
+import { DOCS_IMAGE_BASE_URL } from '../../config/releases'
 import type { Locale } from '../types'
+
+const docImg = (path: string) => `${DOCS_IMAGE_BASE_URL}/${path}`
 
 export type ScreenshotFrame = 'desktop' | 'mobile' | 'compact'
 
@@ -11,7 +14,7 @@ export interface ChapterScreenshot {
 export const CHAPTER_SCREENSHOTS: Record<string, ChapterScreenshot[]> = {
   'ios-setup': [
     {
-      src: '/screenshots/ios/01-settings.jpg',
+      src: docImg('ios/01-settings.jpg'),
       frame: 'mobile',
       captions: {
         'zh-CN': '设置页（Settings）：配置主题、语言、质检方案（Standard QC）、启用的检测项、允许定级、上传地址与自动上传开关',
@@ -24,7 +27,7 @@ export const CHAPTER_SCREENSHOTS: Record<string, ChapterScreenshot[]> = {
       },
     },
     {
-      src: '/screenshots/ios/02-inspection-items.jpg',
+      src: docImg('ios/02-inspection-items.jpg'),
       frame: 'mobile',
       captions: {
         'zh-CN': '自定义检测项（Inspection Items）：支持按业务需求灵活开关 43 项硬件与外观检测，或一键全选',
@@ -37,7 +40,7 @@ export const CHAPTER_SCREENSHOTS: Record<string, ChapterScreenshot[]> = {
       },
     },
     {
-      src: '/screenshots/ios/03-allowed-grades.jpg',
+      src: docImg('ios/03-allowed-grades.jpg'),
       frame: 'mobile',
       captions: {
         'zh-CN': '允许定级配置（Allowed Grades）：自由开启或关闭 A+ / A / A2 / B / C 等可选成色等级，规范质检定级标准',
@@ -53,7 +56,7 @@ export const CHAPTER_SCREENSHOTS: Record<string, ChapterScreenshot[]> = {
 
   'ios-flow': [
     {
-      src: '/screenshots/ios/04-progress-home.jpg',
+      src: docImg('ios/04-progress-home.jpg'),
       frame: 'mobile',
       captions: {
         'zh-CN': '质检进度主页（Test Progress）：顶部显示机型与总进度（0/40），点击「Resume」继续检测或「Retest」重新开始，下方可点选任意单项进入',
@@ -69,7 +72,7 @@ export const CHAPTER_SCREENSHOTS: Record<string, ChapterScreenshot[]> = {
 
   'ios-tests': [
     {
-      src: '/screenshots/ios/05-lcd-check.jpg',
+      src: docImg('ios/05-lcd-check.jpg'),
       frame: 'mobile',
       captions: {
         'zh-CN': 'LCD 屏幕坏点检查：点击按钮循环切换 RGB 纯色背光排查屏幕缺陷，底部可填写备注并判定 Failed / Passed',
@@ -82,7 +85,7 @@ export const CHAPTER_SCREENSHOTS: Record<string, ChapterScreenshot[]> = {
       },
     },
     {
-      src: '/screenshots/ios/06-touchscreen.jpg',
+      src: docImg('ios/06-touchscreen.jpg'),
       frame: 'mobile',
       captions: {
         'zh-CN': '触屏灵敏度测试：黑底四边与双对角全覆盖目标圆点，手指依次划过全部目标点后自动判定通过',
@@ -95,7 +98,7 @@ export const CHAPTER_SCREENSHOTS: Record<string, ChapterScreenshot[]> = {
       },
     },
     {
-      src: '/screenshots/ios/07-audio-outputs.jpg',
+      src: docImg('ios/07-audio-outputs.jpg'),
       frame: 'mobile',
       captions: {
         'zh-CN': '音频输出检测（Audio outputs）：分别测试扬声器（Speaker）与听筒（Earpiece），支持播放测试音与录音回放确认',
@@ -108,7 +111,7 @@ export const CHAPTER_SCREENSHOTS: Record<string, ChapterScreenshot[]> = {
       },
     },
     {
-      src: '/screenshots/ios/08-accelerometer.jpg',
+      src: docImg('ios/08-accelerometer.jpg'),
       frame: 'mobile',
       captions: {
         'zh-CN': '重力加速度传感器（Accelerometer）：倾斜手机使 Giggle 笑脸小球触碰三边即可验证传感器响应正常',
@@ -121,7 +124,7 @@ export const CHAPTER_SCREENSHOTS: Record<string, ChapterScreenshot[]> = {
       },
     },
     {
-      src: '/screenshots/ios/09-nfc-test.jpg',
+      src: docImg('ios/09-nfc-test.jpg'),
       frame: 'mobile',
       captions: {
         'zh-CN': 'NFC 检测：将 NFC 标签贴近手机顶部，调用 iOS 原生「Ready to Scan」弹窗完成 NFC / NDEF 读取测试',
@@ -134,7 +137,7 @@ export const CHAPTER_SCREENSHOTS: Record<string, ChapterScreenshot[]> = {
       },
     },
     {
-      src: '/screenshots/ios/10-rear-camera.jpg',
+      src: docImg('ios/10-rear-camera.jpg'),
       frame: 'mobile',
       captions: {
         'zh-CN': '后置多焦段摄像头检测（Rear Camera）：支持 1x / 2x / 5x 镜头切换与实拍画质确认',
@@ -150,7 +153,7 @@ export const CHAPTER_SCREENSHOTS: Record<string, ChapterScreenshot[]> = {
 
   'ios-report': [
     {
-      src: '/screenshots/ios/11-quality-issues.jpg',
+      src: docImg('ios/11-quality-issues.jpg'),
       frame: 'mobile',
       captions: {
         'zh-CN': '不良项细化记录（Quality issues）：判定异常时可勾选具体问题标签（如暗斑、对焦异常、抖动、水印）并填写 Remark，自动归入最终报告',
@@ -166,7 +169,7 @@ export const CHAPTER_SCREENSHOTS: Record<string, ChapterScreenshot[]> = {
 
   'desktop-entry': [
     {
-      src: '/screenshots/desktop/01-login-no-signin.jpg',
+      src: docImg('desktop/01-login-no-signin.jpg'),
       frame: 'desktop',
       captions: {
         'zh-CN': '登录页红框处：点击右下角「Use without signing in」进入免登录工具模式，或直接从顶部打开「Activate & Reset」',
@@ -179,7 +182,7 @@ export const CHAPTER_SCREENSHOTS: Record<string, ChapterScreenshot[]> = {
       },
     },
     {
-      src: '/screenshots/desktop/02-workspace-home.png',
+      src: docImg('desktop/02-workspace-home.png'),
       frame: 'desktop',
       captions: {
         'zh-CN': '免登录工具主窗口：左侧提供打标、模板编辑、型号/颜色映射、配置与日志；顶部可随时切换 iDevice、激活与重置和语言',
@@ -192,7 +195,7 @@ export const CHAPTER_SCREENSHOTS: Record<string, ChapterScreenshot[]> = {
       },
     },
     {
-      src: '/screenshots/desktop/09-tabs-menu.png',
+      src: docImg('desktop/09-tabs-menu.png'),
       frame: 'compact',
       captions: {
         'zh-CN': '多标签页管理：在顶部已打开的功能标签上点击右键，可快速「关闭其他标签」或「关闭全部标签」',
@@ -208,7 +211,7 @@ export const CHAPTER_SCREENSHOTS: Record<string, ChapterScreenshot[]> = {
 
   'desktop-idevice': [
     {
-      src: '/screenshots/desktop/03-idevice.png',
+      src: docImg('desktop/03-idevice.png'),
       frame: 'desktop',
       captions: {
         'zh-CN': 'iDevice 设备直读窗口：连接 iPhone 并点击信任后，自动展示设备型号、颜色代码、UDID、IMEI/IMEI2、序列号及电池健康与循环次数',
@@ -224,7 +227,7 @@ export const CHAPTER_SCREENSHOTS: Record<string, ChapterScreenshot[]> = {
 
   'desktop-activate': [
     {
-      src: '/screenshots/desktop/04-activate-options.png',
+      src: docImg('desktop/04-activate-options.png'),
       frame: 'desktop',
       captions: {
         'zh-CN': 'Activate & Reset 窗口：红框标出内置 iOS 组件版本，右侧可按需勾选「自动激活 / 自动下发 Wi-Fi / 自动安装应用 / 激活后关机」',
@@ -237,7 +240,7 @@ export const CHAPTER_SCREENSHOTS: Record<string, ChapterScreenshot[]> = {
       },
     },
     {
-      src: '/screenshots/desktop/05-activate-configured.png',
+      src: docImg('desktop/05-activate-configured.png'),
       frame: 'desktop',
       captions: {
         'zh-CN': '配置示例：选择设备语言、填写 Wi-Fi 与密码，并勾选「Auto-activate + Auto-install app」后即可选定质检方案（如 Standard QC）批量执行',
@@ -253,7 +256,7 @@ export const CHAPTER_SCREENSHOTS: Record<string, ChapterScreenshot[]> = {
 
   'desktop-print': [
     {
-      src: '/screenshots/desktop/06-settings-printer.png',
+      src: docImg('desktop/06-settings-printer.png'),
       frame: 'desktop',
       captions: {
         'zh-CN': '配置页面（Settings）：选择默认热敏打印机、一键「安装或修复标签打印机驱动」、绑定默认模板与自动打印，并在下方为不同打印机配置 DPI（203/300）',
@@ -266,7 +269,7 @@ export const CHAPTER_SCREENSHOTS: Record<string, ChapterScreenshot[]> = {
       },
     },
     {
-      src: '/screenshots/desktop/07-template-editor.jpg',
+      src: docImg('desktop/07-template-editor.jpg'),
       frame: 'desktop',
       captions: {
         'zh-CN': '可视化模板编辑器（Template editor）：左侧拖拽字段（IMEI 条码、型号、颜色、电池健康、循环次数、S/N 条码等），中间实时预览画布尺寸与边距',
@@ -279,7 +282,7 @@ export const CHAPTER_SCREENSHOTS: Record<string, ChapterScreenshot[]> = {
       },
     },
     {
-      src: '/screenshots/desktop/08-label-printing.jpg',
+      src: docImg('desktop/08-label-printing.jpg'),
       frame: 'desktop',
       captions: {
         'zh-CN': '本地打标工作台（Label printing）：左侧展示设备直读参数并支持自动打印/自动激活/关机快捷操作，右侧核对最终标签预览后点击打印',
