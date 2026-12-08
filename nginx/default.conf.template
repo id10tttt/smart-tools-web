@@ -1,0 +1,56 @@
+server {
+    listen 80;
+    server_name _;
+
+    root /usr/share/nginx/html;
+    index index.html;
+
+    # 启用 gzip 压缩
+    gzip on;
+    gzip_min_length 1024;
+    gzip_types text/plain text/css application/json application/javascript text/xml application/xml image/svg+xml;
+
+    # 容器健康检查端点
+    location = /healthz {
+        access_log off;
+        default_type text/plain;
+        return 200 "ok\n";
+    }
+
+    # 反代腾讯 COS 桌面端发版清单
+    location = /manifests/desktop.json {
+        proxy_pass https://${COS_HOST}/latest/manifest.json;
+        proxy_ssl_server_name on;
+        proxy_set_header Host ${COS_HOST};
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 10s;
+        add_header Cache-Control "no-cache, no-store, must-revalidate";
+    }
+
+    # 反代腾讯 COS Android PDA 发版清单
+    location = /manifests/android.json {
+        proxy_pass https://${COS_HOST}/android/release/latest/manifest.json;
+        proxy_ssl_server_name on;
+        proxy_set_header Host ${COS_HOST};
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 10s;
+        add_header Cache-Control "no-cache, no-store, must-revalidate";
+    }
+
+    # Vite 构建产物（带内容 hash）长缓存
+    location /assets/ {
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+    }
+
+    # 截图与品牌资源缓存
+    location ~* ^/(screenshots|brand)/ {
+        expires 7d;
+        add_header Cache-Control "public";
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+        add_header Cache-Control "no-cache";
+    }
+}

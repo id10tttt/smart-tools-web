@@ -1,0 +1,46 @@
+# Giggle 软件下载中心 Nginx 配置示例
+# 推荐部署为独立子域名（如 download.yourdomain.com），
+# 如需挂在主站子路径下（如 /downloads/），请在 vite.config.ts 中设置 base: '/downloads/'。
+
+server {
+    listen 80;
+    server_name download.yourdomain.com;
+    return 301 https://$host$request_uri;
+}
+
+server {
+    listen 443 ssl http2;
+    server_name download.yourdomain.com;
+
+    ssl_certificate     /etc/nginx/certs/download.yourdomain.com.pem;
+    ssl_certificate_key /etc/nginx/certs/download.yourdomain.com.key;
+
+    root /var/www/smart-tools-web/dist;
+    index index.html;
+
+    # 反代腾讯 COS 的桌面端发版清单（免配置 COS CORS，保持同源且禁用缓存）
+    location = /manifests/desktop.json {
+        proxy_pass https://giggletrade-1257877234.cos.ap-hongkong.myqcloud.com/latest/manifest.json;
+        proxy_ssl_server_name on;
+        proxy_set_header Host giggletrade-1257877234.cos.ap-hongkong.myqcloud.com;
+        add_header Cache-Control "no-cache, no-store, must-revalidate";
+    }
+
+    # 反代腾讯 COS 的 Android PDA 发版清单
+    location = /manifests/android.json {
+        proxy_pass https://giggletrade-1257877234.cos.ap-hongkong.myqcloud.com/android/release/latest/manifest.json;
+        proxy_ssl_server_name on;
+        proxy_set_header Host giggletrade-1257877234.cos.ap-hongkong.myqcloud.com;
+        add_header Cache-Control "no-cache, no-store, must-revalidate";
+    }
+
+    # 静态资源长缓存（Vite 构建产物自带内容 hash）
+    location /assets/ {
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+    }
+
+    location / {
+        try_files $uri $uri/ /index.html;
+    }
+}

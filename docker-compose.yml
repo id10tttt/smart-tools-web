@@ -1,0 +1,15 @@
+services:
+  giggle-web:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NODE_IMAGE: "${NODE_IMAGE:-node:22-alpine}"
+        NGINX_IMAGE: "${NGINX_IMAGE:-nginx:stable-alpine}"
+    image: giggle-downloads-web:latest
+    container_name: giggle-downloads-web
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8080}:80"
+    environment:
+      COS_HOST: "${COS_HOST:-giggletrade-1257877234.cos.ap-hongkong.myqcloud.com}"
