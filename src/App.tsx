@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { DesktopCard } from './components/DesktopCard'
 import { FeatureGrid } from './components/FeatureGrid'
 import { Hero } from './components/Hero'
@@ -22,15 +22,75 @@ function getInitialTheme(): 'dark' | 'light' {
   }
 }
 
+function scrollToHashElement(behavior: ScrollBehavior = 'auto'): boolean {
+  const rawHash = window.location.hash
+  if (!rawHash || rawHash === '#') return false
+  let targetId = rawHash.slice(1)
+  try {
+    targetId = decodeURIComponent(targetId)
+  } catch {
+    // keep raw fragment if malformed
+  }
+  const el = document.getElementById(targetId)
+  if (!el) return false
+  el.scrollIntoView({ behavior, block: 'start' })
+  return true
+}
+
 export function App() {
   const [locale, setLocale] = useState<Locale>(detectInitialLocale)
   const [theme, setTheme] = useState<'dark' | 'light'>(getInitialTheme)
+  const userInteractedRef = useRef(false)
+  const hasSettledInitialHashRef = useRef(false)
 
   const { platform, initialDesktopTab, isWeChat } = usePlatformDetect()
   const { desktop, android, loading, desktopError, androidError, refetch } = useManifests()
 
   const t = translations[locale]
   const iosStore = useMemo(() => resolveIosAppStore(locale), [locale])
+
+  useEffect(() => {
+    const markInteracted = () => {
+      userInteractedRef.current = true
+    }
+    window.addEventListener('wheel', markInteracted, { passive: true, once: true })
+    window.addEventListener('touchstart', markInteracted, { passive: true, once: true })
+    window.addEventListener('pointerdown', markInteracted, { passive: true, once: true })
+
+    let rafId = 0
+    if (window.location.hash && window.location.hash !== '#') {
+      rafId = window.requestAnimationFrame(() => {
+        scrollToHashElement('auto')
+      })
+    }
+
+    const handleHashChange = () => {
+      window.requestAnimationFrame(() => {
+        scrollToHashElement('smooth')
+      })
+    }
+    window.addEventListener('hashchange', handleHashChange)
+
+    return () => {
+      if (rafId) window.cancelAnimationFrame(rafId)
+      window.removeEventListener('wheel', markInteracted)
+      window.removeEventListener('touchstart', markInteracted)
+      window.removeEventListener('pointerdown', markInteracted)
+      window.removeEventListener('hashchange', handleHashChange)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (loading || hasSettledInitialHashRef.current) return
+    hasSettledInitialHashRef.current = true
+    if (userInteractedRef.current) return
+    if (!window.location.hash || window.location.hash === '#') return
+
+    const rafId = window.requestAnimationFrame(() => {
+      scrollToHashElement('auto')
+    })
+    return () => window.cancelAnimationFrame(rafId)
+  }, [loading])
 
   useEffect(() => {
     const root = document.documentElement
