@@ -4,7 +4,7 @@ import { manualTranslations } from '../i18n/manual'
 import { LOCALES, type Locale, type Translations } from '../i18n/types'
 import { GiggleLogo } from './PlatformIcons'
 
-const HOME_URL = 'https://gigglefone.com/'
+const HOME_URL = 'https://giggletrade.com/'
 
 interface NavbarProps {
   t: Translations
