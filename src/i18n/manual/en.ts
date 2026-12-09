@@ -247,13 +247,35 @@ export const enManual: ManualTranslation = {
       intro: 'No account needed: read USB device info, batch-activate or erase iPhones, push Giggle Check, design templates, and print local labels.',
       chapters: [
         {
-          id: 'desktop-entry',
-          navTitle: '1. Entry & Available Tools',
-          title: 'Entry & Available Tools',
-          lead: 'Launch and start working right away — no internal account required.',
-          prerequisites: [
-            'macOS: drag Giggle.app into Applications. Windows: run GiggleSetup.exe. Linux: extract and run ./giggle/giggle (install libimobiledevice and usbmuxd first).',
+          id: 'desktop-install',
+          navTitle: '1. Install (macOS / Win / Linux)',
+          title: 'Installation (macOS / Windows / Linux)',
+          lead: 'Download the build for your OS from this page. Future releases update automatically inside the app.',
+          steps: [
+            {
+              title: 'macOS (Apple Silicon / Intel)',
+              detail: 'Check  → About This Mac first: pick arm64 for Apple M-series, or x86_64 for Intel. Open the .dmg, drag Giggle.app into Applications, and launch (signed & notarized).',
+            },
+            {
+              title: 'Windows (Windows 10 / 11 64-bit)',
+              detail: 'Run GiggleSetup.exe to install (or extract the portable ZIP). To read iPhones over USB, make sure Apple Mobile Device drivers are installed (via iTunes or Apple Devices).',
+            },
+            {
+              title: 'Linux (Ubuntu / Debian x86_64)',
+              detail: 'Extract the ZIP and run ./giggle/giggle from Terminal. For USB iOS workflows, install dependencies first: sudo apt install libimobiledevice-utils libimobiledevice6 usbmuxd, and ensure usbmuxd is running.',
+            },
           ],
+          callout: {
+            tone: 'info',
+            title: 'Automatic updates',
+            body: 'Built-in SHA-256 verification and auto-updater handle future versions in-app — no need to reinstall manually.',
+          },
+        },
+        {
+          id: 'desktop-entry',
+          navTitle: '2. Overview & No-Login Mode',
+          title: 'Overview & No-Login Mode',
+          lead: 'Giggle Desktop combines USB reading, batch activation/reset, and thermal label printing — usable right away without an internal account.',
           steps: [
             {
               title: 'Open No-Login mode',
@@ -278,7 +300,7 @@ export const enManual: ManualTranslation = {
         },
         {
           id: 'desktop-idevice',
-          navTitle: '2. USB Reader (iDevice)',
+          navTitle: '3. USB Reader (iDevice)',
           title: 'USB Reader (iDevice)',
           lead: 'Plug in a phone and parameters load automatically in stages — no manual refresh needed.',
           steps: [
@@ -303,7 +325,7 @@ export const enManual: ManualTranslation = {
         },
         {
           id: 'desktop-activate',
-          navTitle: '3. Batch Activate, Reset & Reports',
+          navTitle: '4. Batch Activate, Reset & Reports',
           title: 'Batch Activate, Reset & Report Lookup',
           lead: 'Handles up to 8 phones in parallel with hourly/daily counters and automatic local Excel logs.',
           steps: [
@@ -332,7 +354,7 @@ export const enManual: ManualTranslation = {
         },
         {
           id: 'desktop-print',
-          navTitle: '4. Printer, Templates & Labeling',
+          navTitle: '5. Printer, Templates & Labeling',
           title: 'Printer, Templates & Local Labeling',
           lead: 'Local printing uses live USB data plus the local device_mapping.xlsx table. Set your printer and template once before printing.',
           steps: [

@@ -247,13 +247,35 @@ export const jaManual: ManualTranslation = {
       intro: 'アカウントなしで USB 読取、一括アクティベーション／初期化、Giggle Check 導入、テンプレート編集、ローカルラベル印刷が使えます。',
       chapters: [
         {
-          id: 'desktop-entry',
-          navTitle: '1. 入口と利用可能機能',
-          title: '入口と利用可能機能',
-          lead: '起動してすぐ使え、社内アカウントは不要です。',
-          prerequisites: [
-            'macOS：Giggle.app を「アプリケーション」へ移動。Windows：GiggleSetup.exe を実行。Linux：展開後 ./giggle/giggle を実行（libimobiledevice と usbmuxd が必要）。',
+          id: 'desktop-install',
+          navTitle: '1. OS 別インストール方法',
+          title: 'インストール方法（macOS / Windows / Linux）',
+          lead: 'このページからご利用 OS のパッケージを入手します。次回以降はアプリ内で自動更新されます。',
+          steps: [
+            {
+              title: 'macOS（Apple Silicon / Intel）',
+              detail: '左上  →「この Mac について」でチップを確認（M 系は arm64、Intel は x86_64）。.dmg を開き、Giggle.app を「アプリケーション」へドラッグして起動します（署名・公証済み）。',
+            },
+            {
+              title: 'Windows（Win 10 / 11 64-bit）',
+              detail: 'GiggleSetup.exe を実行してインストール（ポータブル ZIP も利用可）。USB で iPhone を読み取るには、Apple モバイルデバイスドライバ（iTunes または Apple Devices）が必要です。',
+            },
+            {
+              title: 'Linux（Ubuntu / Debian x86_64）',
+              detail: 'ZIP を展開し端末で ./giggle/giggle を実行します。USB で iOS 端末を扱う場合は先に sudo apt install libimobiledevice-utils libimobiledevice6 usbmuxd を入れ、usbmuxd を起動してください。',
+            },
           ],
+          callout: {
+            tone: 'info',
+            title: 'アップデートについて',
+            body: 'SHA-256 検証付き自動アップデータを内蔵しているため、新版はアプリ内からそのまま更新できます。',
+          },
+        },
+        {
+          id: 'desktop-entry',
+          navTitle: '2. ソフト概要とログイン不要入口',
+          title: 'ソフト概要とログイン不要モード',
+          lead: 'USB 読取・一括アクティベーション／初期化・サーマルラベル印刷をまとめたデスクトップアプリ。社内アカウント不要で起動後すぐ使えます。',
           steps: [
             {
               title: 'ログイン不要モードを開く',
@@ -278,7 +300,7 @@ export const jaManual: ManualTranslation = {
         },
         {
           id: 'desktop-idevice',
-          navTitle: '2. USB 読取（iDevice）',
+          navTitle: '3. USB 読取（iDevice）',
           title: 'USB 読取（iDevice）',
           lead: 'ケーブル接続だけで自動認識し、段階的に端末情報を読み込みます。',
           steps: [
@@ -303,7 +325,7 @@ export const jaManual: ManualTranslation = {
         },
         {
           id: 'desktop-activate',
-          navTitle: '3. 一括アクティベーション・初期化・照会',
+          navTitle: '4. 一括アクティベーション・初期化・照会',
           title: '一括アクティベーション・リセット・レポート照会',
           lead: '最大 8 台を同時処理。1時間ごと／本日の台数を集計し、ローカル Excel へ自動保存します。',
           steps: [
@@ -332,7 +354,7 @@ export const jaManual: ManualTranslation = {
         },
         {
           id: 'desktop-print',
-          navTitle: '4. プリンター・テンプレート・印刷',
+          navTitle: '5. プリンター・テンプレート・印刷',
           title: 'プリンター設定・テンプレート・ローカル印刷',
           lead: 'USB 直読みデータとローカルの device_mapping.xlsx を使って印刷します。初回のみプリンターとテンプレートを設定してください。',
           steps: [

@@ -247,13 +247,35 @@ export const zhCNManual: ManualTranslation = {
       intro: '不用登账号，直接做 USB 读机、批量激活/重置、推 Giggle Check、编模板与本地打标。',
       chapters: [
         {
-          id: 'desktop-entry',
-          navTitle: '1. 入口与模块范围',
-          title: '入口与模块范围',
-          lead: '打开即用，无需申请内部账号。',
-          prerequisites: [
-            'macOS 把 Giggle.app 拖进「应用程序」；Windows 运行 GiggleSetup.exe；Linux 解压后运行 ./giggle/giggle（需先装 libimobiledevice 与 usbmuxd）。',
+          id: 'desktop-install',
+          navTitle: '1. 三系统安装方式',
+          title: '安装方式（macOS / Windows / Linux）',
+          lead: '从本页下载对应系统安装包，首次装好后软件内置自动更新。',
+          steps: [
+            {
+              title: 'macOS（Apple Silicon / Intel）',
+              detail: '先点左上角  →「关于本机」看芯片：M 系列下 arm64，Intel 下 x86_64。双击 .dmg，把 Giggle.app 拖进「应用程序」打开即可（已签名公证）。',
+            },
+            {
+              title: 'Windows（Win 10 / 11 64位）',
+              detail: '运行 GiggleSetup.exe 按提示安装（也可下便携 ZIP 解压即用）。连 iPhone 读机前，需确保电脑已装 Apple 移动设备驱动（安装 iTunes 或 Apple Devices）。',
+            },
+            {
+              title: 'Linux（Ubuntu / Debian x86_64）',
+              detail: '解压 ZIP 后在终端运行 ./giggle/giggle。如需 USB 连 iOS 设备，先装依赖：sudo apt install libimobiledevice-utils libimobiledevice6 usbmuxd，并确保 usbmuxd 已启动。',
+            },
           ],
+          callout: {
+            tone: 'info',
+            title: '后续升级',
+            body: '桌面端内置 SHA-256 校验与自动更新，有新版本时在软件内确认即可升级，不用反复重装。',
+          },
+        },
+        {
+          id: 'desktop-entry',
+          navTitle: '2. 软件介绍与免登录入口',
+          title: '软件介绍与免登录入口',
+          lead: 'Giggle 桌面端集成验机、批量激活重置与热敏打标；无需内部账号，打开即可用免登录工具模式。',
           steps: [
             {
               title: '进免登录窗口',
@@ -278,7 +300,7 @@ export const zhCNManual: ManualTranslation = {
         },
         {
           id: 'desktop-idevice',
-          navTitle: '2. USB 读机（iDevice）',
+          navTitle: '3. USB 读机（iDevice）',
           title: 'USB 读机（iDevice）',
           lead: '插线自动识别，分阶段读取整机参数，不用手动刷新。',
           steps: [
@@ -303,7 +325,7 @@ export const zhCNManual: ManualTranslation = {
         },
         {
           id: 'desktop-activate',
-          navTitle: '3. 批量激活、重置与查报告',
+          navTitle: '4. 批量激活、重置与查报告',
           title: '批量激活、重置与查报告',
           lead: '最多 8 台并发处理，顶部统计本小时/上小时/今日台数，记录自动存本地 Excel。',
           steps: [
@@ -332,7 +354,7 @@ export const zhCNManual: ManualTranslation = {
         },
         {
           id: 'desktop-print',
-          navTitle: '4. 打印机、模板与本地打标',
+          navTitle: '5. 打印机、模板与本地打标',
           title: '打印机、模板与本地打标',
           lead: '打标基于 USB 直读数据和本地 device_mapping.xlsx 映射表，首次打印先配好打印机和模板。',
           steps: [

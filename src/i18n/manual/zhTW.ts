@@ -247,13 +247,35 @@ export const zhTWManual: ManualTranslation = {
       intro: '不用登帳號，直接做 USB 讀機、批次啟用／重置、推 Giggle Check、編範本與本機打標。',
       chapters: [
         {
-          id: 'desktop-entry',
-          navTitle: '1. 入口與模組範圍',
-          title: '入口與模組範圍',
-          lead: '打開即用，免申請內部帳號。',
-          prerequisites: [
-            'macOS 將 Giggle.app 拖進「應用程式」；Windows 執行 GiggleSetup.exe；Linux 解壓後執行 ./giggle/giggle（需先裝 libimobiledevice 與 usbmuxd）。',
+          id: 'desktop-install',
+          navTitle: '1. 三系統安裝方式',
+          title: '安裝方式（macOS / Windows / Linux）',
+          lead: '從本頁下載對應系統安裝檔，首次裝好後軟體內建自動更新。',
+          steps: [
+            {
+              title: 'macOS（Apple Silicon / Intel）',
+              detail: '先點左上角  →「關於這台 Mac」看晶片：M 系列下 arm64，Intel 下 x86_64。雙擊 .dmg，將 Giggle.app 拖進「應用程式」開啟即可（已簽章公證）。',
+            },
+            {
+              title: 'Windows（Win 10 / 11 64位元）',
+              detail: '執行 GiggleSetup.exe 依指示安裝（也可下載可攜 ZIP 解壓即用）。連 iPhone 讀機前，確認電腦已安裝 Apple 行動裝置驅動（安裝 iTunes 或 Apple Devices）。',
+            },
+            {
+              title: 'Linux（Ubuntu / Debian x86_64）',
+              detail: '解壓 ZIP 後在終端機執行 ./giggle/giggle。如需 USB 連 iOS 裝置，先安裝相依套件：sudo apt install libimobiledevice-utils libimobiledevice6 usbmuxd，並確認 usbmuxd 執行中。',
+            },
           ],
+          callout: {
+            tone: 'info',
+            title: '後續升級',
+            body: '桌面端內建 SHA-256 驗證與自動更新，有新版本時在軟體內確認即可升級，免重複安裝。',
+          },
+        },
+        {
+          id: 'desktop-entry',
+          navTitle: '2. 軟體介紹與免登入入口',
+          title: '軟體介紹與免登入入口',
+          lead: 'Giggle 桌面端整合驗機、批次啟用重置與熱感應打標；免內部帳號，開啟即用免登入工具模式。',
           steps: [
             {
               title: '進免登入視窗',
@@ -278,7 +300,7 @@ export const zhTWManual: ManualTranslation = {
         },
         {
           id: 'desktop-idevice',
-          navTitle: '2. USB 讀機（iDevice）',
+          navTitle: '3. USB 讀機（iDevice）',
           title: 'USB 讀機（iDevice）',
           lead: '插線自動辨識，分階段讀取整機參數，免手動重新整理。',
           steps: [
@@ -303,7 +325,7 @@ export const zhTWManual: ManualTranslation = {
         },
         {
           id: 'desktop-activate',
-          navTitle: '3. 批次啟用、重置與查報告',
+          navTitle: '4. 批次啟用、重置與查報告',
           title: '批次啟用、重置與查報告',
           lead: '最多 8 台同時處理，頂部統計本小時／上小時／今日台數，紀錄自動存本機 Excel。',
           steps: [
@@ -332,7 +354,7 @@ export const zhTWManual: ManualTranslation = {
         },
         {
           id: 'desktop-print',
-          navTitle: '4. 印表機、範本與本機打標',
+          navTitle: '5. 印表機、範本與本機打標',
           title: '印表機、範本與本機打標',
           lead: '打標依據 USB 直讀資料與本機 device_mapping.xlsx 對照表，首次列印先配好印表機與範本。',
           steps: [

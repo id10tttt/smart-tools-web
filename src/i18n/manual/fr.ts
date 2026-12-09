@@ -247,13 +247,35 @@ export const frManual: ManualTranslation = {
       intro: 'Sans compte requis : lecture USB, activation/réinitialisation par lots, push Giggle Check, éditeur de modèles et impression locale.',
       chapters: [
         {
-          id: 'desktop-entry',
-          navTitle: '1. Accès et modules inclus',
-          title: 'Accès et modules inclus',
-          lead: 'Ouvrez et travaillez immédiatement, sans compte interne.',
-          prerequisites: [
-            'macOS : glissez Giggle.app dans Applications. Windows : lancez GiggleSetup.exe. Linux : extrayez et lancez ./giggle/giggle (installez libimobiledevice et usbmuxd).',
+          id: 'desktop-install',
+          navTitle: '1. Installation (macOS / Win / Linux)',
+          title: 'Installation (macOS / Windows / Linux)',
+          lead: 'Téléchargez le paquet adapté à votre système sur cette page ; les mises à jour suivantes se font dans l’app.',
+          steps: [
+            {
+              title: 'macOS (Apple Silicon / Intel)',
+              detail: 'Vérifiez  → À propos de ce Mac : arm64 pour puce Apple M, x86_64 pour Intel. Ouvrez le .dmg, glissez Giggle.app dans Applications et lancez (signé et notarié).',
+            },
+            {
+              title: 'Windows (Windows 10 / 11 64 bits)',
+              detail: 'Lancez GiggleSetup.exe (ou extrayez le ZIP portable). Pour lire les iPhone par USB, installez les pilotes Apple Mobile Device (via iTunes ou Apple Devices).',
+            },
+            {
+              title: 'Linux (Ubuntu / Debian x86_64)',
+              detail: 'Extrayez le ZIP puis lancez ./giggle/giggle dans le terminal. Pour l’USB iOS, installez d’abord : sudo apt install libimobiledevice-utils libimobiledevice6 usbmuxd et vérifiez que usbmuxd tourne.',
+            },
           ],
+          callout: {
+            tone: 'info',
+            title: 'Mises à jour automatiques',
+            body: 'L’app intègre une vérification SHA-256 et une mise à jour automatique — inutile de réinstaller manuellement.',
+          },
+        },
+        {
+          id: 'desktop-entry',
+          navTitle: '2. Présentation et mode sans compte',
+          title: 'Présentation et mode sans compte',
+          lead: 'Giggle Desktop réunit lecture USB, activation/reset par lots et étiquetage thermique — utilisable sans compte interne.',
           steps: [
             {
               title: 'Ouvrir le mode sans compte',
@@ -278,7 +300,7 @@ export const frManual: ManualTranslation = {
         },
         {
           id: 'desktop-idevice',
-          navTitle: '2. Lecture USB (iDevice)',
+          navTitle: '3. Lecture USB (iDevice)',
           title: 'Lecture USB (iDevice)',
           lead: 'Branchez l’appareil : les informations se chargent automatiquement par étapes.',
           steps: [
@@ -303,7 +325,7 @@ export const frManual: ManualTranslation = {
         },
         {
           id: 'desktop-activate',
-          navTitle: '3. Activation, reset et rapports',
+          navTitle: '4. Activation, reset et rapports',
           title: 'Activation par lots, reset et rapports',
           lead: 'Jusqu’à 8 appareils en parallèle, compteurs horaire/jour et archivage Excel local automatique.',
           steps: [
@@ -332,7 +354,7 @@ export const frManual: ManualTranslation = {
         },
         {
           id: 'desktop-print',
-          navTitle: '4. Imprimante, modèles et étiquettes',
+          navTitle: '5. Imprimante, modèles et étiquettes',
           title: 'Imprimante, modèles et étiquetage local',
           lead: 'Utilise la lecture USB et le fichier local device_mapping.xlsx. Réglez l’imprimante et le modèle une fois avant de lancer.',
           steps: [
