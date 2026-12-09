@@ -57,7 +57,7 @@ export const esManual: ManualTranslation = {
             },
             {
               title: 'Planes e ítems de prueba',
-              detail: 'Inspection Plans descarga planes online o recibe el envío USB desde Desktop (Standard QC por defecto: 40/43 activos). Inspection Items activa/desactiva por grupo enlazado (Cámara+Calidad, Audio+Calidad, 3 micros).',
+              detail: 'Inspection Plans descarga planes online o recibe el envío USB desde Desktop. Inspection Items activa/desactiva las 43 pruebas por grupo enlazado (Cámara+Calidad, Audio+Calidad, 3 micros).',
             },
             {
               title: 'Grados permitidos y carga',
@@ -93,7 +93,7 @@ export const esManual: ManualTranslation = {
           id: 'ios-tests',
           navTitle: '4. Pruebas hardware y criterios',
           title: 'Pruebas hardware y criterios Pass/Fail (37)',
-          lead: 'Standard QC activa 40/43 pruebas por defecto (Proximidad, Cristal y Rotación desactivados); los modelos sin teleobjetivo omiten esas 2. Criterios:',
+          lead: 'Cubre 37 pruebas de hardware (las pruebas activas dependen del plan aplicado; los modelos sin teleobjetivo omiten esas 2). Criterios:',
           referenceTitle: 'Categorías y criterios de aprobación',
           references: [
             {

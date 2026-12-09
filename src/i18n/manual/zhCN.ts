@@ -57,7 +57,7 @@ export const zhCNManual: ManualTranslation = {
             },
             {
               title: '质检方案与检测项',
-              detail: '「Inspection Plans」可在线拉取方案，或由桌面端 USB 直接下发（默认 Standard QC，启 40/43 项）；「Inspection Items」支持按项开关，联动项（如相机+画质、音频+音质、三麦克风）自动成组开关。',
+              detail: '「Inspection Plans」可在线拉取方案，或由桌面端 USB 直接下发；「Inspection Items」支持按需开关 43 项检测，联动项（如相机+画质、音频+音质、三麦克风）自动成组开关。',
             },
             {
               title: '允许定级与上传设置',
@@ -93,7 +93,7 @@ export const zhCNManual: ManualTranslation = {
           id: 'ios-tests',
           navTitle: '4. 硬件检测与判定标准',
           title: '硬件检测清单与判定标准（37 项）',
-          lead: 'Standard QC 默认启 40/43 项（关闭距离感应、屏幕玻璃、屏幕旋转）；无长焦机型自动跳过长焦两项。各项通过/异常标准如下：',
+          lead: '涵盖 37 项硬件检测（启用项随质检方案配置；无长焦机型自动跳过长焦两项）。各项通过/异常标准如下：',
           referenceTitle: '硬件分类与通过/异常标准',
           references: [
             {

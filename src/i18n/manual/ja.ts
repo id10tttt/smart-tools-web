@@ -57,7 +57,7 @@ export const jaManual: ManualTranslation = {
             },
             {
               title: '検査プランと項目切替',
-              detail: '「Inspection Plans」でオンライン取得またはデスクトップから USB 同期（既定 Standard QC：40/43 項目有効）。「Inspection Items」で個別切替でき、連動項目（カメラ＋画質、音声＋音質、3 マイク）は自動でセット切替されます。',
+              detail: '「Inspection Plans」でオンライン取得またはデスクトップから USB 同期。「Inspection Items」で全 43 項目を個別にオン／オフでき、連動項目（カメラ＋画質、音声＋音質、3 マイク）はセットで切り替わります。',
             },
             {
               title: '許可グレードと送信設定',
@@ -93,7 +93,7 @@ export const jaManual: ManualTranslation = {
           id: 'ios-tests',
           navTitle: '4. ハード検査と合否基準',
           title: 'ハード検査と合否基準（37 項目）',
-          lead: 'Standard QC は 40/43 項目が既定オン（近接・ガラス面・画面回転はオフ）。望遠非搭載機は望遠 2 項目を自動スキップ。各項目の判定基準：',
+          lead: '37 項目のハード検査を収録（有効項目は適用プランに従います。望遠非搭載機は望遠 2 項目を自動スキップ）。各項目の判定基準：',
           referenceTitle: 'カテゴリ別の合否基準',
           references: [
             {

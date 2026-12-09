@@ -57,7 +57,7 @@ export const zhTWManual: ManualTranslation = {
             },
             {
               title: '質檢方案與檢測項',
-              detail: '「Inspection Plans」可線上拉取方案，或由桌面端 USB 直接下發（預設 Standard QC，啟用 40/43 項）；「Inspection Items」支援按項開關，連動項（如相機+畫質、音訊+音質、三麥克風）自動成組開關。',
+              detail: '「Inspection Plans」可線上拉取方案，或由桌面端 USB 直接下發；「Inspection Items」支援依需求開關 43 項檢測，連動項（如相機+畫質、音訊+音質、三麥克風）自動成組開關。',
             },
             {
               title: '允許分級與上傳設定',
@@ -93,7 +93,7 @@ export const zhTWManual: ManualTranslation = {
           id: 'ios-tests',
           navTitle: '4. 硬體檢測與判定標準',
           title: '硬體檢測清單與判定標準（37 項）',
-          lead: 'Standard QC 預設啟用 40/43 項（關閉距離感應、螢幕玻璃、螢幕旋轉）；無長焦機型自動跳過長焦兩項。各項通過／異常標準如下：',
+          lead: '涵蓋 37 項硬體檢測（啟用項依質檢方案設定；無長焦機型自動跳過長焦兩項）。各項通過／異常標準如下：',
           referenceTitle: '硬體分類與通過／異常標準',
           references: [
             {

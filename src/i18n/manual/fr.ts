@@ -57,7 +57,7 @@ export const frManual: ManualTranslation = {
             },
             {
               title: 'Plans et éléments de test',
-              detail: 'Inspection Plans charge un plan en ligne ou reçoit le push USB de Desktop (Standard QC par défaut : 40/43 actifs). Inspection Items active/désactive par groupe lié (Caméra+Qualité, Audio+Qualité, 3 micros).',
+              detail: 'Inspection Plans charge un plan en ligne ou reçoit le push USB de Desktop. Inspection Items active/désactive les 43 tests par groupe lié (Caméra+Qualité, Audio+Qualité, 3 micros).',
             },
             {
               title: 'Grades autorisés et envoi',
@@ -93,7 +93,7 @@ export const frManual: ManualTranslation = {
           id: 'ios-tests',
           navTitle: '4. Tests matériels et critères',
           title: 'Tests matériels et critères Pass/Fail (37)',
-          lead: 'Standard QC active 40/43 tests par défaut (Proximité, Verre et Rotation désactivés) ; les modèles sans téléobjectif ignorent ces 2 tests. Critères :',
+          lead: 'Couvre 37 tests matériels (les tests actifs dépendent du plan choisi ; les modèles sans téléobjectif ignorent ces 2 tests). Critères :',
           referenceTitle: 'Catégories et critères de validation',
           references: [
             {

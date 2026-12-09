@@ -57,7 +57,7 @@ export const enManual: ManualTranslation = {
             },
             {
               title: 'Inspection Plans & Items',
-              detail: 'Pull plans online in Inspection Plans or receive them via USB from Desktop (default: Standard QC, 40 of 43 enabled). Toggle checks in Inspection Items — linked groups (Camera + Quality, Audio + Quality, 3 Mics) toggle together.',
+              detail: 'Pull plans online in Inspection Plans or receive them via USB from Desktop. Toggle any of the 43 checks in Inspection Items — linked groups (Camera + Quality, Audio + Quality, 3 Mics) toggle together.',
             },
             {
               title: 'Allowed Grades & Upload',
@@ -93,7 +93,7 @@ export const enManual: ManualTranslation = {
           id: 'ios-tests',
           navTitle: '4. Hardware Checks & Criteria',
           title: 'Hardware Checks & Pass/Fail Criteria (37 Items)',
-          lead: 'Standard QC enables 40 of 43 items by default (Proximity, Glass, and Rotation are off); non-telephoto models auto-skip telephoto. Pass/Fail criteria:',
+          lead: 'Covers 37 hardware checks (enabled items follow your active inspection plan; non-telephoto models auto-skip telephoto). Pass/Fail criteria:',
           referenceTitle: 'Categories & Pass / Fail criteria',
           references: [
             {

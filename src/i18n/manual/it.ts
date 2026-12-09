@@ -57,7 +57,7 @@ export const itManual: ManualTranslation = {
             },
             {
               title: 'Piani e voci di ispezione',
-              detail: 'Inspection Plans scarica piani online o riceve il push USB da Desktop (Standard QC di default: 40/43 attivi). Inspection Items attiva/disattiva per gruppi collegati (Fotocamera+Qualità, Audio+Qualità, 3 microfoni).',
+              detail: 'Inspection Plans scarica piani online o riceve il push USB da Desktop. Inspection Items attiva/disattiva le 43 voci per gruppi collegati (Fotocamera+Qualità, Audio+Qualità, 3 microfoni).',
             },
             {
               title: 'Gradi consentiti e invio',
@@ -93,7 +93,7 @@ export const itManual: ManualTranslation = {
           id: 'ios-tests',
           navTitle: '4. Test hardware e criteri',
           title: 'Test hardware e criteri Pass/Fail (37)',
-          lead: 'Standard QC abilita 40/43 voci di default (Prossimità, Vetro e Rotazione disattivi); i modelli senza teleobiettivo saltano quelle 2. Criteri:',
+          lead: 'Copre 37 test hardware (le voci attive dipendono dal piano applicato; i modelli senza teleobiettivo saltano quelle 2). Criteri:',
           referenceTitle: 'Categorie e criteri di idoneità',
           references: [
             {
