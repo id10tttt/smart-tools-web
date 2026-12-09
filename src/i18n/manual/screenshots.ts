@@ -165,6 +165,19 @@ export const CHAPTER_SCREENSHOTS: Record<string, ChapterScreenshot[]> = {
         it: 'Difetti qualità: in caso di esito negativo, seleziona i difetti specifici (macchie, messa a fuoco, vibrazione) e aggiungi note nel report',
       },
     },
+    {
+      src: docImg('ios/12-inspection-report.jpg'),
+      frame: 'mobile',
+      captions: {
+        'zh-CN': '质检汇总报告（Inspection Report）：展示总检测进度（43/43）与通过／失败／跳过统计、机型容量信息及逐项检测明细，便于核对与归档',
+        'zh-TW': '質檢彙總報告（Inspection Report）：顯示總檢測進度（43/43）與通過／失敗／略過統計、機型容量資訊及逐項檢測明細，便於核對與歸檔',
+        en: 'Inspection Report: summarizes overall completion (43/43) with Passed / Failed / Skipped counts, device info, and item-by-item inspection details',
+        ja: '検査レポート（Inspection Report）：全体完了数（43/43）と合格・不合格・スキップ件数、端末情報、項目ごとの詳細結果を一覧表示します',
+        fr: 'Rapport d’inspection (Inspection Report) : récapitule l’avancement (43/43), les totaux Passed / Failed / Skipped, les infos appareil et le détail par élément',
+        es: 'Informe de inspección (Inspection Report): resume el progreso (43/43) con totales Passed / Failed / Skipped, información del dispositivo y detalle por ítem',
+        it: 'Report di ispezione (Inspection Report): riepiloga il completamento (43/43) con conteggi Passed / Failed / Skipped, info dispositivo e dettagli per singola voce',
+      },
+    },
   ],
 
   'desktop-entry': [
