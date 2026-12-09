@@ -4,19 +4,46 @@
 
 @layer base {
   :root {
-    --font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans JP', sans-serif;
-    --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
-    --brand-amber: #F59E0B;
-    --brand-amber-deep: #E88C0C;
+    --font-sans: -apple-system, BlinkMacSystemFont, 'SF Pro Display', 'SF Pro Text', 'PingFang SC', 'Hiragino Sans GB', 'Helvetica Neue', 'Microsoft YaHei', 'Noto Sans JP', sans-serif;
+    --font-mono: 'SF Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+    --apple-bg: #FFFFFF;
+    --apple-bg-alt: #F5F5F7;
+    --apple-surface: #FFFFFF;
+    --apple-text: #1D1D1F;
+    --apple-text-secondary: #6E6E73;
+    --apple-text-tertiary: #86868B;
+    --apple-blue: #0071E3;
+    --apple-blue-hover: #0077ED;
+    --apple-link: #0066CC;
+    --apple-border: rgba(0, 0, 0, 0.08);
+  }
+
+  .dark {
+    --apple-bg: #000000;
+    --apple-bg-alt: #161617;
+    --apple-surface: #1D1D1F;
+    --apple-text: #F5F5F7;
+    --apple-text-secondary: #A1A1A6;
+    --apple-text-tertiary: #86868B;
+    --apple-blue: #0071E3;
+    --apple-blue-hover: #0077ED;
+    --apple-link: #2997FF;
+    --apple-border: rgba(255, 255, 255, 0.12);
   }
 
   html {
     font-family: var(--font-sans);
     scroll-behavior: smooth;
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
   }
 
   body {
-    @apply bg-[#FAFAFA] text-zinc-900 transition-colors duration-200 dark:bg-[#09090B] dark:text-zinc-100;
+    background-color: var(--apple-bg);
+    color: var(--apple-text);
+    transition: background-color 200ms ease, color 200ms ease;
   }
 
   code, pre, .font-mono {
@@ -25,22 +52,29 @@
   }
 }
 
-/* 现代微弱点阵网格背景 */
-.tech-grid-bg {
-  background-size: 32px 32px;
-  background-image: radial-gradient(rgba(113, 113, 122, 0.22) 1px, transparent 1px);
+/* Apple-style elevated card surfaces */
+.apple-card {
+  @apply rounded-[24px] bg-white shadow-[0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.04] dark:bg-[#1D1D1F] dark:shadow-none dark:ring-white/[0.08];
 }
 
-.dark .tech-grid-bg {
-  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1px, transparent 1px);
+.apple-card-alt {
+  @apply rounded-[28px] bg-[#F5F5F7] ring-1 ring-black/[0.04] dark:bg-[#161617] dark:ring-white/[0.08];
 }
 
-/* 卡片顶部微高光边 */
-.surface-card {
-  @apply rounded-2xl border border-zinc-200/90 bg-white shadow-[0_1px_2px_rgba(0,0,0,0.03),0_8px_24px_-12px_rgba(0,0,0,0.06)] dark:border-white/[0.08] dark:bg-[#111114]/90 dark:shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_20px_50px_-24px_rgba(0,0,0,0.8)];
+/* Apple signature pill button */
+.apple-btn-primary {
+  @apply inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full bg-[#0071E3] px-5 py-2.5 text-sm font-medium text-white transition-all duration-200 hover:bg-[#0077ED] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0071E3];
 }
 
-/* 尊重系统减弱动效设置 */
+.apple-btn-secondary {
+  @apply inline-flex cursor-pointer items-center justify-center gap-2 whitespace-nowrap rounded-full border border-black/12 bg-transparent px-5 py-2.5 text-sm font-medium text-[#1D1D1F] transition-all duration-200 hover:bg-black/[0.04] active:scale-[0.98] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0071E3] dark:border-white/20 dark:text-[#F5F5F7] dark:hover:bg-white/[0.08];
+}
+
+.apple-link {
+  @apply inline-flex cursor-pointer items-center gap-1 text-[#0066CC] transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0071E3] dark:text-[#2997FF];
+}
+
+/* Respect user reduced-motion preference */
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;

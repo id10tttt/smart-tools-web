@@ -1,14 +1,14 @@
 import type { ImgHTMLAttributes, SVGProps } from 'react'
 
 export function GiggleLogo({
-  className = 'h-8 w-8',
+  className = 'h-7 w-7',
   ...props
 }: ImgHTMLAttributes<HTMLImageElement>) {
   return (
     <img
       src="/brand/giggle-logo.png"
       alt="Giggle"
-      className={`rounded-xl bg-white p-1 shadow-sm ring-1 ring-amber-500/30 dark:bg-zinc-900 dark:ring-amber-400/25 ${className}`}
+      className={`rounded-lg bg-white p-0.5 ring-1 ring-black/[0.08] dark:bg-[#1D1D1F] dark:ring-white/[0.12] ${className}`}
       {...props}
     />
   )

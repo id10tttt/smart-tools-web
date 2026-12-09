@@ -10,43 +10,51 @@ export function InstallGuide({ t }: InstallGuideProps) {
   const [openIndex, setOpenIndex] = useState<number | null>(0)
 
   return (
-    <section id="guide" className="scroll-mt-24">
-      <div className="mb-8 max-w-2xl">
-        <p className="font-mono text-xs font-semibold uppercase tracking-widest text-amber-600 dark:text-amber-400">
-          {t.guide.eyebrow}
-        </p>
-        <h2 className="mt-2 text-2xl font-bold tracking-tight text-zinc-950 sm:text-3xl dark:text-white">
-          {t.guide.title}
-        </h2>
-        <p className="mt-2 text-sm text-zinc-600 dark:text-zinc-400">{t.guide.subtitle}</p>
-      </div>
+    <section
+      id="guide"
+      className="scroll-mt-12 bg-white py-20 sm:py-28 dark:bg-black"
+    >
+      <div className="mx-auto max-w-[1024px] px-4 sm:px-6">
+        <div className="mx-auto max-w-2xl text-center">
+          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#0066CC] dark:text-[#2997FF]">
+            {t.guide.eyebrow}
+          </p>
+          <h2 className="mt-2.5 text-balance text-3xl font-semibold tracking-[-0.025em] text-[#1D1D1F] sm:text-5xl sm:leading-[1.08] dark:text-[#F5F5F7]">
+            {t.guide.title}
+          </h2>
+          <p className="mt-4 text-pretty text-base leading-[1.5] text-[#6E6E73] sm:text-lg dark:text-[#A1A1A6]">
+            {t.guide.subtitle}
+          </p>
+        </div>
 
-      <div className="surface-card divide-y divide-zinc-200 overflow-hidden dark:divide-white/[0.08]">
-        {t.guide.items.map((item, idx) => {
-          const isOpen = openIndex === idx
-          return (
-            <div key={item.question}>
-              <button
-                type="button"
-                aria-expanded={isOpen}
-                onClick={() => setOpenIndex(isOpen ? null : idx)}
-                className="flex w-full cursor-pointer items-center justify-between gap-4 px-6 py-4 text-left text-sm font-semibold text-zinc-900 transition-colors hover:bg-zinc-50 focus-visible:outline-2 focus-visible:outline-amber-500 dark:text-zinc-100 dark:hover:bg-white/[0.03]"
-              >
-                <span>{item.question}</span>
-                <ChevronDown
-                  className={`h-4 w-4 shrink-0 text-zinc-400 transition-transform duration-200 ${
-                    isOpen ? 'rotate-180 text-amber-500' : ''
-                  }`}
-                />
-              </button>
-              {isOpen && (
-                <div className="px-6 pb-5 pt-1 text-sm leading-relaxed text-zinc-600 dark:text-zinc-400">
-                  {item.answer}
-                </div>
-              )}
-            </div>
-          )
-        })}
+        <div className="mx-auto mt-12 max-w-3xl divide-y divide-black/[0.08] border-y border-black/[0.08] dark:divide-white/[0.1] dark:border-white/[0.1]">
+          {t.guide.items.map((item, idx) => {
+            const isOpen = openIndex === idx
+            return (
+              <div key={item.question}>
+                <button
+                  type="button"
+                  aria-expanded={isOpen}
+                  onClick={() => setOpenIndex(isOpen ? null : idx)}
+                  className="flex w-full cursor-pointer items-center justify-between gap-4 py-5 text-left text-base font-semibold tracking-[-0.01em] text-[#1D1D1F] transition-colors hover:text-[#0066CC] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0071E3] sm:py-6 sm:text-[17px] dark:text-[#F5F5F7] dark:hover:text-[#2997FF]"
+                >
+                  <span>{item.question}</span>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className={`h-5 w-5 shrink-0 text-[#86868B] transition-transform duration-200 ${
+                      isOpen ? 'rotate-180 text-[#0071E3] dark:text-[#2997FF]' : ''
+                    }`}
+                  />
+                </button>
+                {isOpen && (
+                  <div className="pb-6 pr-8 text-sm leading-[1.65] text-[#6E6E73] sm:text-[15px] dark:text-[#A1A1A6]">
+                    {item.answer}
+                  </div>
+                )}
+              </div>
+            )
+          })}
+        </div>
       </div>
     </section>
   )

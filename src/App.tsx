@@ -14,11 +14,11 @@ import { detectInitialLocale, saveLocale, translations } from './i18n/translatio
 import { LOCALES, type Locale } from './i18n/types'
 
 function getInitialTheme(): 'dark' | 'light' {
-  if (typeof window === 'undefined') return 'dark'
+  if (typeof window === 'undefined') return 'light'
   try {
-    return localStorage.getItem('giggle-theme') === 'light' ? 'light' : 'dark'
+    return localStorage.getItem('giggle-theme') === 'dark' ? 'dark' : 'light'
   } catch {
-    return 'dark'
+    return 'light'
   }
 }
 
@@ -118,7 +118,7 @@ export function App() {
   }
 
   return (
-    <div className="min-h-screen bg-[#FAFAFA] text-zinc-900 dark:bg-[#09090B] dark:text-zinc-100">
+    <div className="min-h-screen bg-white text-[#1D1D1F] dark:bg-black dark:text-[#F5F5F7]">
       <Navbar
         t={t}
         locale={locale}
@@ -137,48 +137,48 @@ export function App() {
           iosStore={iosStore}
         />
 
-        <div className="mx-auto max-w-6xl space-y-16 px-4 py-14 sm:px-6 sm:py-20 lg:px-8">
-          <DesktopCard
-            t={t}
-            manifest={desktop}
-            loading={loading}
-            error={desktopError}
-            onRetry={refetch}
-            initialTab={initialDesktopTab}
-          />
+        <DesktopCard
+          t={t}
+          manifest={desktop}
+          loading={loading}
+          error={desktopError}
+          onRetry={refetch}
+          initialTab={initialDesktopTab}
+        />
 
-          <MobileCards
-            t={t}
-            android={android}
-            loading={loading}
-            androidError={androidError}
-            onRetry={refetch}
-            iosStore={iosStore}
-            isWeChat={isWeChat}
-          />
+        <MobileCards
+          t={t}
+          android={android}
+          loading={loading}
+          androidError={androidError}
+          onRetry={refetch}
+          iosStore={iosStore}
+          isWeChat={isWeChat}
+        />
 
-          <FeatureGrid t={t} />
+        <FeatureGrid t={t} />
 
-          <InstallGuide t={t} />
+        <InstallGuide t={t} />
 
-          <UsageDocs locale={locale} />
-        </div>
+        <UsageDocs locale={locale} />
       </main>
 
-      <footer className="border-t border-zinc-200/80 bg-white/70 dark:border-white/[0.08] dark:bg-[#070709]">
-        <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-4 px-4 py-8 text-xs text-zinc-500 sm:flex-row sm:px-6 lg:px-8 dark:text-zinc-400">
-          <div className="flex items-center gap-3">
-            <GiggleLogo className="h-7 w-7" />
+      <footer className="border-t border-black/[0.06] bg-[#F5F5F7] dark:border-white/[0.08] dark:bg-[#161617]">
+        <div className="mx-auto flex max-w-[1024px] flex-col items-center justify-between gap-4 px-4 py-8 text-xs text-[#6E6E73] sm:flex-row sm:px-6 dark:text-[#86868B]">
+          <div className="flex items-center gap-2.5">
+            <GiggleLogo className="h-6 w-6" />
             <div className="flex flex-col sm:flex-row sm:items-center sm:gap-2">
-              <span className="font-bold text-zinc-900 dark:text-white">
-                Giggle<span className="text-amber-500">Tech</span>
+              <span className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                GiggleTech
               </span>
-              <span className="hidden sm:inline text-zinc-300 dark:text-zinc-700">·</span>
+              <span className="hidden sm:inline opacity-40" aria-hidden="true">
+                ·
+              </span>
               <span>{t.footer.tagline}</span>
             </div>
           </div>
           <p>
-            © {new Date().getFullYear()} GiggleTech. {t.footer.copyright}
+            Copyright © {new Date().getFullYear()} GiggleTech. {t.footer.copyright}
           </p>
         </div>
       </footer>
