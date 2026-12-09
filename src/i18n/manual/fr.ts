@@ -21,9 +21,9 @@ export const frManual: ManualTranslation = {
       chapters: [
         {
           id: 'ios-setup',
-          navTitle: '1. Installation, accès et réglages',
-          title: 'Installation, autorisations et réglages',
-          lead: 'Autorisez les 3 accès au démarrage, puis ajustez le plan ou l’URL d’envoi dans Settings si besoin.',
+          navTitle: '1. Installation et accès',
+          title: 'Installation et autorisations',
+          lead: 'Autorisez les 3 accès au démarrage pour lancer immédiatement le contrôle.',
           prerequisites: [
             'iOS 16+, batterie recommandée ≥ 20 %.',
             'Wi-Fi connecté et Bluetooth activé ; insérez une SIM de test si nécessaire.',
@@ -38,10 +38,6 @@ export const frManual: ManualTranslation = {
               detail: 'Au premier lancement, acceptez Bluetooth, Appareil photo et Micro.',
               result: 'L’app ouvre directement le premier test (Wi-Fi).',
             },
-            {
-              title: 'Régler Settings au besoin',
-              detail: 'Onglet Settings : thème/langue, Inspection Plans (Standard QC par défaut : 40/43 actifs), Inspection Items, Allowed Grades (A+ / A / A2 / B / C), Upload URL et Automatic Upload (activé par défaut).',
-            },
           ],
           callout: {
             tone: 'warning',
@@ -50,9 +46,29 @@ export const frManual: ManualTranslation = {
           },
         },
         {
+          id: 'ios-settings',
+          navTitle: '2. Réglages et plans QC',
+          title: 'Réglages et plans QC (Settings)',
+          lead: 'Onglet Settings en bas pour régler plans, tests actifs, grades autorisés et URL d’envoi.',
+          steps: [
+            {
+              title: 'Thème et langue',
+              detail: 'Mode clair/sombre/système et 6 langues d’interface sans modifier la langue iOS.',
+            },
+            {
+              title: 'Plans et éléments de test',
+              detail: 'Inspection Plans charge un plan en ligne ou reçoit le push USB de Desktop (Standard QC par défaut : 40/43 actifs). Inspection Items active/désactive par groupe lié (Caméra+Qualité, Audio+Qualité, 3 micros).',
+            },
+            {
+              title: 'Grades autorisés et envoi',
+              detail: 'Allowed Grades (A+ / A / A2 / B / C), Upload URL (HTTP/HTTPS) et Automatic Upload (actif par défaut). Phone Information affiche IMEI, série et batterie synchronisés depuis Desktop.',
+            },
+          ],
+        },
+        {
           id: 'ios-flow',
-          navTitle: '2. Navigation et avancement',
-          title: 'Navigation et suivi de progression',
+          navTitle: '3. Progression et navigation',
+          title: 'Progression et navigation',
           lead: 'À l’ouverture, l’app reprend au prochain test en attente et passe automatiquement au suivant.',
           steps: [
             {
@@ -75,44 +91,69 @@ export const frManual: ManualTranslation = {
         },
         {
           id: 'ios-tests',
-          navTitle: '3. Les 43 tests et règles clés',
-          title: 'Les 43 tests et interactions clés',
-          lead: 'Standard QC active 40 tests par défaut (Proximité, Verre et Rotation désactivés). Les iPhone sans téléobjectif ignorent automatiquement les 2 tests téléobjectif.',
-          referenceTitle: 'Catégories et points pratiques',
+          navTitle: '4. Tests matériels et critères',
+          title: 'Tests matériels et critères Pass/Fail (37)',
+          lead: 'Standard QC active 40/43 tests par défaut (Proximité, Verre et Rotation désactivés) ; les modèles sans téléobjectif ignorent ces 2 tests. Critères :',
+          referenceTitle: 'Catégories et critères de validation',
           references: [
             {
               label: 'Réseau, SIM et NFC (5)',
-              detail: 'Wi-Fi et Bluetooth auto-validés. SIM Reader propose un bouton d’appel direct. SIM Remove indique la position du tiroir selon le modèle (eSIM uniquement ignoré). NFC auto-validé au contact d’un tag (mode NDEF dispo).',
+              detail: 'Wi-Fi/Bluetooth auto-validés. SIM Reader teste un appel (Failed si pas de signal ou SIM non lue). SIM Remove confirme le retrait (eSIM seul ignoré). NFC auto-validé au tag.',
             },
             {
               label: 'Écran et tactile (3)',
-              detail: 'LCD alterne blanc/rouge/vert/bleu. Glass Condition passe en noir plein pour les rayures. Tactile validé dès que tous les points des bords et diagonales sont tracés (menu haut droit pour forcer).',
+              detail: 'LCD (blanc/rouge/vert/bleu) : Passed si uniforme sans pixels morts, taches, jaunissement, brûlure ou scintillement. Verre : rayures sur fond noir. Tactile : auto-validé sans zone morte.',
             },
             {
               label: 'Boutons, vibreur et flash (6)',
-              detail: 'Power + Volume+ sur le même écran : faites une capture d’écran pour valider les deux. Volume- et bouton Action/Silence auto-validés. Vibreur et flash manuels.',
+              detail: 'Power + Vol+ (capture d’écran valide les deux) ; Vol- et Action/Silence auto-validés. Passed si clic franc, vibration nette et flash homogène ; Failed si bloqué, mou, faible ou muet.',
             },
             {
               label: 'Biométrie et capteurs (6)',
-              detail: 'TrueDepth (Face ID) s’auto-valide face au cadre (pas de bouton Passed manuel). Accéléromètre et gyroscope : touchez 3 bords avec la bille. Inclut aussi proximité, rotation et boussole.',
+              detail: 'TrueDepth (Face ID) auto-validé dans le cadre (pas de Passed manuel). Accéléromètre/gyroscope : 3 bords. Boussole, proximité et rotation : réponse fluide.',
             },
             {
               label: 'Audio et 3 micros (7)',
-              detail: 'Haut-parleur et écouteur (lecture + qualité) ; micros bas, arrière et avant (enregistrement + écoute). Passed ne s’active qu’après la lecture/écoute.',
+              detail: 'Haut-parleur, écouteur et 3 micros débloquent Passed après lecture/enregistrement. Passed si clair et fort ; Failed si muet, faible, grésillement ou saturation.',
             },
             {
               label: 'Caméras et vidéo (10)',
-              detail: 'Avant, arrière, ultra grand-angle et téléobjectif : la photo valide et ouvre la revue qualité. Les vidéos avant/arrière débloquent Passed après >1 s de lecture.',
+              detail: 'Avant/Arrière/Ultra grand-angle/Téléobjectif passent à la revue qualité ; vidéos débloquent Passed après >1 s. Passed si net, mise au point rapide, couleurs justes et son synchro ; Failed en cas de taches/poussières, traces d’eau, buée, tremblement, flou, écran noir ou dérive couleur.',
+            },
+          ],
+        },
+        {
+          id: 'ios-appearance',
+          navTitle: '5. Esthétique, batterie et grade',
+          title: 'Esthétique, batterie et grade (6)',
+          lead: 'Cochez tout défaut directement sur l’écran : dès qu’une case est cochée, Passed se désactive pour valider en Failed.',
+          referenceTitle: 'Points de contrôle',
+          references: [
+            {
+              label: 'Écran (Screen)',
+              detail: 'Passed si vitre intacte et bien plaquée ; cochez vitre abîmée, polissage, écran bombé ou décollé.',
             },
             {
-              label: 'Esthétique et grade (6)',
-              detail: 'Écran, châssis/dos, lentilles, ports/boutons, batterie (santé et cycles synchronisés depuis Desktop), puis grade (A+ / A / A2 / B / C).',
+              label: 'Châssis et dos (Frame and back)',
+              detail: 'Passed si d’origine et propre ; cochez repeinture, châssis remplacé, dos décollé, chocs/éclats ou rayures.',
+            },
+            {
+              label: 'Lentilles et ports (2)',
+              detail: 'Passed si bagues et port intacts ; cochez bague repeinte, port de charge usé ou grille endommagée.',
+            },
+            {
+              label: 'Batterie (Battery)',
+              detail: 'Affiche santé % et cycles synchronisés depuis Desktop en haut. Passed si conforme et charge normale ; cochez santé insuffisante, >800 cycles, défaut charge/sans fil, gonflement, surchauffe ou redémarrages.',
+            },
+            {
+              label: 'Grade esthétique (Appearance grade)',
+              detail: 'Sélectionnez le grade final parmi les options autorisées (A+ / A / A2 / B / C) puis validez Passed.',
             },
           ],
         },
         {
           id: 'ios-report',
-          navTitle: '4. Rapport, envoi et export',
+          navTitle: '6. Rapport, envoi et export',
           title: 'Rapport, envoi et export JSON',
           lead: 'Chaque résultat est enregistré localement en temps réel — verrouiller l’écran ne fait rien perdre.',
           steps: [
@@ -325,8 +366,8 @@ export const frManual: ManualTranslation = {
         },
         {
           id: 'desktop-activate',
-          navTitle: '4. Activation, reset et rapports',
-          title: 'Activation par lots, reset et rapports',
+          navTitle: '4. Activation par lots et Init',
+          title: 'Activation par lots et initialisation',
           lead: 'Jusqu’à 8 appareils en parallèle, compteurs horaire/jour et archivage Excel local automatique.',
           steps: [
             {
@@ -341,38 +382,107 @@ export const frManual: ManualTranslation = {
               title: 'Annotations et Initialiser',
               detail: 'Sur chaque carte : Grade, n° de téléphone, Remarque et bouton Imprimer étiquette. Si Giggle Check est déjà installé, cliquez sur Initialiser en bas pour pousser le plan et les infos sans réinstaller.',
             },
-            {
-              title: 'Reset et recherche de rapports',
-              detail: 'Onglet « Reset devices » pour effacer en lot (conserve l’eSIM ; option Auto-reset). « Search inspection reports » permet de chercher par IMEI ou de remplir automatiquement auto_activate/*.xlsx.',
-            },
           ],
           callout: {
             tone: 'info',
-            title: 'Accès Internet',
-            body: 'L’activation passe par Apple ; l’installation de Giggle Check, les plans et la recherche de rapports nécessitent Internet. Effacement et lecture USB fonctionnent hors ligne.',
+            title: 'Internet requis',
+            body: 'L’activation passe par Apple ; l’installation de Giggle Check et la récupération des plans nécessitent aussi Internet.',
           },
         },
         {
-          id: 'desktop-print',
-          navTitle: '5. Imprimante, modèles et étiquettes',
-          title: 'Imprimante, modèles et étiquetage local',
-          lead: 'Utilise la lecture USB et le fichier local device_mapping.xlsx. Réglez l’imprimante et le modèle une fois avant de lancer.',
+          id: 'desktop-reset',
+          navTitle: '5. Réinitialisation par lots',
+          title: 'Réinitialisation par lots (Reset)',
+          lead: 'Dans l’onglet « Reset devices » d’Activate & Reset, effacez des iPhone en lot même hors ligne.',
           steps: [
             {
-              title: '1) Imprimante et DPI',
-              detail: 'Dans Paramètres, choisissez l’imprimante thermique et le DPI (203 / 300, mémorisé par imprimante). Sur macOS, utilisez « Installer / réparer le pilote d’imprimante » (Deli DL-888D-PRO / DL-888B / DL-760DW ou TSPL générique).',
+              title: 'Effacement manuel',
+              detail: 'Cochez les appareils (ou Tout sélectionner), cliquez sur « Reset Selected » et confirmez. Le forfait eSIM est conservé par défaut.',
             },
             {
-              title: '2) Éditeur de modèles',
-              detail: 'Réglez format (mm) et marges, puis glissez parmi 40 champs intégrés (codes-barres/QR IMEI et S/N, modèle, couleur, batterie, cycles, tableau défauts, icônes CE/WEEE/Triman). Gère plusieurs pages et textes/tableaux/images perso.',
+              title: 'Mode Auto-reset',
+              detail: 'Cochez « Auto-reset » pour effacer automatiquement chaque appareil branché (incompatible avec les options auto d’activation).',
+            },
+          ],
+          callout: {
+            tone: 'warning',
+            title: 'Action irréversible',
+            body: 'Avant d’activer Auto-reset, assurez-vous qu’aucun téléphone à conserver ne sera branché sur ce poste.',
+          },
+        },
+        {
+          id: 'desktop-report-query',
+          navTitle: '6. Recherche rapports QA',
+          title: 'Recherche de rapports QA et remplissage Excel',
+          lead: 'Cliquez sur « Search inspection reports » en bas d’Activate & Reset pour chercher un IMEI ou compléter vos fichiers Excel.',
+          steps: [
+            {
+              title: 'Recherche par IMEI',
+              detail: 'Saisissez un IMEI à 15 chiffres : le n° de série est récupéré depuis auto_activate/*.xlsx (saisie manuelle si absent) puis grade, remarque, heure et détails s’affichent.',
             },
             {
-              title: '3) Impression directe ou Excel',
-              detail: 'Dans Impression : branchez, ajustez l’aperçu à droite si besoin et imprimez. Options à gauche : impression auto, activation auto, effacement auto, arrêt auto, seuil batterie ; export/import Excel en lot intégré.',
+              title: 'Remplissage Excel en lot',
+              detail: 'Sélectionnez un ou plusieurs auto_activate/*.xlsx (écrasement optionnel) pour écrire 6 colonnes QA (grade, remarque, rapport, date, JSON) dans *-质检查询.xlsx.',
+            },
+          ],
+        },
+        {
+          id: 'desktop-settings',
+          navTitle: '7. Imprimante et paramètres',
+          title: 'Imprimante et paramètres (Settings)',
+          lead: 'Ouvrez Paramètres dans la barre latérale pour régler imprimante thermique, DPI et modèle par défaut.',
+          steps: [
+            {
+              title: 'Imprimante et DPI dédié',
+              detail: 'Choisissez l’imprimante par défaut et le DPI (203 / 300), mémorisable par imprimante. Les identifiants d’imprimante réseau sont aussi pris en charge.',
             },
             {
-              title: 'Mappages et journaux',
-              detail: 'Vérifiez Mappage modèles / couleurs (bouton Actualiser pour synchroniser la table). En cas d’erreur, copiez les lignes utiles depuis Journaux.',
+              title: 'Pilote en un clic sur macOS',
+              detail: 'Cliquez sur « Installer / réparer le pilote d’imprimante » pour configurer automatiquement les imprimantes USB Deli (DL-888D-PRO / DL-888B / DL-760DW) ou TSPL générique.',
+            },
+            {
+              title: 'Options de poste',
+              detail: 'Modèle par défaut, impression auto, arrêt auto, seuil batterie, arrondi santé batterie, mode de lecture, police et dossier de données.',
+            },
+          ],
+        },
+        {
+          id: 'desktop-template',
+          navTitle: '8. Éditeur de modèles',
+          title: 'Éditeur visuel de modèles (Template editor)',
+          lead: 'Ouvrez Modèles à gauche pour composer vos étiquettes au millimètre.',
+          steps: [
+            {
+              title: 'Format et multi-pages',
+              detail: 'Largeur/hauteur (mm, 40×30 par défaut), marges et DPI (mise à l’échelle auto). Gère plusieurs pages et ligne de pied.',
+            },
+            {
+              title: '40 champs et icônes intégrés',
+              detail: 'Codes-barres/QR IMEI et S/N, QR infos téléphone, modèle/couleur/région, batterie/cycles, tableau défauts et icônes CE / WEEE / Triman.',
+            },
+            {
+              title: 'Blocs personnalisés',
+              detail: 'Ajoutez texte, code-barres, QR, image ou tableau libre ; alignement multi-sélection, styles de police, bordures et sauvegarde JSON.',
+            },
+          ],
+        },
+        {
+          id: 'desktop-print',
+          navTitle: '9. Impression et lots Excel',
+          title: 'Impression locale et lots Excel (Label printing)',
+          lead: 'Ouvrez Impression à gauche pour imprimer en direct par USB ou depuis un fichier Excel.',
+          steps: [
+            {
+              title: 'Aperçu en direct et impression',
+              detail: 'Branchez l’iPhone : champs éditables à gauche, aperçu interactif à droite (déplacer, redimensionner, double-cliquer), puis cliquez Imprimer.',
+            },
+            {
+              title: 'Automatismes et actions rapides',
+              detail: 'À gauche : impression auto, activation auto, effacement auto, arrêt auto et seuil batterie ; boutons Éteindre / Activer / Effacer en dessous.',
+            },
+            {
+              title: 'Impression Excel en lot',
+              detail: 'Cliquez Exporter modèle, remplissez vos lignes puis importez via Sélectionner fichier lot pour imprimer en série.',
             },
           ],
           callout: {
@@ -380,6 +490,34 @@ export const frManual: ManualTranslation = {
             title: 'Faites 1 étiquette test avant un lot',
             body: 'Un modèle non listé s’imprime avec la chaîne USB brute. Après tout changement de rouleau ou de modèle, testez 1 étiquette avant d’activer l’impression auto.',
           },
+        },
+        {
+          id: 'desktop-mapping',
+          navTitle: '10. Mappage modèles / couleurs',
+          title: 'Mappage modèles et couleurs',
+          lead: 'Le mode sans compte utilise device_mapping.xlsx pour traduire les codes bruts en modèles, capacités et couleurs lisibles.',
+          steps: [
+            {
+              title: 'Filtrer et vérifier',
+              detail: 'Ouvrez Mappage modèles ou Mappage couleurs à gauche pour filtrer par modèle, capacité, SKU ou couleur.',
+            },
+            {
+              title: 'Actualiser la table',
+              detail: 'Cliquez sur Actualiser pour synchroniser depuis le serveur avec fusion à 3 voies (conserve vos modifications locales).',
+            },
+          ],
+        },
+        {
+          id: 'desktop-logs',
+          navTitle: '11. Journaux',
+          title: 'Journaux d’exécution (Logs)',
+          lead: 'Ouvrez Journaux à gauche pour suivre en direct les opérations USB, d’activation et d’impression.',
+          steps: [
+            {
+              title: 'Consulter et copier',
+              detail: 'Charge les 400 dernières lignes (jusqu’à 5 000) avec défilement auto, copie de sélection / clic droit pour le support et bouton Effacer.',
+            },
+          ],
         },
       ],
     },

@@ -21,9 +21,9 @@ export const zhTWManual: ManualTranslation = {
       chapters: [
         {
           id: 'ios-setup',
-          navTitle: '1. 安裝、權限與設定',
-          title: '安裝、權限與設定',
-          lead: '裝完打開先放行權限，再依需求在「Settings」調整方案與上傳位址。',
+          navTitle: '1. 安裝與權限',
+          title: '安裝與首次權限',
+          lead: '裝完打開先放行 3 項權限即可開始檢測。',
           prerequisites: [
             'iOS 16 以上，建議電量 20% 以上。',
             '連好 Wi-Fi、開藍牙；測通話與卡槽需插測試卡。',
@@ -38,10 +38,6 @@ export const zhTWManual: ManualTranslation = {
               detail: '啟動時依序允許「藍牙」「相機」「麥克風」權限。',
               result: '放行後自動進入檢測頁（預設從 Wi-Fi 開始）。',
             },
-            {
-              title: '依需求調整 Settings',
-              detail: '底部切到「Settings」：可改語言／深淺色、拉取「Inspection Plans」（預設 Standard QC，啟用 40/43 項）、開關「Inspection Items」、勾選「Allowed Grades」（A+ / A / A2 / B / C），以及設定「Upload URL」與「Automatic Upload」（預設開啟）。',
-            },
           ],
           callout: {
             tone: 'warning',
@@ -50,9 +46,29 @@ export const zhTWManual: ManualTranslation = {
           },
         },
         {
+          id: 'ios-settings',
+          navTitle: '2. 設定與質檢方案',
+          title: '設定與質檢方案（Settings）',
+          lead: '底部切到「Settings」設定質檢方案、檢測項開關、允許分級與上傳位址。',
+          steps: [
+            {
+              title: '外觀與語言',
+              detail: '支援深淺色切換及 6 種語言（跟隨系統、簡中、繁中香港、英、法、西），僅影響 App 介面，不改系統語言。',
+            },
+            {
+              title: '質檢方案與檢測項',
+              detail: '「Inspection Plans」可線上拉取方案，或由桌面端 USB 直接下發（預設 Standard QC，啟用 40/43 項）；「Inspection Items」支援按項開關，連動項（如相機+畫質、音訊+音質、三麥克風）自動成組開關。',
+            },
+            {
+              title: '允許分級與上傳設定',
+              detail: '「Allowed Grades」勾選可選成色（A+ / A / A2 / B / C）；「Upload URL」填 HTTP/HTTPS 接收位址，「Automatic Upload」預設開啟；底部「Phone Information」可看桌面端同步過來的 IMEI、序號與電池健康度。',
+            },
+          ],
+        },
+        {
           id: 'ios-flow',
-          navTitle: '2. 操作與進度控制',
-          title: '操作與進度控制',
+          navTitle: '3. 進度主頁與操作',
+          title: '進度主頁與檢測操作',
           lead: '有未測項時打開 App 會直接續測；每測完一項自動跳下一項。',
           steps: [
             {
@@ -75,44 +91,69 @@ export const zhTWManual: ManualTranslation = {
         },
         {
           id: 'ios-tests',
-          navTitle: '3. 43 項清單與要點',
-          title: '43 項檢測清單與關鍵互動',
-          lead: 'Standard QC 預設啟用 40 項（關閉距離感應、螢幕玻璃、螢幕旋轉）；無長焦機型自動跳過長焦兩項。',
-          referenceTitle: '分類清單與操作要點',
+          navTitle: '4. 硬體檢測與判定標準',
+          title: '硬體檢測清單與判定標準（37 項）',
+          lead: 'Standard QC 預設啟用 40/43 項（關閉距離感應、螢幕玻璃、螢幕旋轉）；無長焦機型自動跳過長焦兩項。各項通過／異常標準如下：',
+          referenceTitle: '硬體分類與通過／異常標準',
           references: [
             {
-              label: '網路與無線（5 項）',
-              detail: 'Wi-Fi、藍牙自動判定；SIM 辨識支援一鍵撥號測試；SIM 移除依機型顯示卡槽位置（無卡槽 eSIM 機自動跳過）；NFC 貼標籤自動過（可切 NDEF 模式）。',
+              label: '網路、SIM 與 NFC（5 項）',
+              detail: 'Wi-Fi／藍牙自動過；SIM 辨識可撥號測通話（無訊號／不讀卡判 Failed）；SIM 移除確認取卡（無卡槽 eSIM 機自動跳過）；NFC 貼標籤自動過（不辨識判 Failed）。',
             },
             {
               label: '螢幕與觸控（3 項）',
-              detail: 'LCD 點屏切白／紅／綠／藍查壞點；螢幕玻璃純黑查刮痕；觸控沿四邊與雙對角劃完所有白點自動過（右上角選單可手動處理）。',
+              detail: 'LCD 切白／紅／綠／藍查螢幕：無壞點、亮斑、暗斑、發黃、烙印或閃爍算通過；玻璃黑屏查明顯刮痕；觸控劃完四邊與雙對角全回應不斷觸自動過。',
             },
             {
               label: '按鍵、震動與閃光燈（6 項）',
-              detail: '電源鍵 + 音量上同頁測試，一起按截圖即可同時通過；音量下、靜音鍵／操作按鈕按一下自動過；震動與閃光燈人工確認。',
+              detail: '電源鍵 + 音量上一起按截圖同時過；音量下、操作按鈕／靜音鍵按壓觸發自動過。手感清脆不卡頓、震動乾脆無異音、閃光燈正常點亮算通過；卡鍵／塌陷／失靈／微弱判 Failed。',
             },
             {
               label: '面容與感測器（6 項）',
-              detail: 'TrueDepth（Face ID）對準方框自動過（無手動通過）；加速度計、陀螺儀傾斜讓小球碰 3 條邊自動過；另含距離感應、螢幕旋轉、指南針。',
+              detail: 'TrueDepth（Face ID）對準方框自動過（無手動通過，無法辨識判 Failed）；加速度計、陀螺儀讓小球碰 3 邊自動過；指南針、距離感應、旋轉回應準確無卡頓算通過。',
             },
             {
               label: '音訊與三麥克風（7 項）',
-              detail: '揚聲器、聽筒各含播放+音質；底／後／前三個麥克風錄音回放。這類項目需播完／錄完才解鎖「Passed」。',
+              detail: '揚聲器、聽筒及底／後／前三個麥克風需播完／錄完才解鎖 Passed。聲音清晰宏亮無雜音算通過；無聲、偏小、破音、沙啞或電流聲判 Failed。',
             },
             {
               label: '四鏡頭與錄影（10 項）',
-              detail: '前／後／超廣角／長焦拍完自動過並進畫質頁覆核；前後錄影需回放滿 1 秒以上才解鎖「Passed」。',
+              detail: '前／後／超廣角／長焦拍完自動進畫質覆核；前後錄影回放滿 1 秒解鎖 Passed。畫面清晰、對焦快、色彩正常且影音同步算通過；出現黑斑／灰點、浮水印、起霧、抖動、無法對焦、黑屏或偏色判 Failed。',
+            },
+          ],
+        },
+        {
+          id: 'ios-appearance',
+          navTitle: '5. 外觀、電池與分級',
+          title: '外觀核查、電池與分級（6 項）',
+          lead: '外觀 5 項直接在頁面勾選不良；有勾選時自動停用 Passed，僅點 Failed 確認，無不良直接點 Passed。',
+          referenceTitle: '外觀與電池核查要點',
+          references: [
+            {
+              label: '螢幕外觀（Screen）',
+              detail: '無裂痕、無異常拋光、貼合平整算通過；出現蓋板破損、拋光痕、頂屏／鼓包、翹屏依項勾選並判 Failed。',
             },
             {
-              label: '外觀與分級（6 項）',
-              detail: '螢幕、邊框背板、鏡頭、連接埠與按鍵、電池（自動帶出桌面端同步的健康度與循環次數），最後選外觀等級（A+ / A / A2 / B / C）。',
+              label: '邊框與背板（Frame and back）',
+              detail: '原裝無變形、無明顯磕碰掉漆算通過；有噴漆、換殼、背蓋翹起、明顯磕碰掉漆或邊框刮痕依項勾選。',
+            },
+            {
+              label: '鏡頭與介面按鍵（2 項）',
+              detail: '鏡頭圈無補漆刮花、充電口無嚴重磨損且防塵網完好算通過；有鏡頭圈補漆、充電口磨損或防塵網破損依項勾選。',
+            },
+            {
+              label: '電池核查（Battery）',
+              detail: '頂部自動顯示桌面端同步的健康度與循環次數。健康度達標、循環未超限且充放電正常算通過；低於標準、超 800 次循環、不充電／無線充異常、鼓包、掉電發熱或異常重啟依項勾選。',
+            },
+            {
+              label: '外觀分級（Appearance grade）',
+              detail: '依公司成色標準從允許選項（如 A+ / A / A2 / B / C）選定最終等級後點 Passed。',
             },
           ],
         },
         {
           id: 'ios-report',
-          navTitle: '4. 報告、上傳與匯出',
+          navTitle: '6. 報告、上傳與匯出',
           title: '報告檢視、上傳與匯出',
           lead: '每測完一項即時存本機，鎖定螢幕或切背景不掉進度。',
           steps: [
@@ -325,54 +366,123 @@ export const zhTWManual: ManualTranslation = {
         },
         {
           id: 'desktop-activate',
-          navTitle: '4. 批次啟用、重置與查報告',
-          title: '批次啟用、重置與查報告',
+          navTitle: '4. 批次啟用與初始化',
+          title: '批次啟用與初始化（Activate）',
           lead: '最多 8 台同時處理，頂部統計本小時／上小時／今日台數，紀錄自動存本機 Excel。',
           steps: [
             {
               title: '填好基礎設定',
-              detail: '選裝置語言（8 種）、填批次號（歸檔至 auto_activate/日期-批次.xlsx）、選或填 Wi-Fi 帳密。',
+              detail: '頂部選裝置語言（8 種）、填批次號（歸檔至 auto_activate/日期-批次.xlsx）、選或填 Wi-Fi 帳密。',
             },
             {
-              title: '勾選自動化項',
+              title: '勾選自動化開關',
               detail: '依需求勾「自動啟用」（自動跳過開機引導，遇啟用鎖立刻提示）、「自動推送 Wi-Fi」、「自動安裝軟體」（USB 裝 Giggle Check 並同步所選質檢方案與本機參數）、「啟用後關機」。',
             },
             {
-              title: '單機標註與初始化',
+              title: '單卡標註與初始化',
               detail: '每張卡片可標等級、編號、備註並一鍵「列印標籤」；若手機已裝 Giggle Check，點底部「初始化」可直接下發最新方案與機身資訊，不用重裝。',
-            },
-            {
-              title: '重置與查質檢報告',
-              detail: '切到「重置裝置」可批次清除（保留 eSIM 行動方案，支援「自動重置」）；點「查詢質檢報告」可依 IMEI 單查，或把質檢結果批次回填到 auto_activate/*.xlsx。',
             },
           ],
           callout: {
             tone: 'info',
             title: '連線說明',
-            body: '啟用需連蘋果伺服器，安裝 Giggle Check／拉方案／查報告需聯網；純重置與本機讀機可離線。',
+            body: '啟用需連蘋果伺服器，安裝 Giggle Check 與拉取質檢方案需聯網。',
           },
         },
         {
-          id: 'desktop-print',
-          navTitle: '5. 印表機、範本與本機打標',
-          title: '印表機、範本與本機打標',
-          lead: '打標依據 USB 直讀資料與本機 device_mapping.xlsx 對照表，首次列印先配好印表機與範本。',
+          id: 'desktop-reset',
+          navTitle: '5. 批次重置（抹機）',
+          title: '批次重置裝置（Reset）',
+          lead: '在「啟用與重置」視窗頂部切到「重置裝置」，可離線批次清空 iPhone。',
           steps: [
             {
-              title: '1) 配印表機與 DPI',
-              detail: '進「設定」選熱感應印表機並設 DPI（常見 203 / 300，支援多台分別記憶 DPI）。macOS 缺驅動可直接點「安裝／修復標籤印表機驅動」（支援得力 DL-888D-PRO / DL-888B / DL-760DW 及通用 TSPL）。',
+              title: '手動批次重置',
+              detail: '勾選目標裝置（或點全選），點「重置所選」並在彈窗二次確認。抹機預設保留 eSIM 行動方案。',
             },
             {
-              title: '2) 編輯標籤範本',
-              detail: '進「範本設定」設紙張寬高（mm）與邊距，拖入內建欄位（40 項：IMEI/SN 條碼與 QR Code、型號、顏色、電池健康度、循環次數、問題表、CE/WEEE/Triman 圖示等），支援多頁範本與自訂文字／表格／圖片。',
+              title: '自動重置模式',
+              detail: '勾選「自動重置」後，插線辨識即自動抹機（與自動啟用／自動裝軟體互斥，勾選後會自動關閉啟用側自動開關）。',
+            },
+          ],
+          callout: {
+            tone: 'warning',
+            title: '無法復原',
+            body: '抹機會清空手機本機資料，開啟「自動重置」前請務必確認工位不會誤插非待抹裝置。',
+          },
+        },
+        {
+          id: 'desktop-report-query',
+          navTitle: '6. 質檢報告查詢與回填',
+          title: '質檢報告查詢與 Excel 回填',
+          lead: '在「啟用與重置」視窗底部點「查詢質檢報告」，可單機查結果或批次回填至本機 Excel。',
+          steps: [
+            {
+              title: '依 IMEI 單查',
+              detail: '輸入 15 位 IMEI，軟體會先在本機 auto_activate/*.xlsx 比對序號（未找到或有重複時手動補填），查詢後顯示等級、備註、完成時間與逐項明細。',
             },
             {
-              title: '3) 現場打標與批次打標',
-              detail: '進「打標」，插線後右側即時預覽（可直接拖曳微調）。左側可勾「自動打標」「自動啟用」「自動抹除」「自動關機」「換電參考值」；也支援匯出／匯入 Excel 批次打標。',
+              title: '批次回填 Excel',
+              detail: '選擇一份或多份 auto_activate/*.xlsx 檔案，可依需求勾選覆蓋已有結果，系統批次拉取報告並寫入「質檢等級、質檢備註、詳細質檢報告、完成時間、JSON」等 6 欄，產生 *-質檢查詢.xlsx。',
+            },
+          ],
+        },
+        {
+          id: 'desktop-settings',
+          navTitle: '7. 印表機與基礎設定',
+          title: '印表機與基礎設定（Settings）',
+          lead: '左側進「設定」，先配好熱感應印表機、DPI 與預設範本，再開始打標。',
+          steps: [
+            {
+              title: '選印表機與獨立 DPI',
+              detail: '選擇預設熱感應印表機並設定 DPI（常見 203 / 300）；下方支援為多台印表機分別記憶 DPI，切換自動帶出。網路共用印表機支援儲存認證帳密。',
             },
             {
-              title: '對照表與日誌',
-              detail: '「型號對照」「顏色對照」可篩選核對並點「重新整理」同步最新表；列印或連線報錯可到「日誌」複製排查。',
+              title: 'macOS 一鍵裝／修驅動',
+              detail: 'macOS 找不到印表機或印不出紙時，點「安裝／修復標籤印表機驅動」，自動偵測 USB 熱感應機並配置驅動（支援得力 DL-888D-PRO / DL-888B / DL-760DW 及通用 TSPL）。',
+            },
+            {
+              title: '預設範本與作業參數',
+              detail: '可設預設範本、自動打標、自動關機、換電開關與參考值、電池健康取整方式、讀取模式、介面字型與資料目錄。',
+            },
+          ],
+        },
+        {
+          id: 'desktop-template',
+          navTitle: '8. 範本設定',
+          title: '視覺化範本設定（Template editor）',
+          lead: '左側進「範本設定」，依標籤紙實際毫米尺寸拖曳排版。',
+          steps: [
+            {
+              title: '紙張與多頁設定',
+              detail: '設定寬高（mm，預設 40×30）、邊距與 DPI（改 DPI 會按比例縮放元素）；支援新增多頁範本與底部分隔線。',
+            },
+            {
+              title: '拖入內建欄位與圖示',
+              detail: '左側提供 40 項內建欄位：IMEI/SN 條碼與 QR Code、手機資訊碼、型號／顏色／版本、電池健康與循環次數、問題分類表，以及 CE / WEEE / Triman / 環保等合規圖示。',
+            },
+            {
+              title: '自訂內容與儲存',
+              detail: '支援新增自訂文字、條碼、QR Code、圖片與任意行列數表格；支援多選對齊、字型大小／粗斜體與邊框設定，改完存為範本 JSON。',
+            },
+          ],
+        },
+        {
+          id: 'desktop-print',
+          navTitle: '9. 本機打標與批次打標',
+          title: '本機打標與批次打標（Label printing）',
+          lead: '左側進「打標」，依據 USB 直讀資料與本機對照表直接出籤，也支援 Excel 批次打標。',
+          steps: [
+            {
+              title: '插線預覽並列印',
+              detail: '連線後左側顯示直讀參數（可手動微調），右側即時出標籤預覽（支援直接拖曳、縮放、雙擊改內容），核對無誤點「打標」。',
+            },
+            {
+              title: '自動化開關與快捷動作',
+              detail: '左側可依需求勾「自動打標」「自動啟用」「自動抹除」「自動關機」「換電」與換電參考值；下方提供單機「關機」「啟用」「抹除」快捷按鈕。',
+            },
+            {
+              title: 'Excel 批次打標',
+              detail: '點「匯出範本」取得表頭，填好資料後點「選擇批次檔案」匯入，即可依表連續列印。',
             },
           ],
           callout: {
@@ -380,6 +490,34 @@ export const zhTWManual: ManualTranslation = {
             title: '批次列印前先試印 1 張',
             body: '對照表未收錄的新機型會按直讀原文列印；換紙或改範本後先印 1 張看位置與清晰度，確認無偏再開自動打標。',
           },
+        },
+        {
+          id: 'desktop-mapping',
+          navTitle: '10. 型號與顏色對照',
+          title: '型號對照與顏色對照',
+          lead: '免登入打標與讀機依據本機 device_mapping.xlsx 將裝置代號轉為可讀型號、容量與顏色。',
+          steps: [
+            {
+              title: '篩選核對對照表',
+              detail: '左側進「型號對照」或「顏色對照」，支援依型號、容量、SKU、顏色關鍵字篩選核對。',
+            },
+            {
+              title: '重新整理同步最新表',
+              detail: '點「重新整理」可從伺服器拉取最新對照並做三方合併（保留本機修改過的項目）；表內沒有的新機型會直接顯示裝置原始欄位。',
+            },
+          ],
+        },
+        {
+          id: 'desktop-logs',
+          navTitle: '11. 執行日誌',
+          title: '執行日誌與問題排查（Logs）',
+          lead: '左側進「日誌」即時檢視連線、啟用與列印輸出，方便定位報錯。',
+          steps: [
+            {
+              title: '檢視與複製日誌',
+              detail: '預設載入最近 400 行（上限 5000 行），支援「自動捲動」、選取複製（或右鍵複製）傳給技術排查，以及「清空」目前畫面。',
+            },
+          ],
         },
       ],
     },

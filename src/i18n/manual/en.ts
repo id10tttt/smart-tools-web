@@ -21,9 +21,9 @@ export const enManual: ManualTranslation = {
       chapters: [
         {
           id: 'ios-setup',
-          navTitle: '1. Install, Permissions & Settings',
-          title: 'Install, Permissions & Settings',
-          lead: 'Allow the three startup permissions first, then adjust your plan or upload URL in Settings if needed.',
+          navTitle: '1. Install & Permissions',
+          title: 'Install & Startup Permissions',
+          lead: 'Allow the 3 startup permissions on first launch to start testing right away.',
           prerequisites: [
             'iOS 16+, at least 20% battery recommended.',
             'Wi-Fi connected and Bluetooth on; insert a test SIM if checking calls/tray.',
@@ -38,10 +38,6 @@ export const enManual: ManualTranslation = {
               detail: 'Tap Allow for Bluetooth, Camera, and Microphone on first launch.',
               result: 'The app opens straight into the inspection flow (starting at Wi-Fi).',
             },
-            {
-              title: 'Adjust Settings if needed',
-              detail: 'Open the Settings tab to set Theme/Language, pull Inspection Plans (default: Standard QC, 40 of 43 enabled), toggle Inspection Items, pick Allowed Grades (A+ / A / A2 / B / C), or edit Upload URL and Automatic Upload (on by default).',
-            },
           ],
           callout: {
             tone: 'warning',
@@ -50,9 +46,29 @@ export const enManual: ManualTranslation = {
           },
         },
         {
+          id: 'ios-settings',
+          navTitle: '2. Settings & Plans',
+          title: 'Settings & Inspection Plans',
+          lead: 'Open the Settings tab at the bottom to configure plans, enabled checks, allowed grades, and upload target.',
+          steps: [
+            {
+              title: 'Theme & Language',
+              detail: 'Switch Light/Dark/System theme and 6 UI languages (System, Simplified Chinese, Traditional Chinese HK, English, French, Spanish) without changing iOS system language.',
+            },
+            {
+              title: 'Inspection Plans & Items',
+              detail: 'Pull plans online in Inspection Plans or receive them via USB from Desktop (default: Standard QC, 40 of 43 enabled). Toggle checks in Inspection Items — linked groups (Camera + Quality, Audio + Quality, 3 Mics) toggle together.',
+            },
+            {
+              title: 'Allowed Grades & Upload',
+              detail: 'Pick Allowed Grades (A+ / A / A2 / B / C), set Upload URL (HTTP/HTTPS) and Automatic Upload (on by default). Tap Phone Information at the bottom to check Desktop-synced IMEI, Serial, and Battery Health.',
+            },
+          ],
+        },
+        {
           id: 'ios-flow',
-          navTitle: '2. Navigation & Progress',
-          title: 'Navigation & Progress',
+          navTitle: '3. Progress & Navigation',
+          title: 'Test Progress & Navigation',
           lead: 'Opening the app resumes the next pending test automatically; each completed check advances to the next.',
           steps: [
             {
@@ -75,44 +91,69 @@ export const enManual: ManualTranslation = {
         },
         {
           id: 'ios-tests',
-          navTitle: '3. All 43 Checks & Key Rules',
-          title: 'All 43 Checks & Key Interactions',
-          lead: 'Standard QC enables 40 items by default (Proximity, Glass Condition, and Screen Rotation are off). Phones without a Telephoto lens auto-skip both telephoto checks.',
-          referenceTitle: 'Categories & how each works',
+          navTitle: '4. Hardware Checks & Criteria',
+          title: 'Hardware Checks & Pass/Fail Criteria (37 Items)',
+          lead: 'Standard QC enables 40 of 43 items by default (Proximity, Glass, and Rotation are off); non-telephoto models auto-skip telephoto. Pass/Fail criteria:',
+          referenceTitle: 'Categories & Pass / Fail criteria',
           references: [
             {
-              label: 'Wireless & SIM (5)',
-              detail: 'Wi-Fi and Bluetooth auto-pass. SIM Reader includes a one-tap Call test. SIM Remove shows the tray diagram by model (eSIM-only models auto-skip). NFC auto-passes on tag tap (optional NDEF mode).',
+              label: 'Wireless, SIM & NFC (5)',
+              detail: 'Wi-Fi/Bluetooth auto-pass. SIM Reader tests calls (fail if no signal or unread SIM). SIM Remove confirms card ejection (eSIM-only auto-skips). NFC auto-passes on tag tap (fail if no read).',
             },
             {
               label: 'Display & Touch (3)',
-              detail: 'LCD cycles white/red/green/blue for dead pixels. Glass Condition shows solid black for scratches. Touchscreen auto-passes once all edge and diagonal dots are traced (top-right menu has manual override).',
+              detail: 'LCD cycles white/red/green/blue — Pass if clean with no dead pixels, bright/dark spots, yellowing, burn-in, or flicker. Glass checks deep scratches on black. Touchscreen auto-passes if all edge & diagonal dots register cleanly.',
             },
             {
               label: 'Buttons, Vibration & Flash (6)',
-              detail: 'Power + Volume Up share one screen — press both together to take a screenshot and pass both. Volume Down and Action/Mute switch auto-pass on press. Vibration and Flashlight are manual.',
+              detail: 'Power + Vol Up share one screen (screenshot passes both); Vol Down and Action/Mute auto-pass. Pass if tactile and crisp, vibration is strong/clean, and torch lights evenly; Fail if stuck, sunken, weak, or unresponsive.',
             },
             {
               label: 'Biometrics & Sensors (6)',
-              detail: 'TrueDepth (Face ID) auto-passes once your face is in the frame (no manual Pass). Accelerometer and Gyroscope auto-pass when the ball hits 3 edges. Also includes Proximity, Rotation, and Compass.',
+              detail: 'TrueDepth (Face ID) auto-passes in frame (no manual Pass; Fail if unrecognized). Accelerometer & Gyroscope pass when hitting 3 edges. Compass, Proximity, and Rotation pass if readings respond smoothly.',
             },
             {
               label: 'Audio & 3 Mics (7)',
-              detail: 'Speaker and Earpiece each cover playback + quality; Bottom, Rear, and Front mics record and replay. Passed unlocks only after playback/recording finishes.',
+              detail: 'Speaker, Earpiece, and Bottom/Rear/Front mics unlock Passed only after playback/recording finishes. Pass if clear and loud; Fail if silent, faint, crackling, distorted, or noisy.',
             },
             {
               label: 'Cameras & Video (10)',
-              detail: 'Front, Rear, Ultra-Wide, and Telephoto auto-pass on shutter tap and jump straight to Quality review. Front/Rear Video unlock Passed after >1s of playback.',
+              detail: 'Front/Rear/UltraWide/Telephoto auto-advance to Quality review; Front/Rear Video unlock Passed after >1s playback. Pass if sharp, fast focus, true color, and synced audio; Fail for dust/dark spots, watermarks, fogging, shake, focus failure, black frame, or color cast.',
+            },
+          ],
+        },
+        {
+          id: 'ios-appearance',
+          navTitle: '5. Cosmetics, Battery & Grade',
+          title: 'Cosmetics, Battery & Grading (6 Items)',
+          lead: 'Check any defect directly on screen — selecting a defect disables Passed so you confirm with Failed; if clean, tap Passed.',
+          referenceTitle: 'Inspection points',
+          references: [
+            {
+              label: 'Screen',
+              detail: 'Pass if glass is intact and flush; check Cover glass damage, Glass polishing, Bulging display, or Lifted display if present.',
             },
             {
-              label: 'Cosmetics & Grade (6)',
-              detail: 'Screen, Frame & back, Camera lenses, Ports & buttons, Battery (shows Desktop-synced health & cycle count), then Appearance grade (A+ / A / A2 / B / C).',
+              label: 'Frame and back',
+              detail: 'Pass if original and clean; check Repainted/Replaced housing, Lifted rear housing, Visible dents/chipped paint, or Frame scratches.',
+            },
+            {
+              label: 'Camera lenses & Ports (2)',
+              detail: 'Pass if rings and charging port are intact; check Repainted camera ring, Charging port wear, or Damaged charging port mesh.',
+            },
+            {
+              label: 'Battery',
+              detail: 'Shows Desktop-synced Health % and Cycle Count at top. Pass if within spec and charging normally; flag below-requirement health, >800 cycles, charging/wireless issues, swollen/loose battery, rapid drain/overheating, or unexpected restarts.',
+            },
+            {
+              label: 'Appearance grade',
+              detail: 'Pick the final cosmetic grade from allowed options (e.g. A+ / A / A2 / B / C) and tap Passed.',
             },
           ],
         },
         {
           id: 'ios-report',
-          navTitle: '4. Reports, Upload & Export',
+          navTitle: '6. Reports, Upload & Export',
           title: 'Reports, Upload & Export',
           lead: 'Every result is saved locally right away — locking the screen or switching apps won’t lose progress.',
           steps: [
@@ -325,54 +366,123 @@ export const enManual: ManualTranslation = {
         },
         {
           id: 'desktop-activate',
-          navTitle: '4. Batch Activate, Reset & Reports',
-          title: 'Batch Activate, Reset & Report Lookup',
-          lead: 'Handles up to 8 phones in parallel with hourly/daily counters and automatic local Excel logs.',
+          navTitle: '4. Batch Activation & Init',
+          title: 'Batch Activation & Initialization',
+          lead: 'Runs up to 8 phones in parallel with hourly/daily counters and automatic local Excel archiving.',
           steps: [
             {
               title: 'Configure batch settings',
-              detail: 'Pick Device Language (8 options), enter a Batch Number (archived to auto_activate/YYYY-MM-DD-batch.xlsx), and select or enter Wi-Fi credentials.',
+              detail: 'Pick Device Language (8 options), enter a Batch Number (saved to auto_activate/YYYY-MM-DD-batch.xlsx), and select or enter Wi-Fi credentials.',
             },
             {
               title: 'Toggle automation',
               detail: 'Enable Auto-activate (skips Setup Assistant; flags iCloud lock immediately), Auto-send Wi-Fi, Auto-install app (installs Giggle Check over USB and pushes the selected Inspection Plan + device info), or Shut down after activation.',
             },
             {
-              title: 'Per-device notes & Initialize',
-              detail: 'On each card you can set Grade, Phone No, Remark, or click Print Label. If Giggle Check is already installed, click Initialize at the bottom to push updated metadata & plan without reinstalling.',
-            },
-            {
-              title: 'Reset & Inspection Reports',
-              detail: 'Switch to "Reset devices" to batch-erase (preserves eSIM/data plan; supports Auto-reset). Click "Search inspection reports" to look up by IMEI or batch-backfill QA results into auto_activate/*.xlsx.',
+              title: 'Per-card notes & Initialize',
+              detail: 'Set Grade, Phone No, Remark, or click Print Label on each card. If Giggle Check is already installed, click Initialize at the bottom to push updated metadata and plan without reinstalling.',
             },
           ],
           callout: {
             tone: 'info',
-            title: 'Internet requirements',
-            body: 'Activation requires Apple’s servers; installing Giggle Check, fetching plans, and querying reports need internet. Plain erase and USB reading work offline.',
+            title: 'Internet required',
+            body: 'Activation connects to Apple’s servers; installing Giggle Check and fetching inspection plans also require internet.',
           },
         },
         {
-          id: 'desktop-print',
-          navTitle: '5. Printer, Templates & Labeling',
-          title: 'Printer, Templates & Local Labeling',
-          lead: 'Local printing uses live USB data plus the local device_mapping.xlsx table. Set your printer and template once before printing.',
+          id: 'desktop-reset',
+          navTitle: '5. Batch Reset (Erase)',
+          title: 'Batch Reset Devices',
+          lead: 'Switch to the "Reset devices" tab inside Activate & Reset to wipe iPhones in batches offline.',
           steps: [
             {
-              title: '1) Printer & DPI setup',
-              detail: 'Open Settings to pick your thermal printer and set DPI (usually 203 or 300; saved per printer). On macOS, click "Install or repair label printer driver" for Deli DL-888D-PRO / DL-888B / DL-760DW or Generic TSPL.',
+              title: 'Manual batch erase',
+              detail: 'Select target devices (or Select All), click "Reset Selected", and confirm. Erasing preserves eSIM/data plans by default.',
             },
             {
-              title: '2) Design label templates',
-              detail: 'Open Template editor to set paper size (mm) and margins, then drag from 40 built-in fields (IMEI/SN barcodes & QR, model, color, battery health, cycles, defect table, CE/WEEE/Triman icons). Supports multi-page templates and custom text/tables/images.',
+              title: 'Auto-reset mode',
+              detail: 'Enable "Auto-reset" to wipe newly connected phones automatically (mutually exclusive with activation auto-toggles).',
+            },
+          ],
+          callout: {
+            tone: 'warning',
+            title: 'Data cannot be recovered',
+            body: 'Before turning on Auto-reset, make sure no active phones are plugged into that station by mistake.',
+          },
+        },
+        {
+          id: 'desktop-report-query',
+          navTitle: '6. QA Report Lookup & Backfill',
+          title: 'Inspection Report Lookup & Excel Backfill',
+          lead: 'Click "Search inspection reports" at the bottom of Activate & Reset to query a single IMEI or backfill Excel files.',
+          steps: [
+            {
+              title: 'Single IMEI lookup',
+              detail: 'Enter a 15-digit IMEI — the app looks up its serial from local auto_activate/*.xlsx automatically (prompts if missing/ambiguous) and displays grade, remark, completion time, and itemized results.',
             },
             {
-              title: '3) Print live or in batches',
-              detail: 'Open Label printing: plug in a phone, check or nudge the live preview on the right, and print. Left toggles cover Auto-print, Auto-activate, Auto-erase, Auto-shutdown, and Battery exchange threshold; Excel batch export/import is also built in.',
+              title: 'Batch Excel backfill',
+              detail: 'Select one or more auto_activate/*.xlsx workbooks (optionally overwrite existing rows) to write 6 QA columns (grade, remark, detailed report, timestamp, JSON) into *-质检查询.xlsx.',
+            },
+          ],
+        },
+        {
+          id: 'desktop-settings',
+          navTitle: '7. Printer & Settings',
+          title: 'Printer & General Settings',
+          lead: 'Open Settings in the left sidebar to configure your thermal printer, DPI, and default template before printing.',
+          steps: [
+            {
+              title: 'Printer & per-printer DPI',
+              detail: 'Choose your default thermal printer and DPI (typically 203 or 300). Save separate DPI profiles per printer at the bottom, and store credentials for network printers if required.',
             },
             {
-              title: 'Mapping tables & Logs',
-              detail: 'Check Model mapping and Color mapping (click Refresh to sync the latest table). If printing or USB reading fails, copy details from Logs.',
+              title: 'macOS one-click driver fix',
+              detail: 'On macOS, click "Install or repair label printer driver" to auto-detect USB thermal printers and configure PPD queues (Deli DL-888D-PRO / DL-888B / DL-760DW and Generic TSPL).',
+            },
+            {
+              title: 'Defaults & diagnostics options',
+              detail: 'Configure default template, Auto-print, Auto-shutdown, battery-exchange threshold, battery health rounding mode, reader mode, UI font, and data directory.',
+            },
+          ],
+        },
+        {
+          id: 'desktop-template',
+          navTitle: '8. Template Editor',
+          title: 'Visual Template Editor',
+          lead: 'Open Template editor in the sidebar to design labels at exact millimeter dimensions.',
+          steps: [
+            {
+              title: 'Canvas & multi-page setup',
+              detail: 'Set width/height (mm, default 40×30), margins, and DPI (changing DPI scales items proportionally). Supports multi-page templates and footer lines.',
+            },
+            {
+              title: '40 built-in fields & icons',
+              detail: 'Drag IMEI/SN barcodes & QR, phone-info QR, model/color/region, battery health & cycles, defect table, plus compliance icons (CE, WEEE, Triman, etc.).',
+            },
+            {
+              title: 'Custom blocks & saving',
+              detail: 'Add custom text, barcodes, QR codes, images, and custom tables; supports multi-select alignment, font styling, borders, and saving to JSON templates.',
+            },
+          ],
+        },
+        {
+          id: 'desktop-print',
+          navTitle: '9. Label Printing & Batch Excel',
+          title: 'Local Label Printing & Batch Excel',
+          lead: 'Open Label printing in the sidebar to print from live USB readouts or batch Excel files.',
+          steps: [
+            {
+              title: 'Live preview & print',
+              detail: 'Plug in a phone to populate fields on the left (editable) and render a live preview on the right (drag, resize, or double-click to tweak), then click Print.',
+            },
+            {
+              title: 'Automation & device actions',
+              detail: 'Toggle Auto-print, Auto-activate, Auto-erase, Auto-shutdown, and Battery exchange threshold on the left; quick Shutdown / Activate / Erase buttons sit below.',
+            },
+            {
+              title: 'Batch Excel printing',
+              detail: 'Click Export Template, fill in your rows, then click Select Batch File to print labels sequentially.',
             },
           ],
           callout: {
@@ -380,6 +490,34 @@ export const enManual: ManualTranslation = {
             title: 'Print 1 test label first',
             body: 'Unlisted new models print raw USB strings. Always print 1 test label after changing paper or templates before turning on Auto-print.',
           },
+        },
+        {
+          id: 'desktop-mapping',
+          navTitle: '10. Model & Color Mapping',
+          title: 'Model Mapping & Color Mapping',
+          lead: 'No-Login reading and printing use local device_mapping.xlsx to translate internal codes into readable models, capacities, and colors.',
+          steps: [
+            {
+              title: 'Filter & verify entries',
+              detail: 'Open Model mapping or Color mapping in the sidebar to filter by model, capacity, SKU, or color.',
+            },
+            {
+              title: 'Refresh from server',
+              detail: 'Click Refresh to pull the latest mapping table with 3-way merge (preserving your local edits). Unlisted models fall back to raw USB values.',
+            },
+          ],
+        },
+        {
+          id: 'desktop-logs',
+          navTitle: '11. Runtime Logs',
+          title: 'Runtime Logs & Troubleshooting',
+          lead: 'Open Logs in the sidebar to inspect live USB, activation, and printing output.',
+          steps: [
+            {
+              title: 'View & copy logs',
+              detail: 'Loads the latest 400 lines (up to 5,000 visible) with Auto-scroll, text selection / right-click Copy for support, and Clear.',
+            },
+          ],
         },
       ],
     },
