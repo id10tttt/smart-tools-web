@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom'
 import { ArrowLeft } from 'lucide-react'
+import { DevicePassportCard } from '../components/DevicePassportCard'
 import { GigglePdaSection } from '../components/GigglePdaSection'
 import { homepageRedesignCopy } from '../i18n/homepageRedesign'
 import type { ManualTabKey } from '../i18n/manual'
@@ -50,6 +51,15 @@ export function LifecycleDetailPage({
         locale={locale}
         onJumpToManual={onJumpToManual}
       />
+
+      {/* Real ERP Traceability Proof (Sanitized) */}
+      <section className="bg-white py-14 sm:py-20 dark:bg-[#0B111C]">
+        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 2xl:max-w-[1440px]">
+          <div className="mx-auto max-w-4xl">
+            <DevicePassportCard copy={homepageRedesignCopy[locale].devicePassport} />
+          </div>
+        </div>
+      </section>
     </>
   )
 }
