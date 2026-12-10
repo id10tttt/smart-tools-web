@@ -64,8 +64,8 @@ const zhCN: ApiMappingCopy = {
   navColor: '颜色映射表',
   navRegion: '销售型号映射表',
 
-  searchPlaceholderDevice: '搜索 SKU、机型名称、Board、BDID 或 Series…',
-  searchPlaceholderColor: '搜索机型、SKU、Color Code（如 17、#e1ccb7）、颜色名称或属性值…',
+  searchPlaceholderDevice: '搜索 SKU、机型名称、Board、BDID 或 CPID…',
+  searchPlaceholderColor: '搜索机型、SKU、Color Code（如 17、#e1ccb7）或颜色名称…',
   searchPlaceholderRegion: '搜索机型、SKU、硬件型号、销售地区或地区码（如 CH/A）…',
   allOption: '全部',
   copyJson: '复制 JSON',
@@ -79,7 +79,7 @@ const zhCN: ApiMappingCopy = {
 
   deviceTitle: '设备映射表',
   deviceSubtitle:
-    'iPhone 硬件标识（BDID / Board / CPID）与 Device SKU、市场营销名称及产品系列的标准对照关系，用于 ERP 建档与质检报告字段归一化。',
+    'iPhone 硬件标识（BDID / Board / CPID）与 Device SKU、市场营销名称的标准对照关系，用于 ERP 建档与质检报告字段归一化。',
   statDevices: '支持机型记录',
   statColors: '标准颜色数',
   statRegions: '销售型号映射条数',
@@ -95,7 +95,7 @@ const zhCN: ApiMappingCopy = {
 
   colorTitle: '颜色映射表',
   colorSubtitle:
-    '根据设备读取到的 Color Code（机身颜色编码）与机型 SKU 映射到具体的外观颜色及 ERP 属性值（Color Attribute Value），点击上方色卡可快速筛选对应机型。',
+    '根据设备读取到的 Color Code（机身颜色编码）与机型 SKU 映射到具体的外观颜色，点击上方色卡可快速筛选对应机型。',
   colorDictHeading: '标准颜色字典（点击筛选）',
   colorTableHeading: '机型 × 颜色明细表',
   colColorCode: 'Color Code',
@@ -121,8 +121,8 @@ const zhTW: ApiMappingCopy = {
   navColor: '顏色映射表',
   navRegion: '銷售型號映射表',
 
-  searchPlaceholderDevice: '搜尋 SKU、機型名稱、Board、BDID 或 Series…',
-  searchPlaceholderColor: '搜尋機型、SKU、Color Code（如 17、#e1ccb7）、顏色名稱或屬性值…',
+  searchPlaceholderDevice: '搜尋 SKU、機型名稱、Board、BDID 或 CPID…',
+  searchPlaceholderColor: '搜尋機型、SKU、Color Code（如 17、#e1ccb7）或顏色名稱…',
   searchPlaceholderRegion: '搜尋機型、SKU、硬體型號、銷售地區或地區碼（如 CH/A）…',
   allOption: '全部',
   copyJson: '複製 JSON',
@@ -136,7 +136,7 @@ const zhTW: ApiMappingCopy = {
 
   deviceTitle: '裝置映射表',
   deviceSubtitle:
-    'iPhone 硬體識別（BDID / Board / CPID）與 Device SKU、行銷名稱及產品系列的標準對照表，適用於 ERP 建檔與質檢報告欄位標準化。',
+    'iPhone 硬體識別（BDID / Board / CPID）與 Device SKU、行銷名稱的標準對照表，適用於 ERP 建檔與質檢報告欄位標準化。',
   statDevices: '支援機型紀錄',
   statColors: '標準顏色數',
   statRegions: '銷售型號映射筆數',
@@ -152,7 +152,7 @@ const zhTW: ApiMappingCopy = {
 
   colorTitle: '顏色映射表',
   colorSubtitle:
-    '依據裝置讀取到的 Color Code（機身顏色編碼）與機型 SKU 對應至具體外觀顏色及 ERP 屬性值（Color Attribute Value），點選上方色卡即可快速篩選。',
+    '依據裝置讀取到的 Color Code（機身顏色編碼）與機型 SKU 對應至具體外觀顏色，點選上方色卡即可快速篩選。',
   colorDictHeading: '標準顏色字典（點選篩選）',
   colorTableHeading: '機型 × 顏色明細表',
   colColorCode: 'Color Code',
@@ -178,8 +178,8 @@ const en: ApiMappingCopy = {
   navColor: 'Color Mapping',
   navRegion: 'Sales Region Mapping',
 
-  searchPlaceholderDevice: 'Search SKU, model name, Board, BDID, or Series…',
-  searchPlaceholderColor: 'Search model, SKU, Color Code (e.g. 17, #e1ccb7), color name, or attribute…',
+  searchPlaceholderDevice: 'Search SKU, model name, Board, BDID, or CPID…',
+  searchPlaceholderColor: 'Search model, SKU, Color Code (e.g. 17, #e1ccb7), or color name…',
   searchPlaceholderRegion: 'Search model, SKU, hardware model, market, or region code (e.g. LL/A)…',
   allOption: 'All',
   copyJson: 'Copy JSON',
@@ -193,7 +193,7 @@ const en: ApiMappingCopy = {
 
   deviceTitle: 'Device Mapping Table',
   deviceSubtitle:
-    'Canonical mapping between Apple hardware identifiers (BDID, Board, CPID), Device SKU, Marketing Name, and Product Series for ERP cataloging and report normalization.',
+    'Canonical mapping between Apple hardware identifiers (BDID, Board, CPID), Device SKU, and Marketing Name for ERP cataloging and report normalization.',
   statDevices: 'Device Records',
   statColors: 'Standard Colors',
   statRegions: 'Region Mappings',
@@ -209,7 +209,7 @@ const en: ApiMappingCopy = {
 
   colorTitle: 'Color Mapping Table',
   colorSubtitle:
-    'Maps each device’s raw Color Code (paired with Device SKU) to its canonical finish name and ERP attribute value. Select a color chip below to filter compatible models.',
+    'Maps each device’s raw Color Code (paired with Device SKU) to its canonical finish name. Select a color chip below to filter compatible models.',
   colorDictHeading: 'Standard Color Dictionary (click to filter)',
   colorTableHeading: 'Device × Color Breakdown',
   colColorCode: 'Color Code',
@@ -235,8 +235,8 @@ const ja: ApiMappingCopy = {
   navColor: 'カラー対応表',
   navRegion: '販売モデル・地域対応表',
 
-  searchPlaceholderDevice: 'SKU、機種名、Board、BDID、シリーズで検索…',
-  searchPlaceholderColor: '機種名、SKU、Color Code（例: 17、#e1ccb7）、カラー名、属性値で検索…',
+  searchPlaceholderDevice: 'SKU、機種名、Board、BDID、CPID で検索…',
+  searchPlaceholderColor: '機種名、SKU、Color Code（例: 17、#e1ccb7）、カラー名で検索…',
   searchPlaceholderRegion: '機種名、SKU、ハードウェアモデル、市場、地域コード（例: J/A）で検索…',
   allOption: 'すべて',
   copyJson: 'JSON をコピー',
@@ -250,7 +250,7 @@ const ja: ApiMappingCopy = {
 
   deviceTitle: 'デバイス対応表',
   deviceSubtitle:
-    'Apple ハードウェア識別子（BDID / Board / CPID）と Device SKU、マーケティング名、製品シリーズの標準対応表です。ERP 登録や検品レポートの正規化に利用できます。',
+    'Apple ハードウェア識別子（BDID / Board / CPID）と Device SKU、マーケティング名の標準対応表です。ERP 登録や検品レポートの正規化に利用できます。',
   statDevices: '登録機種数',
   statColors: '標準カラー数',
   statRegions: '地域マッピング件数',
@@ -266,7 +266,7 @@ const ja: ApiMappingCopy = {
 
   colorTitle: 'カラー対応表',
   colorSubtitle:
-    'デバイスから取得した Color Code と機種 SKU の組み合わせから、具体的なカラー名および ERP 属性値（Color Attribute Value）へ変換する対応表です。',
+    'デバイスから取得した Color Code と機種 SKU の組み合わせから、具体的なカラー名へ変換する対応表です。',
   colorDictHeading: '標準カラー一覧（クリックで絞り込み）',
   colorTableHeading: '機種 × カラー詳細',
   colColorCode: 'Color Code',
@@ -292,8 +292,8 @@ const fr: ApiMappingCopy = {
   navColor: 'Correspondance couleurs',
   navRegion: 'Modèles & régions de vente',
 
-  searchPlaceholderDevice: 'Rechercher SKU, modèle, Board, BDID ou gamme…',
-  searchPlaceholderColor: 'Rechercher modèle, SKU, Color Code (ex. 17), couleur ou attribut…',
+  searchPlaceholderDevice: 'Rechercher SKU, modèle, Board, BDID ou CPID…',
+  searchPlaceholderColor: 'Rechercher modèle, SKU, Color Code (ex. 17) ou couleur…',
   searchPlaceholderRegion: 'Rechercher modèle, SKU, modèle matériel, marché ou code région…',
   allOption: 'Tout',
   copyJson: 'Copier JSON',
@@ -307,7 +307,7 @@ const fr: ApiMappingCopy = {
 
   deviceTitle: 'Table de correspondance des appareils',
   deviceSubtitle:
-    'Correspondance standard entre les identifiants matériels Apple (BDID, Board, CPID), le Device SKU, le nom commercial et la gamme pour normaliser vos imports ERP.',
+    'Correspondance standard entre les identifiants matériels Apple (BDID, Board, CPID), le Device SKU et le nom commercial pour normaliser vos imports ERP.',
   statDevices: 'Appareils référencés',
   statColors: 'Couleurs standard',
   statRegions: 'Entrées régionales',
@@ -323,7 +323,7 @@ const fr: ApiMappingCopy = {
 
   colorTitle: 'Table de correspondance des couleurs',
   colorSubtitle:
-    'Associe le Color Code brut de chaque appareil (combiné au Device SKU) à la couleur officielle et à sa valeur d’attribut ERP. Cliquez sur une pastille pour filtrer.',
+    'Associe le Color Code brut de chaque appareil (combiné au Device SKU) à la couleur officielle. Cliquez sur une pastille pour filtrer.',
   colorDictHeading: 'Dictionnaire des couleurs (cliquer pour filtrer)',
   colorTableHeading: 'Détail appareil × couleur',
   colColorCode: 'Color Code',
@@ -349,8 +349,8 @@ const es: ApiMappingCopy = {
   navColor: 'Mapeo de colores',
   navRegion: 'Modelos y regiones de venta',
 
-  searchPlaceholderDevice: 'Buscar SKU, modelo, Board, BDID o serie…',
-  searchPlaceholderColor: 'Buscar modelo, SKU, Color Code (ej. 17), color o atributo…',
+  searchPlaceholderDevice: 'Buscar SKU, modelo, Board, BDID o CPID…',
+  searchPlaceholderColor: 'Buscar modelo, SKU, Color Code (ej. 17) o color…',
   searchPlaceholderRegion: 'Buscar modelo, SKU, modelo de hardware, mercado o código regional…',
   allOption: 'Todos',
   copyJson: 'Copiar JSON',
@@ -364,7 +364,7 @@ const es: ApiMappingCopy = {
 
   deviceTitle: 'Tabla de mapeo de dispositivos',
   deviceSubtitle:
-    'Correspondencia estándar entre identificadores de hardware Apple (BDID, Board, CPID), Device SKU, nombre comercial y serie para catálogos ERP e informes.',
+    'Correspondencia estándar entre identificadores de hardware Apple (BDID, Board, CPID), Device SKU y nombre comercial para catálogos ERP e informes.',
   statDevices: 'Dispositivos',
   statColors: 'Colores estándar',
   statRegions: 'Registros regionales',
@@ -380,7 +380,7 @@ const es: ApiMappingCopy = {
 
   colorTitle: 'Tabla de mapeo de colores',
   colorSubtitle:
-    'Asigna el Color Code reportado por cada dispositivo (junto con su Device SKU) al nombre de color oficial y su valor de atributo ERP. Haz clic en una muestra para filtrar.',
+    'Asigna el Color Code reportado por cada dispositivo (junto con su Device SKU) al nombre de color oficial. Haz clic en una muestra para filtrar.',
   colorDictHeading: 'Diccionario de colores (clic para filtrar)',
   colorTableHeading: 'Detalle dispositivo × color',
   colColorCode: 'Color Code',
@@ -406,8 +406,8 @@ const it: ApiMappingCopy = {
   navColor: 'Mappatura colori',
   navRegion: 'Modelli e regioni di vendita',
 
-  searchPlaceholderDevice: 'Cerca SKU, modello, Board, BDID o serie…',
-  searchPlaceholderColor: 'Cerca modello, SKU, Color Code (es. 17), colore o attributo…',
+  searchPlaceholderDevice: 'Cerca SKU, modello, Board, BDID o CPID…',
+  searchPlaceholderColor: 'Cerca modello, SKU, Color Code (es. 17) o colore…',
   searchPlaceholderRegion: 'Cerca modello, SKU, modello hardware, mercato o codice regione…',
   allOption: 'Tutti',
   copyJson: 'Copia JSON',
@@ -421,7 +421,7 @@ const it: ApiMappingCopy = {
 
   deviceTitle: 'Tabella di mappatura dispositivi',
   deviceSubtitle:
-    'Corrispondenza standard tra identificativi hardware Apple (BDID, Board, CPID), Device SKU, nome commerciale e serie per catalogazione ERP e normalizzazione report.',
+    'Corrispondenza standard tra identificativi hardware Apple (BDID, Board, CPID), Device SKU e nome commerciale per catalogazione ERP e normalizzazione report.',
   statDevices: 'Dispositivi',
   statColors: 'Colori standard',
   statRegions: 'Mappature regionali',
@@ -437,7 +437,7 @@ const it: ApiMappingCopy = {
 
   colorTitle: 'Tabella di mappatura colori',
   colorSubtitle:
-    'Associa il Color Code rilevato dal dispositivo (insieme al Device SKU) al nome del colore ufficiale e al valore attributo ERP. Fai clic su un colore per filtrare.',
+    'Associa il Color Code rilevato dal dispositivo (insieme al Device SKU) al nome del colore ufficiale. Fai clic su un colore per filtrare.',
   colorDictHeading: 'Dizionario colori standard (clicca per filtrare)',
   colorTableHeading: 'Dettaglio dispositivo × colore',
   colColorCode: 'Color Code',

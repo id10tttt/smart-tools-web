@@ -45,7 +45,6 @@ function triggerCsvDownload(filename: string, headers: string[], rows: string[][
 export function ApiMappingSection({ section, locale }: ApiMappingSectionProps) {
   const mCopy = apiMappingCopy[locale]
   const [query, setQuery] = useState('')
-  const [selectedSeries, setSelectedSeries] = useState<string>('ALL')
   const [selectedColor, setSelectedColor] = useState<string>('ALL')
   const [selectedRegion, setSelectedRegion] = useState<string>('ALL')
   const [copiedJson, setCopiedJson] = useState(false)
@@ -55,42 +54,25 @@ export function ApiMappingSection({ section, locale }: ApiMappingSectionProps) {
   if (lastSection !== section) {
     setLastSection(section)
     setQuery('')
-    setSelectedSeries('ALL')
     setSelectedColor('ALL')
     setSelectedRegion('ALL')
     setCopiedJson(false)
   }
 
-  const seriesOptions = useMemo(() => {
-    const set = new Set<string>()
-    for (const d of DEVICE_MAPPINGS) {
-      if (d.series) {
-        const topSeries = d.series.split('/')[0].trim()
-        if (topSeries) set.add(topSeries)
-      }
-    }
-    return Array.from(set)
-  }, [])
-
   const normalizedQuery = query.trim().toLowerCase()
 
   const filteredDevices = useMemo(() => {
     return DEVICE_MAPPINGS.filter((d) => {
-      if (selectedSeries !== 'ALL') {
-        const topSeries = d.series ? d.series.split('/')[0].trim() : ''
-        if (topSeries !== selectedSeries) return false
-      }
       if (!normalizedQuery) return true
       return (
         d.deviceSku.toLowerCase().includes(normalizedQuery) ||
         d.marketingName.toLowerCase().includes(normalizedQuery) ||
         d.board.toLowerCase().includes(normalizedQuery) ||
         d.bdid.toLowerCase().includes(normalizedQuery) ||
-        d.cpid.toLowerCase().includes(normalizedQuery) ||
-        d.series.toLowerCase().includes(normalizedQuery)
+        d.cpid.toLowerCase().includes(normalizedQuery)
       )
     })
-  }, [normalizedQuery, selectedSeries])
+  }, [normalizedQuery])
 
   const filteredColors = useMemo(() => {
     return COLOR_MAPPING_ROWS.filter((row) => {
@@ -100,8 +82,7 @@ export function ApiMappingSection({ section, locale }: ApiMappingSectionProps) {
         row.deviceSku.toLowerCase().includes(normalizedQuery) ||
         row.marketingName.toLowerCase().includes(normalizedQuery) ||
         row.colorCode.toLowerCase().includes(normalizedQuery) ||
-        row.color.toLowerCase().includes(normalizedQuery) ||
-        row.attributeValue.toLowerCase().includes(normalizedQuery)
+        row.color.toLowerCase().includes(normalizedQuery)
       )
     })
   }, [normalizedQuery, selectedColor])
@@ -134,7 +115,6 @@ export function ApiMappingSection({ section, locale }: ApiMappingSectionProps) {
         cpid: d.cpid,
         device_sku: d.deviceSku,
         marketing_name: d.marketingName,
-        series: d.series,
       }))
     } else if (section === 'color-mapping') {
       payload = filteredColors.map((c) => ({
@@ -142,7 +122,6 @@ export function ApiMappingSection({ section, locale }: ApiMappingSectionProps) {
         marketing_name: c.marketingName,
         color_code: c.colorCode,
         color: c.color,
-        color_attribute_value: c.attributeValue,
       }))
     } else {
       payload = filteredRegions.map((r) => ({
@@ -167,20 +146,14 @@ export function ApiMappingSection({ section, locale }: ApiMappingSectionProps) {
     if (section === 'device-mapping') {
       triggerCsvDownload(
         'giggletech-device-mapping.csv',
-        ['BDID', 'Board', 'CPID', 'Device SKU', 'Marketing Name', 'Series'],
-        filteredDevices.map((d) => [d.bdid, d.board, d.cpid, d.deviceSku, d.marketingName, d.series])
+        ['BDID', 'Board', 'CPID', 'Device SKU', 'Marketing Name'],
+        filteredDevices.map((d) => [d.bdid, d.board, d.cpid, d.deviceSku, d.marketingName])
       )
     } else if (section === 'color-mapping') {
       triggerCsvDownload(
         'giggletech-color-mapping.csv',
-        ['Device SKU', 'Marketing Name', 'Color Code', 'Color', 'Color Attribute Value'],
-        filteredColors.map((c) => [
-          c.deviceSku,
-          c.marketingName,
-          c.colorCode,
-          c.color,
-          c.attributeValue,
-        ])
+        ['Device SKU', 'Marketing Name', 'Color Code', 'Color'],
+        filteredColors.map((c) => [c.deviceSku, c.marketingName, c.colorCode, c.color])
       )
     } else {
       triggerCsvDownload(
@@ -193,13 +166,11 @@ export function ApiMappingSection({ section, locale }: ApiMappingSectionProps) {
 
   const hasActiveFilter =
     normalizedQuery.length > 0 ||
-    (section === 'device-mapping' && selectedSeries !== 'ALL') ||
     (section === 'color-mapping' && selectedColor !== 'ALL') ||
     (section === 'region-mapping' && selectedRegion !== 'ALL')
 
   const resetAllFilters = () => {
     setQuery('')
-    setSelectedSeries('ALL')
     setSelectedColor('ALL')
     setSelectedRegion('ALL')
   }
@@ -400,24 +371,6 @@ export function ApiMappingSection({ section, locale }: ApiMappingSectionProps) {
               className="w-full rounded-xl border border-black/[0.1] bg-white py-2 pl-9 pr-3 text-xs text-[#1D1D1F] placeholder:text-[#86868B] focus:border-[#0071E3] focus:outline-none sm:text-[13px] dark:border-white/[0.12] dark:bg-[#161617] dark:text-[#F5F5F7] dark:focus:border-[#2997FF]"
             />
           </div>
-
-          {section === 'device-mapping' && (
-            <select
-              aria-label={mCopy.seriesFilterLabel}
-              value={selectedSeries}
-              onChange={(e) => setSelectedSeries(e.target.value)}
-              className="rounded-xl border border-black/[0.1] bg-white px-3 py-2 text-xs text-[#1D1D1F] focus:border-[#0071E3] focus:outline-none sm:text-[13px] dark:border-white/[0.12] dark:bg-[#161617] dark:text-[#F5F5F7] dark:focus:border-[#2997FF]"
-            >
-              <option value="ALL">
-                {mCopy.seriesFilterLabel}: {mCopy.allOption}
-              </option>
-              {seriesOptions.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </select>
-          )}
         </div>
 
         <div className="flex shrink-0 items-center gap-2">
@@ -492,7 +445,6 @@ export function ApiMappingSection({ section, locale }: ApiMappingSectionProps) {
                   <th className="whitespace-nowrap px-3.5 py-2.5 font-semibold">{mCopy.colBoard}</th>
                   <th className="whitespace-nowrap px-3.5 py-2.5 font-semibold">{mCopy.colBdid}</th>
                   <th className="whitespace-nowrap px-3.5 py-2.5 font-semibold">{mCopy.colCpid}</th>
-                  <th className="whitespace-nowrap px-3.5 py-2.5 font-semibold">{mCopy.colSeries}</th>
                   <th className="whitespace-nowrap px-3.5 py-2.5 text-right font-semibold">{mCopy.colMarketsCount}</th>
                   <th className="whitespace-nowrap px-3.5 py-2.5 text-right font-semibold">{mCopy.colColorsCount}</th>
                 </tr>
@@ -518,9 +470,6 @@ export function ApiMappingSection({ section, locale }: ApiMappingSectionProps) {
                     <td className="whitespace-nowrap px-3.5 py-2.5 font-mono text-[#6E6E73] dark:text-[#A1A1A6]">
                       {d.cpid || '—'}
                     </td>
-                    <td className="px-3.5 py-2.5 text-[#6E6E73] dark:text-[#A1A1A6]">
-                      {d.series || '—'}
-                    </td>
                     <td className="whitespace-nowrap px-3.5 py-2.5 text-right font-mono text-[#6E6E73] dark:text-[#A1A1A6]">
                       {d.brandMaps.length}
                     </td>
@@ -541,7 +490,6 @@ export function ApiMappingSection({ section, locale }: ApiMappingSectionProps) {
                   <th className="whitespace-nowrap px-4 py-2.5 font-semibold">{mCopy.colMarketingName}</th>
                   <th className="whitespace-nowrap px-4 py-2.5 font-semibold">{mCopy.colColorCode}</th>
                   <th className="whitespace-nowrap px-4 py-2.5 font-semibold">{mCopy.colColor}</th>
-                  <th className="whitespace-nowrap px-4 py-2.5 font-semibold">{mCopy.colColorAttr}</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
@@ -570,9 +518,6 @@ export function ApiMappingSection({ section, locale }: ApiMappingSectionProps) {
                         />
                         <span>{row.color}</span>
                       </span>
-                    </td>
-                    <td className="whitespace-nowrap px-4 py-2.5 font-mono text-[#6E6E73] dark:text-[#A1A1A6]">
-                      {row.attributeValue || '—'}
                     </td>
                   </tr>
                 ))}

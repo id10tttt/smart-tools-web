@@ -64,19 +64,19 @@ function getNavGroups(locale: Locale): NavGroup[] {
       ],
     },
     {
+      key: 'examples',
+      title: isZh ? '代码示例' : 'Examples',
+      items: [
+        { id: 'python', label: isZh ? 'Python 完整用例' : 'Python Example', badge: 'PY' },
+      ],
+    },
+    {
       key: 'mappings',
       title: mCopy.groupTitle,
       items: [
         { id: 'device-mapping', label: mCopy.navDevice, badge: 'SKU' },
         { id: 'color-mapping', label: mCopy.navColor, badge: 'CLR' },
         { id: 'region-mapping', label: mCopy.navRegion, badge: 'REG' },
-      ],
-    },
-    {
-      key: 'examples',
-      title: isZh ? '代码示例' : 'Examples',
-      items: [
-        { id: 'python', label: isZh ? 'Python 完整用例' : 'Python Example', badge: 'PY' },
       ],
     },
   ]
