@@ -188,15 +188,17 @@ export function Hero({
                   </span>
                 </div>
 
-                <div className="mt-4 overflow-hidden rounded-2xl border border-dashed border-black/15 bg-white p-3 dark:border-white/20">
-                  <img
-                    src="/showcase/thermal-label-50x40.png"
-                    alt={`${redesignCopy.labelBadge} · 50×40 mm`}
-                    width={600}
-                    height={480}
-                    loading="eager"
-                    className="mx-auto block h-auto w-full max-w-[260px]"
-                  />
+                <div className="mt-4 flex justify-center">
+                  <div className="w-full max-w-[290px] overflow-hidden rounded-xl border border-dashed border-black/15 bg-white dark:border-white/20">
+                    <img
+                      src="/showcase/thermal-label-50x40.png"
+                      alt={`${redesignCopy.labelBadge} · 50×40 mm`}
+                      width={600}
+                      height={480}
+                      loading="eager"
+                      className="block h-auto w-full"
+                    />
+                  </div>
                 </div>
               </div>
 
