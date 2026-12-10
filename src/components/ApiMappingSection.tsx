@@ -99,6 +99,7 @@ export function ApiMappingSection({ section, locale }: ApiMappingSectionProps) {
       return (
         row.deviceSku.toLowerCase().includes(normalizedQuery) ||
         row.marketingName.toLowerCase().includes(normalizedQuery) ||
+        row.colorCode.toLowerCase().includes(normalizedQuery) ||
         row.color.toLowerCase().includes(normalizedQuery) ||
         row.attributeValue.toLowerCase().includes(normalizedQuery)
       )
@@ -139,6 +140,7 @@ export function ApiMappingSection({ section, locale }: ApiMappingSectionProps) {
       payload = filteredColors.map((c) => ({
         device_sku: c.deviceSku,
         marketing_name: c.marketingName,
+        color_code: c.colorCode,
         color: c.color,
         color_attribute_value: c.attributeValue,
       }))
@@ -171,8 +173,14 @@ export function ApiMappingSection({ section, locale }: ApiMappingSectionProps) {
     } else if (section === 'color-mapping') {
       triggerCsvDownload(
         'giggletech-color-mapping.csv',
-        ['Device SKU', 'Marketing Name', 'Color', 'Color Attribute Value'],
-        filteredColors.map((c) => [c.deviceSku, c.marketingName, c.color, c.attributeValue])
+        ['Device SKU', 'Marketing Name', 'Color Code', 'Color', 'Color Attribute Value'],
+        filteredColors.map((c) => [
+          c.deviceSku,
+          c.marketingName,
+          c.colorCode,
+          c.color,
+          c.attributeValue,
+        ])
       )
     } else {
       triggerCsvDownload(
@@ -531,6 +539,7 @@ export function ApiMappingSection({ section, locale }: ApiMappingSectionProps) {
                 <tr>
                   <th className="whitespace-nowrap px-4 py-2.5 font-semibold">{mCopy.colDeviceSku}</th>
                   <th className="whitespace-nowrap px-4 py-2.5 font-semibold">{mCopy.colMarketingName}</th>
+                  <th className="whitespace-nowrap px-4 py-2.5 font-semibold">{mCopy.colColorCode}</th>
                   <th className="whitespace-nowrap px-4 py-2.5 font-semibold">{mCopy.colColor}</th>
                   <th className="whitespace-nowrap px-4 py-2.5 font-semibold">{mCopy.colColorAttr}</th>
                 </tr>
@@ -538,7 +547,7 @@ export function ApiMappingSection({ section, locale }: ApiMappingSectionProps) {
               <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
                 {filteredColors.map((row, idx) => (
                   <tr
-                    key={`${row.deviceSku}-${row.board}-${row.color}-${idx}`}
+                    key={`${row.deviceSku}-${row.board}-${row.colorCode}-${row.color}-${idx}`}
                     className="transition-colors hover:bg-black/[0.02] dark:hover:bg-white/[0.03]"
                   >
                     <td className="whitespace-nowrap px-4 py-2.5 font-mono font-medium text-[#0066CC] dark:text-[#2997FF]">
@@ -546,6 +555,11 @@ export function ApiMappingSection({ section, locale }: ApiMappingSectionProps) {
                     </td>
                     <td className="whitespace-nowrap px-4 py-2.5 font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
                       {row.marketingName}
+                    </td>
+                    <td className="whitespace-nowrap px-4 py-2.5">
+                      <span className="inline-block rounded-md bg-black/[0.05] px-2 py-0.5 font-mono text-xs font-semibold text-[#1D1D1F] dark:bg-white/[0.08] dark:text-[#F5F5F7]">
+                        {row.colorCode}
+                      </span>
                     </td>
                     <td className="whitespace-nowrap px-4 py-2.5">
                       <span className="inline-flex items-center gap-2 text-[#1D1D1F] dark:text-[#F5F5F7]">

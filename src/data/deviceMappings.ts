@@ -5,6 +5,7 @@ export interface BrandMapEntry {
 }
 
 export interface ColorMapEntry {
+  colorCode: string
   color: string
   attributeValue: string
 }
@@ -20,7 +21,12 @@ export interface DeviceMappingRecord {
   colorMaps: ColorMapEntry[]
 }
 
-const col = (color: string, attributeValue = `颜色: ${color}`): ColorMapEntry => ({
+const col = (
+  colorCode: string,
+  color: string,
+  attributeValue = `颜色: ${color}`
+): ColorMapEntry => ({
+  colorCode,
   color,
   attributeValue,
 })
@@ -200,7 +206,7 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
     marketingName: 'iPhone 6s',
     series: 'iPhone 6 Series / iPhone 6s',
     brandMaps: [brand('N71AP'), brand('N71AP', '中国大陆', 'CH/A'), brand('N71AP', '中国移动')],
-    colorMaps: [col('Space Gray'), col('Rose Gold'), col('Gold')],
+    colorMaps: [col('1', 'Space Gray'), col('4', 'Rose Gold'), col('#e1ccb7', 'Gold')],
   },
   {
     bdid: '0x8003',
@@ -210,7 +216,7 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
     marketingName: 'iPhone 6s',
     series: 'iPhone 6 Series / iPhone 6s',
     brandMaps: [],
-    colorMaps: [col('Space Gray'), col('Rose Gold'), col('Gold')],
+    colorMaps: [col('1', 'Space Gray'), col('4', 'Rose Gold'), col('#e1ccb7', 'Gold')],
   },
   {
     bdid: '0x8000',
@@ -220,7 +226,7 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
     marketingName: 'iPhone 6s Plus',
     series: 'iPhone 6 Series / iPhone 6s Plus',
     brandMaps: [brand('N66AP'), brand('N66AP', '中国大陆', 'CH/A'), brand('N66AP', '中国移动')],
-    colorMaps: [col('Space Gray'), col('Rose Gold')],
+    colorMaps: [col('1', 'Space Gray'), col('4', 'Rose Gold')],
   },
   {
     bdid: '0x8003',
@@ -230,7 +236,7 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
     marketingName: 'iPhone 6s Plus',
     series: 'iPhone 6 Series / iPhone 6s Plus',
     brandMaps: [],
-    colorMaps: [col('Space Gray'), col('Rose Gold')],
+    colorMaps: [col('1', 'Space Gray'), col('4', 'Rose Gold')],
   },
   {
     bdid: '0x8003',
@@ -261,12 +267,12 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
     series: '',
     brandMaps: [brand('D10AP'), brand('D10AP', '日本', 'J/A'), brand('D10AP', '中国移动')],
     colorMaps: [
-      col('Black'),
-      col('Silver'),
-      col('Gold'),
-      col('Rose Gold'),
-      col('Jet Black', ''),
-      col('Red'),
+      col('1', 'Black'),
+      col('2', 'Silver'),
+      col('3', 'Gold'),
+      col('4', 'Rose Gold'),
+      col('5', 'Jet Black', ''),
+      col('6', 'Red'),
     ],
   },
   {
@@ -278,12 +284,12 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
     series: '',
     brandMaps: [brand('D11AP'), brand('D11AP', '日本', 'J/A'), brand('D11AP', '中国移动')],
     colorMaps: [
-      col('Black'),
-      col('Silver'),
-      col('Gold'),
-      col('Rose Gold'),
-      col('Jet Black', ''),
-      col('Red'),
+      col('1', 'Black'),
+      col('2', 'Silver'),
+      col('3', 'Gold'),
+      col('4', 'Rose Gold'),
+      col('5', 'Jet Black', ''),
+      col('6', 'Red'),
     ],
   },
   {
@@ -295,12 +301,12 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
     series: '',
     brandMaps: [brand('D101AP', 'GSM')],
     colorMaps: [
-      col('Black'),
-      col('Silver'),
-      col('Gold'),
-      col('Rose Gold'),
-      col('Jet Black', ''),
-      col('Red'),
+      col('1', 'Black'),
+      col('2', 'Silver'),
+      col('3', 'Gold'),
+      col('4', 'Rose Gold'),
+      col('5', 'Jet Black', ''),
+      col('6', 'Red'),
     ],
   },
   {
@@ -312,12 +318,12 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
     series: '',
     brandMaps: [brand('D111AP', 'GSM')],
     colorMaps: [
-      col('Black'),
-      col('Silver'),
-      col('Gold'),
-      col('Rose Gold'),
-      col('Jet Black', ''),
-      col('Red'),
+      col('1', 'Black'),
+      col('2', 'Silver'),
+      col('3', 'Gold'),
+      col('4', 'Rose Gold'),
+      col('5', 'Jet Black', ''),
+      col('6', 'Red'),
     ],
   },
   {
@@ -328,7 +334,14 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
     marketingName: 'iPhone 8 (Global)',
     series: '',
     brandMaps: [brand('D20AP'), brand('D20AP', '日本', 'J/A'), brand('D20AP', '中国移动')],
-    colorMaps: [col('Red'), col('Space Gray'), col('Silver'), col('Gold')],
+    colorMaps: [
+      col('6', 'Red'),
+      col('1', 'Space Gray'),
+      col('2', 'Silver'),
+      col('3', 'Gold'),
+      col('7', 'Gold'),
+      col('8', 'Space Gray'),
+    ],
   },
   {
     bdid: '0x8015',
@@ -338,7 +351,14 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
     marketingName: 'iPhone 8 Plus (Global)',
     series: '',
     brandMaps: [brand('D21AP'), brand('D21AP', '日本', 'J/A'), brand('D21AP', '中国移动')],
-    colorMaps: [col('Space Gray'), col('Silver'), col('Gold'), col('Red')],
+    colorMaps: [
+      col('1', 'Space Gray'),
+      col('2', 'Silver'),
+      col('3', 'Gold'),
+      col('6', 'Red'),
+      col('7', 'Gold'),
+      col('8', 'Space Gray'),
+    ],
   },
   {
     bdid: '0x8015',
@@ -348,7 +368,7 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
     marketingName: 'iPhone X (Global)',
     series: '',
     brandMaps: [brand('D22AP'), brand('D22AP', '日本', 'J/A'), brand('D22AP', '中国移动')],
-    colorMaps: [col('Space Gray'), col('Silver')],
+    colorMaps: [col('1', 'Space Gray'), col('2', 'Silver')],
   },
   {
     bdid: '0x8015',
@@ -358,7 +378,14 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
     marketingName: 'iPhone 8 (GSM)',
     series: '',
     brandMaps: [brand('D201AP', 'GSM')],
-    colorMaps: [col('Red'), col('Space Gray'), col('Silver'), col('Gold')],
+    colorMaps: [
+      col('6', 'Red'),
+      col('1', 'Space Gray'),
+      col('2', 'Silver'),
+      col('3', 'Gold'),
+      col('7', 'Gold'),
+      col('8', 'Space Gray'),
+    ],
   },
   {
     bdid: '0x8015',
@@ -368,7 +395,14 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
     marketingName: 'iPhone 8 Plus (GSM)',
     series: '',
     brandMaps: [brand('D211AP', 'GSM')],
-    colorMaps: [col('Space Gray'), col('Silver'), col('Gold'), col('Red')],
+    colorMaps: [
+      col('1', 'Space Gray'),
+      col('2', 'Silver'),
+      col('3', 'Gold'),
+      col('6', 'Red'),
+      col('7', 'Gold'),
+      col('8', 'Space Gray'),
+    ],
   },
   {
     bdid: '0x8015',
@@ -378,7 +412,7 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
     marketingName: 'iPhone X (GSM)',
     series: '',
     brandMaps: [brand('D221AP', 'GSM')],
-    colorMaps: [col('Space Gray'), col('Silver')],
+    colorMaps: [col('1', 'Space Gray'), col('2', 'Silver')],
   },
   {
     bdid: '0x8020',
@@ -394,7 +428,7 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('D321AP', '中国大陆', 'CH/A'),
       brand('D321AP', '中国移动'),
     ],
-    colorMaps: [col('Space Gray'), col('Silver'), col('Gold')],
+    colorMaps: [col('1', 'Space Gray'), col('2', 'Silver'), col('4', 'Gold')],
   },
   {
     bdid: '0x8020',
@@ -404,7 +438,7 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
     marketingName: 'iPhone XS Max (China)',
     series: '',
     brandMaps: [brand('D331AP', '中国移动')],
-    colorMaps: [col('Space Gray'), col('Silver'), col('Gold')],
+    colorMaps: [col('1', 'Space Gray'), col('2', 'Silver'), col('4', 'Gold')],
   },
   {
     bdid: '0x8020',
@@ -419,7 +453,7 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('D331pAP', '日本', 'J/A'),
       brand('D331pAP', '中国大陆', 'CH/A'),
     ],
-    colorMaps: [col('Space Gray'), col('Silver'), col('Gold')],
+    colorMaps: [col('1', 'Space Gray'), col('2', 'Silver'), col('4', 'Gold')],
   },
   {
     bdid: '0x8020',
@@ -435,7 +469,14 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('N841AP', '中国大陆', 'CH/A'),
       brand('N841AP', '中国移动'),
     ],
-    colorMaps: [col('Black'), col('White'), col('Red'), col('Yellow'), col('Coral'), col('Blue')],
+    colorMaps: [
+      col('1', 'Black'),
+      col('2', 'White'),
+      col('6', 'Red'),
+      col('7', 'Yellow'),
+      col('8', 'Coral'),
+      col('9', 'Blue'),
+    ],
   },
   {
     bdid: '0x8030',
@@ -450,7 +491,14 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('N104AP', '香港', 'ZA/A'),
       brand('N104AP', '其他国家和地区'),
     ],
-    colorMaps: [col('Black'), col('Purple'), col('Green'), col('White'), col('Red'), col('Yellow')],
+    colorMaps: [
+      col('1', 'Black'),
+      col('17', 'Purple'),
+      col('18', 'Green'),
+      col('2', 'White'),
+      col('6', 'Red'),
+      col('7', 'Yellow'),
+    ],
   },
   {
     bdid: '0x8030',
@@ -465,7 +513,12 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('D421AP', '香港', 'ZA/A'),
       brand('D421AP', '其他国家和地区'),
     ],
-    colorMaps: [col('Space Gray'), col('Midnight Green'), col('Silver'), col('Gold')],
+    colorMaps: [
+      col('1', 'Space Gray'),
+      col('18', 'Midnight Green'),
+      col('2', 'Silver'),
+      col('4', 'Gold'),
+    ],
   },
   {
     bdid: '0x8030',
@@ -480,7 +533,12 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('D431AP', '香港', 'ZA/A'),
       brand('D431AP', '其他国家和地区'),
     ],
-    colorMaps: [col('Space Gray'), col('Midnight Green'), col('Silver'), col('Gold')],
+    colorMaps: [
+      col('1', 'Space Gray'),
+      col('18', 'Midnight Green'),
+      col('2', 'Silver'),
+      col('4', 'Gold'),
+    ],
   },
   {
     bdid: '0x8030',
@@ -494,7 +552,7 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('D79AP', '中国大陆', 'CH/A'),
       brand('D79AP', '其他国家和地区'),
     ],
-    colorMaps: [col('Black'), col('White'), col('Red')],
+    colorMaps: [col('1', 'Black'), col('2', 'White'), col('6', 'Red')],
   },
   {
     bdid: '0x8101',
@@ -509,7 +567,14 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('D52gAP', '中国大陆', 'CH/A'),
       brand('D52gAP', '其他国家和地区'),
     ],
-    colorMaps: [col('Black'), col('Purple'), col('Green'), col('White'), col('Red'), col('Blue')],
+    colorMaps: [
+      col('1', 'Black'),
+      col('17', 'Purple'),
+      col('18', 'Green'),
+      col('2', 'White'),
+      col('6', 'Red'),
+      col('9', 'Blue'),
+    ],
   },
   {
     bdid: '0x8101',
@@ -525,7 +590,14 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('D53gAP', '香港', 'ZA/A'),
       brand('D53gAP', '其他国家和地区'),
     ],
-    colorMaps: [col('Black'), col('Purple'), col('Green'), col('White'), col('Red'), col('Blue')],
+    colorMaps: [
+      col('1', 'Black'),
+      col('17', 'Purple'),
+      col('18', 'Green'),
+      col('2', 'White'),
+      col('6', 'Red'),
+      col('9', 'Blue'),
+    ],
   },
   {
     bdid: '0x8101',
@@ -541,7 +613,7 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('D53pAP', '香港', 'ZA/A'),
       brand('D53pAP', '其他国家和地区'),
     ],
-    colorMaps: [col('Graphite'), col('Silver'), col('Gold'), col('Pacific Blue')],
+    colorMaps: [col('1', 'Graphite'), col('2', 'Silver'), col('3', 'Gold'), col('9', 'Pacific Blue')],
   },
   {
     bdid: '0x8101',
@@ -557,7 +629,7 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('D54pAP', '香港', 'ZA/A'),
       brand('D54pAP', '其他国家和地区'),
     ],
-    colorMaps: [col('Graphite'), col('Silver'), col('Gold'), col('Pacific Blue')],
+    colorMaps: [col('1', 'Graphite'), col('2', 'Silver'), col('3', 'Gold'), col('9', 'Pacific Blue')],
   },
   {
     bdid: '0x8110',
@@ -574,7 +646,13 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('D63AP', '亚美尼亚, 白俄罗斯, 哈萨克斯坦, 吉尔吉斯斯坦, 俄罗斯'),
       brand('D63AP', '其他国家和地区'),
     ],
-    colorMaps: [col('Graphite'), col('Alpine Green'), col('Silver'), col('Gold'), col('Sierra Blue')],
+    colorMaps: [
+      col('1', 'Graphite'),
+      col('18', 'Alpine Green'),
+      col('2', 'Silver'),
+      col('3', 'Gold'),
+      col('9', 'Sierra Blue'),
+    ],
   },
   {
     bdid: '0x8110',
@@ -591,7 +669,13 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('D64AP', '亚美尼亚, 白俄罗斯, 哈萨克斯坦, 吉尔吉斯斯坦, 俄罗斯'),
       brand('D64AP', '其他国家和地区'),
     ],
-    colorMaps: [col('Graphite'), col('Alpine Green'), col('Silver'), col('Gold'), col('Sierra Blue')],
+    colorMaps: [
+      col('1', 'Graphite'),
+      col('18', 'Alpine Green'),
+      col('2', 'Silver'),
+      col('3', 'Gold'),
+      col('9', 'Sierra Blue'),
+    ],
   },
   {
     bdid: '0x8110',
@@ -607,7 +691,14 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('D16AP', '亚美尼亚, 白俄罗斯, 哈萨克斯坦, 吉尔吉斯斯坦, 俄罗斯'),
       brand('D16AP', '其他国家和地区'),
     ],
-    colorMaps: [col('Midnight'), col('Green'), col('Starlight'), col('Pink'), col('Red'), col('Blue')],
+    colorMaps: [
+      col('1', 'Midnight'),
+      col('18', 'Green'),
+      col('2', 'Starlight'),
+      col('4', 'Pink'),
+      col('6', 'Red'),
+      col('9', 'Blue'),
+    ],
   },
   {
     bdid: '0x8110',
@@ -624,7 +715,14 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('D17AP', '亚美尼亚, 白俄罗斯, 哈萨克斯坦, 吉尔吉斯斯坦, 俄罗斯'),
       brand('D17AP', '其他国家和地区'),
     ],
-    colorMaps: [col('Midnight'), col('Green'), col('Starlight'), col('Pink'), col('Red'), col('Blue')],
+    colorMaps: [
+      col('1', 'Midnight'),
+      col('18', 'Green'),
+      col('2', 'Starlight'),
+      col('4', 'Pink'),
+      col('6', 'Red'),
+      col('9', 'Blue'),
+    ],
   },
   {
     bdid: '0x8110',
@@ -640,7 +738,7 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('D49AP', '中国大陆', 'CH/A'),
       brand('D49AP', '其他国家和地区'),
     ],
-    colorMaps: [col('Midnight'), col('Starlight'), col('Red')],
+    colorMaps: [col('1', 'Midnight'), col('2', 'Starlight'), col('6', 'Red')],
   },
   {
     bdid: '0x8110',
@@ -657,7 +755,14 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('D27AP', '香港', 'ZA/A'),
       brand('D27AP', '其他国家和地区'),
     ],
-    colorMaps: [col('Midnight'), col('Purple'), col('Starlight'), col('Red'), col('Yellow'), col('Blue')],
+    colorMaps: [
+      col('1', 'Midnight'),
+      col('17', 'Purple'),
+      col('2', 'Starlight'),
+      col('6', 'Red'),
+      col('7', 'Yellow'),
+      col('9', 'Blue'),
+    ],
   },
   {
     bdid: '0x8110',
@@ -674,7 +779,14 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('D28AP', '香港', 'ZA/A'),
       brand('D28AP', '其他国家和地区'),
     ],
-    colorMaps: [col('Midnight'), col('Purple'), col('Starlight'), col('Red'), col('Yellow'), col('Blue')],
+    colorMaps: [
+      col('1', 'Midnight'),
+      col('17', 'Purple'),
+      col('2', 'Starlight'),
+      col('6', 'Red'),
+      col('7', 'Yellow'),
+      col('9', 'Blue'),
+    ],
   },
   {
     bdid: '0x8120',
@@ -691,7 +803,12 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('D73AP', '香港', 'ZA/A'),
       brand('D73AP', '其他国家和地区'),
     ],
-    colorMaps: [col('Space Black'), col('Deep Purple'), col('Silver'), col('Gold')],
+    colorMaps: [
+      col('1', 'Space Black'),
+      col('17', 'Deep Purple'),
+      col('2', 'Silver'),
+      col('3', 'Gold'),
+    ],
   },
   {
     bdid: '0x8120',
@@ -708,7 +825,12 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('D74AP', '香港', 'ZA/A'),
       brand('D74AP', '其他国家和地区'),
     ],
-    colorMaps: [col('Space Black'), col('Deep Purple'), col('Silver'), col('Gold')],
+    colorMaps: [
+      col('1', 'Space Black'),
+      col('17', 'Deep Purple'),
+      col('2', 'Silver'),
+      col('3', 'Gold'),
+    ],
   },
   {
     bdid: '0x8120',
@@ -724,7 +846,13 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('D37AP', '香港', 'ZA/A'),
       brand('D37AP', '其他国家和地区'),
     ],
-    colorMaps: [col('Black'), col('Green'), col('Pink'), col('Yellow'), col('Blue')],
+    colorMaps: [
+      col('1', 'Black'),
+      col('18', 'Green'),
+      col('4', 'Pink'),
+      col('7', 'Yellow'),
+      col('9', 'Blue'),
+    ],
   },
   {
     bdid: '0x8120',
@@ -740,7 +868,13 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('D38AP', '香港', 'ZA/A'),
       brand('D38AP', '其他国家和地区'),
     ],
-    colorMaps: [col('Black'), col('Green'), col('Pink'), col('Yellow'), col('Blue')],
+    colorMaps: [
+      col('1', 'Black'),
+      col('18', 'Green'),
+      col('4', 'Pink'),
+      col('7', 'Yellow'),
+      col('9', 'Blue'),
+    ],
   },
   {
     bdid: '0x8130',
@@ -757,10 +891,10 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('D83AP', '其他国家和地区'),
     ],
     colorMaps: [
-      col('Black Titanium'),
-      col('White Titanium'),
-      col('Natural Titanium'),
-      col('Blue Titanium'),
+      col('1', 'Black Titanium'),
+      col('2', 'White Titanium'),
+      col('5', 'Natural Titanium'),
+      col('9', 'Blue Titanium'),
     ],
   },
   {
@@ -778,10 +912,10 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('D84AP', '其他国家和地区'),
     ],
     colorMaps: [
-      col('Black Titanium'),
-      col('White Titanium'),
-      col('Natural Titanium'),
-      col('Blue Titanium'),
+      col('1', 'Black Titanium'),
+      col('2', 'White Titanium'),
+      col('5', 'Natural Titanium'),
+      col('9', 'Blue Titanium'),
     ],
   },
   {
@@ -799,10 +933,10 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('D93AP', '其他国家和地区'),
     ],
     colorMaps: [
-      col('Black Titanium'),
-      col('Desert Titanium'),
-      col('Natural Titanium'),
-      col('White Titanium'),
+      col('1', 'Black Titanium'),
+      col('4', 'Desert Titanium'),
+      col('5', 'Natural Titanium'),
+      col('2', 'White Titanium'),
     ],
   },
   {
@@ -820,10 +954,10 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('D94AP', '其他国家和地区'),
     ],
     colorMaps: [
-      col('Black Titanium'),
-      col('White Titanium'),
-      col('Desert Titanium'),
-      col('Natural Titanium'),
+      col('1', 'Black Titanium'),
+      col('2', 'White Titanium'),
+      col('4', 'Desert Titanium'),
+      col('5', 'Natural Titanium'),
     ],
   },
   {
@@ -840,7 +974,13 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('D47AP', '香港', 'ZA/A'),
       brand('D47AP', '其他国家和地区'),
     ],
-    colorMaps: [col('Black'), col('Teal'), col('White'), col('Pink'), col('Ultramarine')],
+    colorMaps: [
+      col('1', 'Black'),
+      col('18', 'Teal'),
+      col('2', 'White'),
+      col('4', 'Pink'),
+      col('9', 'Ultramarine'),
+    ],
   },
   {
     bdid: '0x8140',
@@ -856,7 +996,13 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('D48AP', '香港', 'ZA/A'),
       brand('D48AP', '其他国家和地区'),
     ],
-    colorMaps: [col('Black'), col('Teal'), col('White'), col('Pink'), col('Ultramarine')],
+    colorMaps: [
+      col('1', 'Black'),
+      col('18', 'Teal'),
+      col('2', 'White'),
+      col('4', 'Pink'),
+      col('9', 'Ultramarine'),
+    ],
   },
   {
     bdid: '0x8140',
@@ -871,7 +1017,7 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('V59AP', '中国大陆', 'CH/A'),
       brand('V59AP', '其他国家和地区'),
     ],
-    colorMaps: [col('Black'), col('White')],
+    colorMaps: [col('1', 'Black'), col('2', 'White')],
   },
   {
     bdid: '0x8150',
@@ -886,7 +1032,7 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('V53AP', '中国大陆', 'CH/A'),
       brand('V53AP', '其他国家和地区'),
     ],
-    colorMaps: [col('Silver'), col('Cosmic Orange'), col('Deep Blue')],
+    colorMaps: [col('2', 'Silver'), col('8', 'Cosmic Orange'), col('9', 'Deep Blue')],
   },
   {
     bdid: '0x8150',
@@ -901,7 +1047,7 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('V54AP', '中国大陆', 'CH/A'),
       brand('V54AP', '其他国家和地区'),
     ],
-    colorMaps: [col('Silver'), col('Cosmic Orange'), col('Deep Blue')],
+    colorMaps: [col('2', 'Silver'), col('8', 'Cosmic Orange'), col('9', 'Deep Blue')],
   },
   {
     bdid: '0x8150',
@@ -917,11 +1063,11 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('V57AP', '其他国家和地区'),
     ],
     colorMaps: [
-      col('Black'),
-      col('Lavender Purple'),
-      col('Sage Green'),
-      col('White'),
-      col('Misty Blue'),
+      col('1', 'Black'),
+      col('17', 'Lavender Purple'),
+      col('18', 'Sage Green'),
+      col('2', 'White'),
+      col('9', 'Misty Blue'),
     ],
   },
   {
@@ -938,10 +1084,10 @@ const RAW_DEVICE_MAPPINGS: DeviceMappingRecord[] = [
       brand('D23AP', '其他国家和地区'),
     ],
     colorMaps: [
-      col('Space Black'),
-      col('Cloud White'),
-      col('Light Gold', ''),
-      col('Sky Blue'),
+      col('1', 'Space Black'),
+      col('2', 'Cloud White'),
+      col('3', 'Light Gold', ''),
+      col('9', 'Sky Blue'),
     ],
   },
   {
@@ -1046,6 +1192,7 @@ export interface FlatColorMappingRow {
   deviceSku: string
   marketingName: string
   board: string
+  colorCode: string
   color: string
   attributeValue: string
 }
@@ -1055,6 +1202,7 @@ export const COLOR_MAPPING_ROWS: FlatColorMappingRow[] = DEVICE_MAPPINGS.flatMap
     deviceSku: d.deviceSku,
     marketingName: d.marketingName,
     board: d.board,
+    colorCode: c.colorCode,
     color: c.color,
     attributeValue: c.attributeValue,
   }))

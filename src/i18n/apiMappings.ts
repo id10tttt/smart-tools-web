@@ -41,6 +41,7 @@ export interface ApiMappingCopy {
   colorSubtitle: string
   colorDictHeading: string
   colorTableHeading: string
+  colColorCode: string
   colColor: string
   colColorAttr: string
   colorFilterLabel: string
@@ -64,7 +65,7 @@ const zhCN: ApiMappingCopy = {
   navRegion: '销售型号映射表',
 
   searchPlaceholderDevice: '搜索 SKU、机型名称、Board、BDID 或 Series…',
-  searchPlaceholderColor: '搜索机型、SKU、颜色名称或属性值…',
+  searchPlaceholderColor: '搜索机型、SKU、Color Code（如 17、#e1ccb7）、颜色名称或属性值…',
   searchPlaceholderRegion: '搜索机型、SKU、硬件型号、销售地区或地区码（如 CH/A）…',
   allOption: '全部',
   copyJson: '复制 JSON',
@@ -94,9 +95,10 @@ const zhCN: ApiMappingCopy = {
 
   colorTitle: '颜色映射表',
   colorSubtitle:
-    '各机型支持的标准外观颜色及 ERP 属性值（Color Attribute Value）对照表，点击上方色卡可快速筛选对应机型。',
+    '根据设备读取到的 Color Code（机身颜色编码）与机型 SKU 映射到具体的外观颜色及 ERP 属性值（Color Attribute Value），点击上方色卡可快速筛选对应机型。',
   colorDictHeading: '标准颜色字典（点击筛选）',
   colorTableHeading: '机型 × 颜色明细表',
+  colColorCode: 'Color Code',
   colColor: 'Color',
   colColorAttr: 'Color Attribute Value',
   colorFilterLabel: '颜色筛选',
@@ -120,7 +122,7 @@ const zhTW: ApiMappingCopy = {
   navRegion: '銷售型號映射表',
 
   searchPlaceholderDevice: '搜尋 SKU、機型名稱、Board、BDID 或 Series…',
-  searchPlaceholderColor: '搜尋機型、SKU、顏色名稱或屬性值…',
+  searchPlaceholderColor: '搜尋機型、SKU、Color Code（如 17、#e1ccb7）、顏色名稱或屬性值…',
   searchPlaceholderRegion: '搜尋機型、SKU、硬體型號、銷售地區或地區碼（如 CH/A）…',
   allOption: '全部',
   copyJson: '複製 JSON',
@@ -150,9 +152,10 @@ const zhTW: ApiMappingCopy = {
 
   colorTitle: '顏色映射表',
   colorSubtitle:
-    '各機型支援的標準外觀顏色與 ERP 屬性值（Color Attribute Value）對照表，點選上方色卡即可快速篩選對應機型。',
+    '依據裝置讀取到的 Color Code（機身顏色編碼）與機型 SKU 對應至具體外觀顏色及 ERP 屬性值（Color Attribute Value），點選上方色卡即可快速篩選。',
   colorDictHeading: '標準顏色字典（點選篩選）',
   colorTableHeading: '機型 × 顏色明細表',
+  colColorCode: 'Color Code',
   colColor: 'Color',
   colColorAttr: 'Color Attribute Value',
   colorFilterLabel: '顏色篩選',
@@ -176,7 +179,7 @@ const en: ApiMappingCopy = {
   navRegion: 'Sales Region Mapping',
 
   searchPlaceholderDevice: 'Search SKU, model name, Board, BDID, or Series…',
-  searchPlaceholderColor: 'Search model, SKU, color name, or attribute value…',
+  searchPlaceholderColor: 'Search model, SKU, Color Code (e.g. 17, #e1ccb7), color name, or attribute…',
   searchPlaceholderRegion: 'Search model, SKU, hardware model, market, or region code (e.g. LL/A)…',
   allOption: 'All',
   copyJson: 'Copy JSON',
@@ -206,9 +209,10 @@ const en: ApiMappingCopy = {
 
   colorTitle: 'Color Mapping Table',
   colorSubtitle:
-    'Supported finishes and ERP attribute values for each iPhone model. Select a color chip below to filter compatible devices.',
+    'Maps each device’s raw Color Code (paired with Device SKU) to its canonical finish name and ERP attribute value. Select a color chip below to filter compatible models.',
   colorDictHeading: 'Standard Color Dictionary (click to filter)',
   colorTableHeading: 'Device × Color Breakdown',
+  colColorCode: 'Color Code',
   colColor: 'Color',
   colColorAttr: 'Color Attribute Value',
   colorFilterLabel: 'Color',
@@ -232,7 +236,7 @@ const ja: ApiMappingCopy = {
   navRegion: '販売モデル・地域対応表',
 
   searchPlaceholderDevice: 'SKU、機種名、Board、BDID、シリーズで検索…',
-  searchPlaceholderColor: '機種名、SKU、カラー名、属性値で検索…',
+  searchPlaceholderColor: '機種名、SKU、Color Code（例: 17、#e1ccb7）、カラー名、属性値で検索…',
   searchPlaceholderRegion: '機種名、SKU、ハードウェアモデル、市場、地域コード（例: J/A）で検索…',
   allOption: 'すべて',
   copyJson: 'JSON をコピー',
@@ -262,9 +266,10 @@ const ja: ApiMappingCopy = {
 
   colorTitle: 'カラー対応表',
   colorSubtitle:
-    '各機種が対応する標準カラーと ERP 属性値（Color Attribute Value）の一覧です。カラーチップをクリックして機種を絞り込めます。',
+    'デバイスから取得した Color Code と機種 SKU の組み合わせから、具体的なカラー名および ERP 属性値（Color Attribute Value）へ変換する対応表です。',
   colorDictHeading: '標準カラー一覧（クリックで絞り込み）',
   colorTableHeading: '機種 × カラー詳細',
+  colColorCode: 'Color Code',
   colColor: 'Color',
   colColorAttr: 'Color Attribute Value',
   colorFilterLabel: 'カラー',
@@ -288,7 +293,7 @@ const fr: ApiMappingCopy = {
   navRegion: 'Modèles & régions de vente',
 
   searchPlaceholderDevice: 'Rechercher SKU, modèle, Board, BDID ou gamme…',
-  searchPlaceholderColor: 'Rechercher modèle, SKU, couleur ou attribut…',
+  searchPlaceholderColor: 'Rechercher modèle, SKU, Color Code (ex. 17), couleur ou attribut…',
   searchPlaceholderRegion: 'Rechercher modèle, SKU, modèle matériel, marché ou code région…',
   allOption: 'Tout',
   copyJson: 'Copier JSON',
@@ -318,9 +323,10 @@ const fr: ApiMappingCopy = {
 
   colorTitle: 'Table de correspondance des couleurs',
   colorSubtitle:
-    'Finitions officielles et valeurs d’attribut ERP associées à chaque modèle d’iPhone. Cliquez sur une pastille pour filtrer.',
+    'Associe le Color Code brut de chaque appareil (combiné au Device SKU) à la couleur officielle et à sa valeur d’attribut ERP. Cliquez sur une pastille pour filtrer.',
   colorDictHeading: 'Dictionnaire des couleurs (cliquer pour filtrer)',
   colorTableHeading: 'Détail appareil × couleur',
+  colColorCode: 'Color Code',
   colColor: 'Color',
   colColorAttr: 'Color Attribute Value',
   colorFilterLabel: 'Couleur',
@@ -344,7 +350,7 @@ const es: ApiMappingCopy = {
   navRegion: 'Modelos y regiones de venta',
 
   searchPlaceholderDevice: 'Buscar SKU, modelo, Board, BDID o serie…',
-  searchPlaceholderColor: 'Buscar modelo, SKU, color o valor de atributo…',
+  searchPlaceholderColor: 'Buscar modelo, SKU, Color Code (ej. 17), color o atributo…',
   searchPlaceholderRegion: 'Buscar modelo, SKU, modelo de hardware, mercado o código regional…',
   allOption: 'Todos',
   copyJson: 'Copiar JSON',
@@ -374,9 +380,10 @@ const es: ApiMappingCopy = {
 
   colorTitle: 'Tabla de mapeo de colores',
   colorSubtitle:
-    'Acabados compatibles y valores de atributo ERP para cada modelo de iPhone. Haz clic en una muestra de color para filtrar.',
+    'Asigna el Color Code reportado por cada dispositivo (junto con su Device SKU) al nombre de color oficial y su valor de atributo ERP. Haz clic en una muestra para filtrar.',
   colorDictHeading: 'Diccionario de colores (clic para filtrar)',
   colorTableHeading: 'Detalle dispositivo × color',
+  colColorCode: 'Color Code',
   colColor: 'Color',
   colColorAttr: 'Color Attribute Value',
   colorFilterLabel: 'Color',
@@ -400,7 +407,7 @@ const it: ApiMappingCopy = {
   navRegion: 'Modelli e regioni di vendita',
 
   searchPlaceholderDevice: 'Cerca SKU, modello, Board, BDID o serie…',
-  searchPlaceholderColor: 'Cerca modello, SKU, colore o valore attributo…',
+  searchPlaceholderColor: 'Cerca modello, SKU, Color Code (es. 17), colore o attributo…',
   searchPlaceholderRegion: 'Cerca modello, SKU, modello hardware, mercato o codice regione…',
   allOption: 'Tutti',
   copyJson: 'Copia JSON',
@@ -430,9 +437,10 @@ const it: ApiMappingCopy = {
 
   colorTitle: 'Tabella di mappatura colori',
   colorSubtitle:
-    'Finiture supportate e valori attributo ERP per ciascun modello di iPhone. Fai clic su un colore per filtrare i dispositivi.',
+    'Associa il Color Code rilevato dal dispositivo (insieme al Device SKU) al nome del colore ufficiale e al valore attributo ERP. Fai clic su un colore per filtrare.',
   colorDictHeading: 'Dizionario colori standard (clicca per filtrare)',
   colorTableHeading: 'Dettaglio dispositivo × colore',
+  colColorCode: 'Color Code',
   colColor: 'Color',
   colColorAttr: 'Color Attribute Value',
   colorFilterLabel: 'Colore',
