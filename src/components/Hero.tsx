@@ -52,23 +52,31 @@ export function Hero({
     return <AppleIcon className="h-4 w-4 shrink-0" />
   }
 
+  const isCjk = locale === 'zh-CN' || locale === 'zh-TW'
+
   return (
     <section className="bg-white pb-20 pt-14 sm:pb-28 sm:pt-20 lg:pb-32 lg:pt-24 dark:bg-black">
       <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 2xl:max-w-[1440px]">
         {/* Centered Apple-style Editorial Header */}
-        <div className="mx-auto max-w-4xl text-center">
+        <div className="mx-auto max-w-6xl text-center">
           <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[#0066CC] dark:text-[#2997FF]">
             {redesignCopy.eyebrow}
           </p>
 
-          <h1 className="mt-4 text-balance text-[36px] font-bold leading-[1.08] tracking-[-0.038em] text-[#1D1D1F] sm:text-[54px] lg:text-[68px] dark:text-[#F5F5F7]">
+          <h1
+            className={`mt-4 text-balance font-bold leading-[1.1] tracking-[-0.035em] text-[#1D1D1F] dark:text-[#F5F5F7] ${
+              isCjk
+                ? 'text-[36px] sm:text-[54px] lg:text-[66px]'
+                : 'text-[32px] sm:text-[44px] lg:text-[54px] xl:text-[60px]'
+            }`}
+          >
             <span className="block">{redesignCopy.titleLine1}</span>
-            <span className="mt-1 block text-[#6E6E73] dark:text-[#A1A1A6]">
+            <span className="mt-1.5 block text-[#6E6E73] dark:text-[#A1A1A6]">
               {redesignCopy.titleLine2}
             </span>
           </h1>
 
-          <p className="mx-auto mt-6 max-w-2xl text-pretty text-base leading-[1.6] text-[#6E6E73] sm:text-lg lg:text-[19px] dark:text-[#A1A1A6]">
+          <p className="mx-auto mt-6 max-w-3xl text-pretty text-base leading-[1.6] text-[#6E6E73] sm:text-lg lg:text-[19px] dark:text-[#A1A1A6]">
             {redesignCopy.subtitle}
           </p>
 

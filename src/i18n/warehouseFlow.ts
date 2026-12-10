@@ -142,7 +142,7 @@ export const heroTraceCopy: Record<Locale, HeroTraceCopy> = {
     nodes: [
       {
         step: '01',
-        title: 'Batch Activate & Log',
+        title: 'Bulk Activation & Logging',
         meta: 'Read hardware specs & auto-write Excel',
         terminal: 'Desktop',
         href: '#desktop-tools',
@@ -568,8 +568,8 @@ export const warehouseFlowCopy: Record<Locale, WarehouseFlowCopy> = {
       {
         id: 'market',
         badge: 'Track A · Market Sourcing',
-        title: 'On-site batch activation & iOS QC',
-        steps: ['Batch activate on-site', 'iOS Giggle Check QC', 'USB inbound & label at warehouse'],
+        title: 'On-site bulk activation & iOS QC',
+        steps: ['Activate in bulk on-site', 'iOS Giggle Check QC', 'USB inbound & label at warehouse'],
         summary:
           'Activate devices and run Giggle Check on-site during market procurement, then plug in back at the warehouse to receive against the PO and print IMEI labels.',
       },
@@ -616,7 +616,7 @@ export const warehouseFlowCopy: Record<Locale, WarehouseFlowCopy> = {
           'After labeling, warehouse QC staff pick the workflow type and target bin on the PDA, scan IMEIs by grade (A+, A, A2, B), log cosmetic notes, and put stock straight onto sellable shelves.',
         bullets: [
           'Lock the QC workflow type and destination bin once to avoid repetitive input',
-          'Switch grade tabs and continuous-scan IMEIs with live model, region, color, and current bin readout',
+          'Switch grade tabs and scan IMEIs continuously with live model, region, color, and current bin readout',
           'Confirm QC in one tap to sync final grade, defect tags, and shelf bin into ERP',
         ],
         captions: [
@@ -634,7 +634,7 @@ export const warehouseFlowCopy: Record<Locale, WarehouseFlowCopy> = {
         description:
           'Whenever a phone moves between receiving, QC, repair, or sellable racks, operators scan the destination bin and IMEI on Giggle PDA so inventory location never drifts.',
         bullets: [
-          'Scan target bin first, then continuous-scan IMEIs with instant origin-bin & grade verification',
+          'Scan target bin first, then scan IMEIs continuously with instant origin-bin & grade verification',
           'PDA workbench covers 13 floor workflows: bin transfer, inter-warehouse transfer, stocktake, repair, returns',
           'Full audit trail per IMEI eliminates phantom stock and misplaced handsets',
         ],

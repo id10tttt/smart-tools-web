@@ -391,13 +391,13 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
     },
     hero: {
       eyebrow: 'TOOLS BUILT FOR REAL WORK',
-      titleLine1: '批次啟用，自動打標。',
-      titleLine2: '裝置處理，簡單一點。',
+      titleLine1: '批次啟用，自動列印標籤。',
+      titleLine2: '裝置作業流程，從此更順手。',
       subtitle:
         '從 iPhone 批次啟用、硬體資訊讀取到標籤列印與專業質檢，為每天處理智慧裝置的團隊而打造。',
       downloadDesktop: '下載桌面工具',
       exploreCheck: '探索手機質檢',
-      tags: ['批次啟用', '自動歸檔', '批次打標', '43 項質檢'],
+      tags: ['批次啟用', '自動歸檔', '標籤列印', '43 項檢測'],
       desktopBadge: 'Giggle Desktop · macOS & Windows',
       labelBadge: '熱感標籤直出',
       iosBadge: 'Giggle Check · iOS',
@@ -429,8 +429,8 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
         detail: '含 IMEI、SN、電池健康、循環次數、地區版本與 JSON 原始快照。',
       },
       labelPrinting: {
-        title: '批次打標。',
-        description: 'USB 直讀出標，或匯入 Excel 批次列印。支援自訂熱感標籤範本。',
+        title: '批次列印標籤',
+        description: 'USB 直讀即可出標，或匯入 Excel 批次列印，支援自訂熱感標籤範本。',
         cta: '了解標籤列印',
       },
       exploreAllCta: '查看全部桌面工具功能',
@@ -558,7 +558,7 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
           system: 'PDA + ERP',
         },
       ],
-      disclaimer: '去識別化演示檔案，非真實裝置業務記錄。',
+      disclaimer: '去識別化示範檔案，非真實裝置業務記錄。',
     },
     reportStrip: {
       title: '裝置品質，有據可查。',
@@ -605,13 +605,13 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
     },
     hero: {
       eyebrow: 'TOOLS BUILT FOR REAL WORK',
-      titleLine1: 'Batch activate. Print labels.',
-      titleLine2: 'Device handling, simplified.',
+      titleLine1: 'Activate iPhones in bulk. Print labels automatically.',
+      titleLine2: 'Smarter workflows for device operations.',
       subtitle:
-        'From multi-iPhone activation and USB hardware readout to thermal label printing and 43-point diagnostics—built for teams who work with smart devices every day.',
+        'From multi-device iPhone activation and instant USB hardware diagnostics to automated thermal labeling and 43-point inspections—built for teams operating at scale.',
       downloadDesktop: 'Download Desktop',
       exploreCheck: 'Explore Giggle Check',
-      tags: ['Batch Activation', 'Auto Archiving', 'Bulk Labels', '43-Point QC'],
+      tags: ['Bulk Activation', 'Auto Archiving', 'Thermal Labels', '43-Point QC'],
       desktopBadge: 'Giggle Desktop · macOS & Windows',
       labelBadge: 'Thermal Label Output',
       iosBadge: 'Giggle Check · iOS',
@@ -619,34 +619,34 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
     },
     productsSection: {
       eyebrow: '01 / PRODUCTS',
-      title: 'Two tools built for speed.',
+      title: 'Two focused tools, built for daily throughput.',
     },
     desktopBento: {
       eyebrow: 'GIGGLE DESKTOP',
       title: 'Plug in the cable. Let Giggle handle the rest.',
-      subtitle: 'No sign-in required. Ready out of the box for device workbenches.',
+      subtitle: 'No account required. Ready out of the box for high-volume device benches.',
       batchActivate: {
-        title: 'Batch Activation.',
+        title: 'Bulk Activation',
         description:
           'Connect multiple iPhones at once to activate automatically and archive every batch by date.',
         pill: 'Auto-logged by date & batch',
       },
       usbReadout: {
         title: 'USB Readout',
-        description: 'Instant hardware and battery telemetry over USB—zero manual typing.',
+        description: 'Read core hardware specs and battery telemetry over USB instantly—zero manual entry.',
         pill: 'Plug & Read',
         fields: ['IMEI', 'Serial No.', 'Model', 'Storage', 'Color', 'Battery Health'],
       },
       excelArchive: {
         title: 'Excel Archive',
         number: '19',
-        unit: 'columns archived automatically',
+        unit: 'device fields logged automatically',
         detail: 'Includes IMEI, S/N, battery health, cycle count, region code, and raw JSON.',
       },
       labelPrinting: {
-        title: 'Bulk Label Printing.',
+        title: 'Automated Label Printing',
         description:
-          'Print directly from USB readout or import Excel sheets in bulk with custom thermal label templates.',
+          'Print straight from USB readout or import Excel spreadsheets in bulk with customizable thermal templates.',
         cta: 'Learn about label printing',
       },
       exploreAllCta: 'Explore all Desktop features',
@@ -654,7 +654,7 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
     },
     checkCompact: {
       eyebrow: 'GIGGLE CHECK',
-      title: 'More than testing—structured quality judgment.',
+      title: 'Beyond basic tests—consistent, verifiable quality grading.',
       statNumber: '43',
       statUnit: 'checks',
       statBreakdown: '37 hardware diagnostics + 6 cosmetic & grading checks',
@@ -664,24 +664,24 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
     },
     manifesto: {
       eyebrow: 'BUILT FROM EXPERIENCE',
-      title: 'Built from real operations, shared for real needs.',
-      body: 'We do not just build software—we run our own business on it. From single-device intake to outbound fulfillment, our in-house tools turn efficiency and quality control into daily practice.',
+      title: 'Born from real operations. Built for real teams.',
+      body: 'We don’t just build software—we run our own operations on it every day. From single-unit intake to final dispatch, our in-house platform turns speed and quality control into repeatable standards.',
     },
     insideGiggleTech: {
       eyebrow: '02 / INSIDE GIGGLETECH',
-      titleLine1: 'From procurement to delivery.',
-      titleLine2: 'Every single device, traceable.',
+      titleLine1: 'From sourcing to delivery.',
+      titleLine2: 'Every device, fully traceable.',
       subtitle:
         'Our in-house ERP, Desktop, PDA, and iOS inspection suite links every stage of a device lifecycle by its unique IMEI.',
       pathA: {
         tag: 'PATH A',
         title: 'Market Sourcing',
-        flow: 'On-site Activate → iOS QC → Warehouse',
+        flow: 'On-site Activation → iOS QC → Warehouse',
       },
       pathB: {
         tag: 'PATH B',
         title: 'Tender / Bulk Sourcing',
-        flow: 'Bulk Arrival → Intake Count → Activate',
+        flow: 'Bulk Arrival → Intake Count → Activation',
       },
       unified: {
         eyebrow: 'UNIFIED DEVICE IDENTITY',
@@ -720,7 +720,7 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
         { title: 'Full Audit Trail', sub: 'Every bin movement logged' },
         { title: 'Unit-Level Verification', sub: 'Carton matched to order' },
       ],
-      detailCta: 'Explore our internal control system',
+      detailCta: 'Explore our internal operations platform',
     },
     devicePassport: {
       eyebrow: 'DEVICE PASSPORT',
@@ -775,7 +775,7 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
           system: 'PDA + ERP',
         },
       ],
-      disclaimer: 'Sanitized demonstration profile, not a live customer record.',
+      disclaimer: 'Anonymized sample profile for demonstration purposes.',
     },
     reportStrip: {
       title: 'Device quality, backed by evidence.',
@@ -785,7 +785,7 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
     },
     closingCta: {
       eyebrow: 'GET STARTED',
-      title: 'Start using Giggle.',
+      title: 'Get started with Giggle.',
       subtitle: 'Download Desktop and iOS tools for free, or explore our manuals and developer API.',
       downloadsBtn: 'Go to Downloads',
       docsBtn: 'Read Docs',
@@ -798,15 +798,15 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
     detailPages: {
       backToOverview: 'Back to Overview',
       desktopEyebrow: 'GIGGLE DESKTOP',
-      desktopTitle: 'Desktop utilities built for device workbenches.',
+      desktopTitle: 'Desktop tools built for high-volume device benches.',
       desktopSubtitle:
-        'No sign-in required. Batch activation with Excel archiving, instant USB readout, and bulk thermal label printing.',
+        'No sign-in required. Bulk iPhone activation with Excel archiving, instant USB hardware readout, and automated thermal label printing.',
       checkEyebrow: 'GIGGLE CHECK · iOS',
       checkTitle: '43-point standardized mobile inspection.',
       checkSubtitle:
         '37 hardware diagnostics plus 6 cosmetic and grading evaluations, each linked to clear pass/fail criteria.',
       lifecycleEyebrow: 'INSIDE GIGGLETECH',
-      lifecycleTitle: 'GiggleTech Internal Full-Lifecycle Operations.',
+      lifecycleTitle: 'Full-Lifecycle Device Operations at GiggleTech.',
       lifecycleSubtitle:
         'Dual procurement tracks converging into one unified IMEI traceability system across our in-house ERP and PDA.',
     },
@@ -825,13 +825,13 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
     },
     hero: {
       eyebrow: 'TOOLS BUILT FOR REAL WORK',
-      titleLine1: '一括アクティベート、自動ラベル印刷。',
-      titleLine2: '端末処理を、もっとシンプルに。',
+      titleLine1: 'iPhoneを一括アクティベートし、ラベルを自動印刷。',
+      titleLine2: '端末業務のワークフローを、よりスマートに。',
       subtitle:
-        'iPhoneの一括アクティベート、USBハードウェア読み取り、ラベル印刷から43項目の専門検査まで。現場の作業効率を引き上げます。',
+        '複数台iPhoneの一括アクティベーション、USB経由のハードウェア情報取得、サーマルラベル印刷、43項目の専門検査まで。現場の運用スピードと精度を高めます。',
       downloadDesktop: 'デスクトップ版を入手',
       exploreCheck: '端末検査を見る',
-      tags: ['一括アクティベート', '自動アーカイブ', '一括ラベル印刷', '43項目検査'],
+      tags: ['一括アクティベーション', '自動アーカイブ', 'ラベル自動印刷', '43項目検査'],
       desktopBadge: 'Giggle Desktop · macOS & Windows',
       labelBadge: 'サーマルラベル出力',
       iosBadge: 'Giggle Check · iOS',
@@ -839,20 +839,20 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
     },
     productsSection: {
       eyebrow: '01 / PRODUCTS',
-      title: '効率に特化した2つのツール。',
+      title: '現場の生産性を高める、2つの専用ツール。',
     },
     desktopBento: {
       eyebrow: 'GIGGLE DESKTOP',
       title: 'ケーブルを繋ぐだけ。あとはGiggleにお任せ。',
-      subtitle: 'ログイン不要ですぐに使える、端末処理ワークベンチ向けツール。',
+      subtitle: 'アカウント不要で、そのまま端末作業デスクに導入できます。',
       batchActivate: {
-        title: '一括アクティベート。',
+        title: '一括アクティベーション',
         description: '複数台を同時接続して自動アクティベートし、日付・バッチ別に記録します。',
         pill: '日付・バッチ別に自動記録',
       },
       usbReadout: {
         title: 'USB読み取り',
-        description: '接続するだけで主要ハードウェアとバッテリー情報を瞬時に取得。',
+        description: '接続するだけで主要ハードウェアとバッテリー情報を瞬時に取得。手入力は不要です。',
         pill: '接続即読み取り',
         fields: ['IMEI', 'シリアル番号', 'モデル', '容量', 'カラー', 'バッテリー最大容量'],
       },
@@ -863,8 +863,8 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
         detail: 'IMEI、SN、バッテリー状態、充放電回数、地域コード、JSONを含む。',
       },
       labelPrinting: {
-        title: '一括ラベル印刷。',
-        description: 'USB直読印刷またはExcel一括インポートに対応。テンプレートも自由にカスタマイズ可能。',
+        title: 'サーマルラベル自動印刷',
+        description: 'USB直読印刷またはExcel一括インポートに対応。テンプレートも自由にカスタマイズ可能です。',
         cta: 'ラベル印刷の詳細を見る',
       },
       exploreAllCta: 'デスクトップ機能一覧を見る',
@@ -872,7 +872,7 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
     },
     checkCompact: {
       eyebrow: 'GIGGLE CHECK',
-      title: '検査を超えた、標準化された品質判定。',
+      title: '単なる動作確認にとどまらない、再現性のある品質判定。',
       statNumber: '43',
       statUnit: '項目',
       statBreakdown: '37項目のハードウェア検査 + 6項目の外観・グレード判定',
@@ -1015,7 +1015,7 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
     detailPages: {
       backToOverview: 'トップ概要へ戻る',
       desktopEyebrow: 'GIGGLE DESKTOP',
-      desktopTitle: '端末処理ワークベンチのためのデスクトップツール。',
+      desktopTitle: '端末処理の現場を支えるデスクトップツール。',
       desktopSubtitle: 'ログイン不要で、一括アクティベート、USB読み取り、熱転写ラベル一括印刷に対応。',
       checkEyebrow: 'GIGGLE CHECK · iOS',
       checkTitle: '43項目の標準化された端末検査。',
@@ -1039,13 +1039,13 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
     },
     hero: {
       eyebrow: 'TOOLS BUILT FOR REAL WORK',
-      titleLine1: 'Activación masiva. Etiquetado automático.',
-      titleLine2: 'Gestión de equipos, más simple.',
+      titleLine1: 'Activa iPhones en lote e imprime etiquetas automáticamente.',
+      titleLine2: 'Flujos más inteligentes para operar con dispositivos.',
       subtitle:
-        'Desde activación masiva de iPhone y lectura USB hasta impresión térmica de etiquetas e inspección profesional de 43 puntos.',
+        'Desde la activación simultánea de varios iPhones y lectura de hardware por USB hasta la impresión térmica de etiquetas e inspección profesional de 43 puntos, pensado para equipos de alto volumen.',
       downloadDesktop: 'Descargar Desktop',
       exploreCheck: 'Explorar Giggle Check',
-      tags: ['Activación masiva', 'Archivo automático', 'Etiquetado masivo', '43 pruebas QC'],
+      tags: ['Activación en lote', 'Archivo automático', 'Etiquetado térmico', '43 pruebas QC'],
       desktopBadge: 'Giggle Desktop · macOS & Windows',
       labelBadge: 'Etiqueta térmica directa',
       iosBadge: 'Giggle Check · iOS',
@@ -1053,14 +1053,14 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
     },
     productsSection: {
       eyebrow: '01 / PRODUCTS',
-      title: 'Dos herramientas hechas para rendir.',
+      title: 'Dos herramientas diseñadas para trabajar a gran velocidad.',
     },
     desktopBento: {
       eyebrow: 'GIGGLE DESKTOP',
       title: 'Conecta el cable. Giggle hace el resto.',
       subtitle: 'Sin inicio de sesión. Listo para cualquier mesa de trabajo.',
       batchActivate: {
-        title: 'Activación masiva.',
+        title: 'Activación en lote',
         description: 'Conecta varios equipos a la vez, actívalos automáticamente y archiva por fecha y lote.',
         pill: 'Registro automático por fecha y lote',
       },
@@ -1077,7 +1077,7 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
         detail: 'Incluye IMEI, SN, salud de batería, ciclos, región y respaldo JSON.',
       },
       labelPrinting: {
-        title: 'Etiquetado masivo.',
+        title: 'Impresión automática de etiquetas',
         description: 'Imprime directo por USB o importa hojas Excel en lote con plantillas personalizadas.',
         cta: 'Ver impresión de etiquetas',
       },
@@ -1086,7 +1086,7 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
     },
     checkCompact: {
       eyebrow: 'GIGGLE CHECK',
-      title: 'Más que pruebas: criterio profesional de calidad.',
+      title: 'Más allá de una prueba: evaluación de calidad estandarizada.',
       statNumber: '43',
       statUnit: 'puntos',
       statBreakdown: '37 pruebas de hardware + 6 evaluaciones estéticas y grado',
@@ -1253,13 +1253,13 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
     },
     hero: {
       eyebrow: 'TOOLS BUILT FOR REAL WORK',
-      titleLine1: 'Activation par lot. Étiquetage auto.',
-      titleLine2: 'Le traitement d’appareils, simplifié.',
+      titleLine1: 'Activez vos iPhone en lot et imprimez vos étiquettes automatiquement.',
+      titleLine2: 'Des workflows plus fluides pour vos opérations matérielles.',
       subtitle:
-        'De l’activation groupée d’iPhone et la lecture USB à l’impression d’étiquettes et l’inspection en 43 points.',
+        'De l’activation simultanée d’iPhone et la lecture matérielle USB à l’impression thermique d’étiquettes et l’inspection en 43 points — conçu pour les équipes traitant des volumes au quotidien.',
       downloadDesktop: 'Télécharger Desktop',
       exploreCheck: 'Découvrir Giggle Check',
-      tags: ['Activation par lot', 'Archivage auto', 'Étiquetage', '43 points QC'],
+      tags: ['Activation en lot', 'Archivage auto', 'Étiquetage thermique', '43 points QC'],
       desktopBadge: 'Giggle Desktop · macOS & Windows',
       labelBadge: 'Étiquette thermique directe',
       iosBadge: 'Giggle Check · iOS',
@@ -1267,14 +1267,14 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
     },
     productsSection: {
       eyebrow: '01 / PRODUCTS',
-      title: 'Deux outils taillés pour l’efficacité.',
+      title: 'Deux outils dédiés, conçus pour la cadence.',
     },
     desktopBento: {
       eyebrow: 'GIGGLE DESKTOP',
       title: 'Branchez le câble. Giggle s’occupe du reste.',
       subtitle: 'Sans connexion requise. Prêt pour votre poste technique.',
       batchActivate: {
-        title: 'Activation par lot.',
+        title: 'Activation en lot',
         description: 'Connectez plusieurs appareils simultanément, activez-les et archivez chaque lot par date.',
         pill: 'Archivage auto par date et lot',
       },
@@ -1291,7 +1291,7 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
         detail: 'Inclut IMEI, SN, état batterie, cycles, région et instantané JSON.',
       },
       labelPrinting: {
-        title: 'Étiquetage en série.',
+        title: 'Impression automatique d’étiquettes',
         description: 'Impression directe depuis l’USB ou import Excel groupé avec modèles personnalisables.',
         cta: 'Découvrir l’étiquetage',
       },
@@ -1300,7 +1300,7 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
     },
     checkCompact: {
       eyebrow: 'GIGGLE CHECK',
-      title: 'Plus que des tests : une évaluation qualité rigoureuse.',
+      title: 'Bien plus que des tests : une évaluation qualité fiable et homogène.',
       statNumber: '43',
       statUnit: 'points',
       statBreakdown: '37 tests matériels + 6 contrôles esthétiques et grade',
@@ -1467,13 +1467,13 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
     },
     hero: {
       eyebrow: 'TOOLS BUILT FOR REAL WORK',
-      titleLine1: 'Attivazione batch. Etichette automatiche.',
-      titleLine2: 'Gestire i dispositivi, reso semplice.',
+      titleLine1: 'Attiva gli iPhone in blocco e stampa le etichette in automatico.',
+      titleLine2: 'Flussi di lavoro più intelligenti per gestire i dispositivi.',
       subtitle:
-        'Dall’attivazione multi-iPhone e lettura USB alla stampa termica di etichette e ispezione in 43 punti.',
+        'Dall’attivazione multi-dispositivo e lettura hardware via USB alla stampa termica di etichette e ispezione in 43 punti: progettato per team che lavorano ogni giorno su grandi volumi.',
       downloadDesktop: 'Scarica Desktop',
       exploreCheck: 'Esplora Giggle Check',
-      tags: ['Attivazione batch', 'Archivio auto', 'Stampa etichette', '43 test QC'],
+      tags: ['Attivazione in blocco', 'Archivio auto', 'Etichette termiche', '43 test QC'],
       desktopBadge: 'Giggle Desktop · macOS & Windows',
       labelBadge: 'Etichetta termica diretta',
       iosBadge: 'Giggle Check · iOS',
@@ -1481,14 +1481,14 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
     },
     productsSection: {
       eyebrow: '01 / PRODUCTS',
-      title: 'Due strumenti nati per la velocità.',
+      title: 'Due strumenti dedicati, progettati per la massima velocità.',
     },
     desktopBento: {
       eyebrow: 'GIGGLE DESKTOP',
       title: 'Collega il cavo. Al resto pensa Giggle.',
       subtitle: 'Senza login. Pronto subito per il banco tecnico.',
       batchActivate: {
-        title: 'Attivazione batch.',
+        title: 'Attivazione in blocco',
         description: 'Collega più dispositivi insieme, attivali automaticamente e archivia per data e lotto.',
         pill: 'Registro automatico per data e lotto',
       },
@@ -1505,7 +1505,7 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
         detail: 'Include IMEI, SN, stato batteria, cicli, regione e snapshot JSON.',
       },
       labelPrinting: {
-        title: 'Stampa etichette in blocco.',
+        title: 'Stampa automatica di etichette',
         description: 'Stampa diretta via USB o importa file Excel con modelli termici personalizzati.',
         cta: 'Scopri la stampa etichette',
       },
@@ -1514,7 +1514,7 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
     },
     checkCompact: {
       eyebrow: 'GIGGLE CHECK',
-      title: 'Non solo test: valutazione professionale della qualità.',
+      title: 'Molto più di un semplice test: valutazione qualità standardizzata.',
       statNumber: '43',
       statUnit: 'punti',
       statBreakdown: '37 test hardware + 6 controlli estetici e grado',

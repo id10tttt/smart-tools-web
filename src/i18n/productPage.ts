@@ -363,14 +363,14 @@ export const productPageCopy: Record<Locale, ProductPageCopy> = {
       },
       labelPrinting: {
         badge: '03 · 標籤列印',
-        title: '直讀出標，或匯入 Excel 批次列印',
+        title: '直讀列印標籤，或匯入 Excel 批次列印',
         description:
           '可直接用 USB 讀機資訊預覽並列印單張標籤，也能匯入符合範本規格的 Excel 檔案批次列印標籤。',
-        splitNote: '自動啟用歸檔與 Excel 批次打標各自獨立；印表機設定與範本編輯請見操作手冊。',
+        splitNote: '自動啟用歸檔與 Excel 批次列印標籤各自獨立；印表機設定與範本編輯請見操作手冊。',
         previewTitle: '桌面端標籤預覽',
         physicalTitle: '實體熱感應標籤範例',
         demoLabelNote: '50×30mm',
-        manualCta: '查看印表機設定與打標手冊',
+        manualCta: '查看印表機設定與列印手冊',
       },
     },
     giggleCheck: {
@@ -485,7 +485,7 @@ export const productPageCopy: Record<Locale, ProductPageCopy> = {
   },
 
   en: {
-    pageTitle: 'Giggle — Batch Activate iPhones, Auto-Export Excel & Inspect',
+    pageTitle: 'Giggle — Bulk iPhone Activation, Automated Excel Archiving & Inspection',
     nav: {
       desktopTools: 'Desktop Tools',
       mobileCheck: 'iOS Inspection',
@@ -496,14 +496,14 @@ export const productPageCopy: Record<Locale, ProductPageCopy> = {
       menuClose: 'Close navigation menu',
     },
     hero: {
-      title: 'Batch activate iPhones. Auto-generate Excel.',
+      title: 'Activate iPhones in bulk. Export Excel records automatically.',
       subtitle:
-        'Read device specs over USB, batch-print labels, and run full iPhone quality inspections with structured reports.',
+        'Read hardware specs over USB, print thermal labels in bulk, and run complete iPhone inspections with structured reports.',
       downloadDesktop: 'Download Desktop Tools',
       viewMobileCheck: 'Explore iOS Inspection',
       otherPlatforms: 'Choose another platform',
       recommendedPrefix: 'Recommended for your device',
-      windowTitle: 'Giggle Desktop · Batch Activation',
+      windowTitle: 'Giggle Desktop · Bulk Activation',
       flowLabel: 'Auto-archived to Excel',
       excelTitle: '2026-12-10.xlsx',
       excelSubtitle: 'Auto-saved by date & batch · Sheet: Records',
@@ -519,14 +519,14 @@ export const productPageCopy: Record<Locale, ProductPageCopy> = {
     },
     desktopTools: {
       eyebrow: 'Desktop Tools',
-      title: 'Plug in, read, and process by batch.',
+      title: 'Plug in, read hardware specs, and process at scale.',
       subtitle:
-        'Start right away without signing in — built for batch activation archiving, USB diagnostics, and thermal label printing.',
+        'Start right away without signing in — built for bulk activation archiving, USB diagnostics, and automated thermal label printing.',
       batchActivate: {
-        badge: '01 · Batch Activation & Excel Archive',
-        title: 'Activate in batches and archive to Excel automatically',
+        badge: '01 · Bulk Activation & Excel Archiving',
+        title: 'Activate in bulk and archive to Excel automatically',
         description:
-          'Connect multiple iPhones, enter a batch number, and turn on Auto-activate. Every device record is written automatically into a date- and batch-organized local .xlsx file.',
+          'Connect multiple iPhones, enter a batch number, and enable Auto-activate. Every device record is written automatically into a date- and batch-organized local .xlsx file.',
         resultLabel: 'Automatic Output',
         resultDetail:
           'Live activation status paired with YYYY-MM-DD-BATCH.xlsx on disk — zero manual spreadsheet entry.',
@@ -544,11 +544,11 @@ export const productPageCopy: Record<Locale, ProductPageCopy> = {
       },
       labelPrinting: {
         badge: '03 · Label Printing',
-        title: 'Print from live USB readout or batch-import Excel',
+        title: 'Print from live USB readout or bulk-import from Excel',
         description:
-          'Preview and print thermal labels directly from a connected device, or import a template-compatible Excel sheet to print labels in bulk.',
+          'Preview and print thermal labels directly from a connected device, or import a template-compatible Excel spreadsheet to print labels in bulk.',
         splitNote:
-          'Auto-activation Excel archiving and Excel batch label printing work independently. See the manual for printer setup and template editing.',
+          'Auto-activation Excel archiving and Excel bulk label printing work independently. See the manual for printer setup and template editing.',
         previewTitle: 'Desktop Label Preview',
         physicalTitle: 'Printed Thermal Label Sample',
         demoLabelNote: '50×30mm',
@@ -557,7 +557,7 @@ export const productPageCopy: Record<Locale, ProductPageCopy> = {
     },
     giggleCheck: {
       eyebrow: 'Giggle Check · iOS Inspection',
-      title: 'Test, grade, and report directly on iPhone.',
+      title: 'Inspect, grade, and generate reports right on the iPhone.',
       subtitle:
         'Run guided hardware checks and cosmetic grading on the iPhone itself, producing a clear report for every device.',
       steps: [
@@ -590,7 +590,7 @@ export const productPageCopy: Record<Locale, ProductPageCopy> = {
     },
     gigglePda: {
       eyebrow: 'Giggle PDA · Warehouse Operations',
-      title: 'In-warehouse transfers, start to finish on PDA.',
+      title: 'End-to-end warehouse transfers, right on your PDA.',
       subtitle:
         'Follow a real floor transfer from target bin selection to final confirmation — engineered for barcode handhelds.',
       flowSteps: [
@@ -664,9 +664,9 @@ export const productPageCopy: Record<Locale, ProductPageCopy> = {
     },
     manualQuickJumpsTitle: 'Jump directly to a task',
     manualQuickJumps: [
-      { label: 'Batch Activation & Excel', tab: 'desktop', chapterId: 'desktop-activate' },
+      { label: 'Bulk Activation & Excel', tab: 'desktop', chapterId: 'desktop-activate' },
       { label: 'USB Device Readout', tab: 'desktop', chapterId: 'desktop-idevice' },
-      { label: 'Batch Label Printing', tab: 'desktop', chapterId: 'desktop-print' },
+      { label: 'Bulk Label Printing', tab: 'desktop', chapterId: 'desktop-print' },
       { label: 'Start iOS Inspection', tab: 'ios', chapterId: 'ios-flow' },
       { label: 'Stock Transfer (PDA)', tab: 'pda', chapterId: 'pda-modules' },
     ],
@@ -684,7 +684,7 @@ export const productPageCopy: Record<Locale, ProductPageCopy> = {
       menuClose: 'メニューを閉じる',
     },
     hero: {
-      title: 'iPhone を一括アクティベーション。Excel を自動生成。',
+      title: '複数台の iPhone を一括アクティベートし、Excel へ自動出力。',
       subtitle:
         'USB で端末情報を読み取り、ラベルを一括印刷。iPhone 本体の機能検品とレポート作成にも対応します。',
       downloadDesktop: 'デスクトップ版をダウンロード',
@@ -707,7 +707,7 @@ export const productPageCopy: Record<Locale, ProductPageCopy> = {
     },
     desktopTools: {
       eyebrow: 'デスクトップツール',
-      title: 'USB 接続で読み取り、バッチ単位で処理。',
+      title: 'USB で接続するだけで、端末情報を取得してバッチ処理。',
       subtitle: 'ログイン不要ですぐに利用可能。一括アクティベーション記録、USB 読み取り、ラベル印刷を網羅します。',
       batchActivate: {
         badge: '01 · 一括アクティベーションと Excel 出力',
@@ -863,7 +863,7 @@ export const productPageCopy: Record<Locale, ProductPageCopy> = {
       menuClose: 'Fermer le menu',
     },
     hero: {
-      title: 'Activez vos iPhone par lot. Générez l’Excel automatiquement.',
+      title: 'Activez vos iPhone en lot et exportez vos rapports Excel automatiquement.',
       subtitle:
         'Lisez les informations appareil via USB, imprimez vos étiquettes en masse et réalisez vos contrôles qualité sur iPhone.',
       downloadDesktop: 'Télécharger l’outil Bureau',
@@ -886,7 +886,7 @@ export const productPageCopy: Record<Locale, ProductPageCopy> = {
     },
     desktopTools: {
       eyebrow: 'Outils Bureau',
-      title: 'Branchez, lisez et traitez par lot.',
+      title: 'Branchez vos appareils, lisez le matériel et traitez en lot.',
       subtitle:
         'Utilisable sans connexion : activation par lot avec archivage Excel, lecture USB et impression d’étiquettes.',
       batchActivate: {
@@ -1046,7 +1046,7 @@ export const productPageCopy: Record<Locale, ProductPageCopy> = {
       menuClose: 'Cerrar menú',
     },
     hero: {
-      title: 'Activa iPhones por lotes. Genera Excel automáticamente.',
+      title: 'Activa iPhones en lote y genera tus reportes de Excel automáticamente.',
       subtitle:
         'Lee datos por USB, imprime etiquetas por lotes y realiza inspecciones completas con informe directamente en el iPhone.',
       downloadDesktop: 'Descargar Escritorio',
@@ -1229,7 +1229,7 @@ export const productPageCopy: Record<Locale, ProductPageCopy> = {
       menuClose: 'Chiudi menu',
     },
     hero: {
-      title: 'Attiva gli iPhone a lotti. Genera Excel in automatico.',
+      title: 'Attiva gli iPhone in blocco e genera file Excel in automatico.',
       subtitle:
         'Leggi i dati dispositivo via USB, stampa etichette in blocco ed esegui il controllo qualità con report su iPhone.',
       downloadDesktop: 'Scarica Strumenti Desktop',

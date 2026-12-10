@@ -83,7 +83,7 @@ export const translations: Record<Locale, Translations> = {
           tab: 'Auto-Activate & Reset',
           windowTitle: 'Giggle Workstation · Activate & Reset',
           caption:
-            'Plug-and-play batch activation and device reset with auto Wi-Fi provisioning, auto app install, QC plan assignment, and post-activation shutdown.',
+            'Plug-and-play bulk activation and device reset with automatic Wi-Fi provisioning, app installation, QC plan assignment, and post-activation shutdown.',
           alt: 'Giggle Desktop Activate & Reset workstation showing auto-activate, Wi-Fi provisioning, inspection plan, and connected iPhone 13',
         },
         {
@@ -96,7 +96,7 @@ export const translations: Record<Locale, Translations> = {
         },
         {
           id: 'activate-print-label',
-          tab: 'Instant Print on Activate',
+          tab: 'Print Labels on Activation',
           windowTitle: 'Giggle Workstation · Print Label',
           caption:
             'Print IMEI, S/N barcodes, model, color, region variant, battery health, and cycle count labels directly inside the activation workflow.',
@@ -128,7 +128,7 @@ export const translations: Record<Locale, Translations> = {
       badge: 'Desktop Workstation',
       title: 'Giggle Desktop',
       subtitle:
-        'High-efficiency workstation for device inspection, warehouse receiving, outbound operations, and label printing across macOS, Windows, and Linux.',
+        'Fast, reliable desktop workstation for device diagnostics, warehouse receiving, outbound operations, and automated label printing across macOS, Windows, and Linux.',
       primaryInstaller: 'Recommended Installer',
       portableZip: 'Portable / Auto-Update ZIP',
       downloadInstaller: 'Download Installer',

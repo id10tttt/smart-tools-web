@@ -102,14 +102,14 @@ export function OverviewPage({
 
       {/* Brand Manifesto Transition: Products -> Inside GiggleTech */}
       <section className="bg-white py-20 sm:py-28 lg:py-32 dark:bg-black">
-        <Reveal className="mx-auto max-w-3xl px-4 text-center sm:px-6">
+        <Reveal className="mx-auto max-w-4xl px-4 text-center sm:px-6">
           <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#6E6E73] dark:text-[#A1A1A6]">
             {redesign.manifesto.eyebrow}
           </p>
           <h2 className="mt-4 text-balance text-3xl font-semibold leading-[1.15] tracking-[-0.028em] text-[#1D1D1F] sm:text-[42px] dark:text-[#F5F5F7]">
             {redesign.manifesto.title}
           </h2>
-          <p className="mx-auto mt-5 max-w-2xl text-pretty text-base leading-[1.7] text-[#6E6E73] sm:text-lg dark:text-[#A1A1A6]">
+          <p className="mx-auto mt-5 max-w-3xl text-pretty text-base leading-[1.7] text-[#6E6E73] sm:text-lg dark:text-[#A1A1A6]">
             {redesign.manifesto.body}
           </p>
         </Reveal>
