@@ -37,6 +37,25 @@ server {
         add_header Cache-Control "no-cache, no-store, must-revalidate";
     }
 
+    # 反代 OMS RSA 公钥与免登录质检报告查询接口
+    location = /api/v1/utils/rsa/public {
+        proxy_pass https://${OMS_API_HOST}/api/v1/utils/rsa/public;
+        proxy_ssl_server_name on;
+        proxy_set_header Host ${OMS_API_HOST};
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 10s;
+        add_header Cache-Control "no-cache";
+    }
+
+    location = /api/v1/giggle/check/report/query {
+        proxy_pass https://${OMS_API_HOST}/api/v1/giggle/check/report/query;
+        proxy_ssl_server_name on;
+        proxy_set_header Host ${OMS_API_HOST};
+        proxy_connect_timeout 5s;
+        proxy_read_timeout 15s;
+        add_header Cache-Control "no-store";
+    }
+
     # Vite 构建产物（带内容 hash）长缓存
     location /assets/ {
         expires 30d;

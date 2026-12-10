@@ -123,7 +123,7 @@ export const zhCNManual: ManualTranslation = {
               detail: '扬声器、听筒及底/后/前三个麦克风需播完/录完才解锁 Passed。声音清晰洪亮无杂音算通过；无声、偏小、破音、沙哑或电流声判 Failed。',
             },
             {
-              label: '四摄与录像（10 项）',
+              label: '摄像头（10 项）',
               detail: '前/后/超广角/长焦拍完自动进画质复核；前后录像回放满 1 秒解锁 Passed。画面清晰、对焦快、色彩正常且录像音画同步算通过；出现黑斑/灰点、水印、起雾、抖动、无法对焦、黑屏或偏色判 Failed。',
             },
           ],
@@ -295,8 +295,8 @@ export const zhCNManual: ManualTranslation = {
       chapters: [
         {
           id: 'desktop-install',
-          navTitle: '1. 三系统安装方式',
-          title: '安装方式（macOS / Windows / Linux）',
+          navTitle: '1. 安装并使用',
+          title: '安装并使用（macOS / Windows / Linux）',
           lead: '从本页下载对应系统安装包，首次装好后软件内置自动更新。',
           steps: [
             {
@@ -308,8 +308,8 @@ export const zhCNManual: ManualTranslation = {
               detail: '运行 GiggleSetup.exe 按提示安装（也可下便携 ZIP 解压即用）。连 iPhone 读机前，需确保电脑已装 Apple 移动设备驱动（安装 iTunes 或 Apple Devices）。',
             },
             {
-              title: 'Linux（Ubuntu / Debian x86_64）',
-              detail: '解压 ZIP 后在终端运行 ./giggle/giggle。如需 USB 连 iOS 设备，先装依赖：sudo apt install libimobiledevice-utils libimobiledevice6 usbmuxd，并确保 usbmuxd 已启动。',
+              title: 'Linux（Debian / Ubuntu / Fedora x86_64）',
+              detail: '下载 ZIP 并按下方对应发行版命令安装 libimobiledevice 与 usbmuxd 依赖（用于 USB 连接 iOS 设备），启动服务后解压运行即可。',
             },
           ],
           callout: {

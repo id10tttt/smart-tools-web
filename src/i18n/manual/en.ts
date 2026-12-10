@@ -295,8 +295,8 @@ export const enManual: ManualTranslation = {
       chapters: [
         {
           id: 'desktop-install',
-          navTitle: '1. Install (macOS / Win / Linux)',
-          title: 'Installation (macOS / Windows / Linux)',
+          navTitle: '1. Install & Use',
+          title: 'Install & Use (macOS / Windows / Linux)',
           lead: 'Download the build for your OS from this page. Future releases update automatically inside the app.',
           steps: [
             {
@@ -308,8 +308,8 @@ export const enManual: ManualTranslation = {
               detail: 'Run GiggleSetup.exe to install (or extract the portable ZIP). To read iPhones over USB, make sure Apple Mobile Device drivers are installed (via iTunes or Apple Devices).',
             },
             {
-              title: 'Linux (Ubuntu / Debian x86_64)',
-              detail: 'Extract the ZIP and run ./giggle/giggle from Terminal. For USB iOS workflows, install dependencies first: sudo apt install libimobiledevice-utils libimobiledevice6 usbmuxd, and ensure usbmuxd is running.',
+              title: 'Linux (Debian / Ubuntu / Fedora x86_64)',
+              detail: 'Download the ZIP and run the commands below for your distro to install libimobiledevice & usbmuxd (required for USB iOS workflows), then extract and launch.',
             },
           ],
           callout: {

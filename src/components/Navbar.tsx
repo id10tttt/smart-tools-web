@@ -1,6 +1,8 @@
 import { useEffect, useRef, useState } from 'react'
-import { Check, ChevronDown, Globe, Menu, Moon, Sun, X } from 'lucide-react'
+import { Link, NavLink } from 'react-router-dom'
+import { ArrowUpRight, Check, ChevronDown, Globe, Menu, Moon, Sun, X } from 'lucide-react'
 import type { ProductPageCopy } from '../i18n/productPage'
+import type { SiteRouteCopy } from '../i18n/siteRoutes'
 import { LOCALES, type Locale, type Translations } from '../i18n/types'
 import { GiggleLogo } from './PlatformIcons'
 
@@ -9,6 +11,7 @@ const HOME_URL = 'https://giggletrade.com/'
 interface NavbarProps {
   t: Translations
   navCopy: ProductPageCopy['nav']
+  routeCopy: SiteRouteCopy
   locale: Locale
   onLocaleChange: (locale: Locale) => void
   theme: 'dark' | 'light'
@@ -18,6 +21,7 @@ interface NavbarProps {
 export function Navbar({
   t,
   navCopy,
+  routeCopy,
   locale,
   onLocaleChange,
   theme,
@@ -30,12 +34,11 @@ export function Navbar({
   const currentLocaleMeta = LOCALES.find((item) => item.code === locale) || LOCALES[0]
 
   const navItems = [
-    { href: '#desktop-tools', label: navCopy.desktopTools },
-    { href: '#giggle-check', label: navCopy.mobileCheck },
-    { href: '#giggle-pda', label: navCopy.warehousePda },
-    { href: '#downloads', label: navCopy.downloads },
-    { href: '#guide', label: t.nav.guide },
-    { href: '#docs', label: navCopy.manual },
+    { to: '/', label: routeCopy.overviewNav, end: true },
+    { to: '/downloads', label: navCopy.downloads, end: false },
+    { to: '/docs', label: navCopy.manual, end: false },
+    { to: '/report', label: routeCopy.reportNav, end: false },
+    { to: '/api', label: routeCopy.apiNav, end: false },
   ]
 
   useEffect(() => {
@@ -61,32 +64,49 @@ export function Navbar({
   return (
     <header className="sticky top-0 z-40 border-b border-black/[0.06] bg-white/85 backdrop-blur-xl backdrop-saturate-[180%] dark:border-white/[0.08] dark:bg-[#161617]/85">
       <div className="mx-auto flex h-13 max-w-[1280px] items-center justify-between px-4 sm:px-6 lg:px-8 2xl:max-w-[1440px]">
-        <a
-          href={HOME_URL}
+        <Link
+          to="/"
+          onClick={() => setMobileMenuOpen(false)}
           className="flex items-center gap-2 text-[#1D1D1F] transition-opacity hover:opacity-75 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0071E3] dark:text-[#F5F5F7]"
         >
           <GiggleLogo className="h-6 w-6 shrink-0" />
           <span className="text-[15px] font-semibold tracking-[-0.015em]">GiggleTech</span>
-        </a>
+        </Link>
 
         <nav
           aria-label="Primary"
-          className="hidden items-center gap-5 text-[13px] font-normal text-[#1D1D1F]/80 dark:text-[#F5F5F7]/85 md:flex lg:gap-7"
+          className="hidden items-center gap-1 text-[13px] md:flex lg:gap-1.5"
         >
           {navItems.map((item) => (
-            <a
-              key={item.href}
-              href={item.href}
-              className="whitespace-nowrap transition-colors hover:text-[#0066CC] focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0071E3] dark:hover:text-[#2997FF]"
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.end}
+              className={({ isActive }) =>
+                `whitespace-nowrap rounded-full px-3.5 py-1.5 transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0071E3] ${
+                  isActive
+                    ? 'bg-black/[0.06] font-medium text-[#1D1D1F] dark:bg-white/[0.12] dark:text-white'
+                    : 'font-normal text-[#1D1D1F]/75 hover:bg-black/[0.04] hover:text-[#1D1D1F] dark:text-[#F5F5F7]/75 dark:hover:bg-white/[0.06] dark:hover:text-white'
+                }`
+              }
             >
               {item.label}
-            </a>
+            </NavLink>
           ))}
+
+          <span
+            aria-hidden="true"
+            className="mx-1.5 h-3.5 w-px bg-black/[0.1] dark:bg-white/[0.12]"
+          />
+
           <a
             href={HOME_URL}
-            className="whitespace-nowrap text-[#0066CC] transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-[#0071E3] dark:text-[#2997FF]"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1 whitespace-nowrap rounded-full px-3 py-1.5 text-[#0066CC] transition-colors hover:bg-[#0066CC]/[0.06] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0071E3] dark:text-[#2997FF] dark:hover:bg-[#2997FF]/10"
           >
-            {t.nav.home}
+            <span>{t.nav.home}</span>
+            <ArrowUpRight className="h-3.5 w-3.5 opacity-80" aria-hidden="true" />
           </a>
         </nav>
 
@@ -176,21 +196,31 @@ export function Navbar({
         >
           <div className="flex flex-col gap-1">
             {navItems.map((item) => (
-              <a
-                key={item.href}
-                href={item.href}
+              <NavLink
+                key={item.to}
+                to={item.to}
+                end={item.end}
                 onClick={() => setMobileMenuOpen(false)}
-                className="rounded-xl px-3 py-2.5 text-sm font-medium text-[#1D1D1F] transition-colors hover:bg-black/[0.04] focus-visible:outline-2 focus-visible:outline-[#0071E3] dark:text-[#F5F5F7] dark:hover:bg-white/[0.06]"
+                className={({ isActive }) =>
+                  `rounded-xl px-3.5 py-2.5 text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#0071E3] ${
+                    isActive
+                      ? 'bg-[#0071E3]/10 text-[#0066CC] dark:bg-[#2997FF]/15 dark:text-[#2997FF]'
+                      : 'text-[#1D1D1F] hover:bg-black/[0.04] dark:text-[#F5F5F7] dark:hover:bg-white/[0.06]'
+                  }`
+                }
               >
                 {item.label}
-              </a>
+              </NavLink>
             ))}
             <a
               href={HOME_URL}
+              target="_blank"
+              rel="noopener noreferrer"
               onClick={() => setMobileMenuOpen(false)}
-              className="rounded-xl px-3 py-2.5 text-sm font-medium text-[#0066CC] transition-colors hover:bg-black/[0.04] focus-visible:outline-2 focus-visible:outline-[#0071E3] dark:text-[#2997FF] dark:hover:bg-white/[0.06]"
+              className="mt-1 inline-flex items-center justify-between rounded-xl border-t border-black/[0.06] px-3.5 py-2.5 pt-3 text-sm font-medium text-[#0066CC] transition-colors hover:bg-black/[0.04] focus-visible:outline-2 focus-visible:outline-[#0071E3] dark:border-white/[0.08] dark:text-[#2997FF] dark:hover:bg-white/[0.06]"
             >
-              {t.nav.home}
+              <span>{t.nav.home}</span>
+              <ArrowUpRight className="h-4 w-4 opacity-80" aria-hidden="true" />
             </a>
           </div>
         </nav>

@@ -1,6 +1,12 @@
+import { Link } from 'react-router-dom'
 import { ArrowUpRight, ExternalLink, Globe2, Info } from 'lucide-react'
 import type { AppStoreResolution } from '../config/releases'
 import type { SiteTheme } from '../config/screenshots'
+import {
+  INSPECTION_43_GROUPS,
+  INSPECTION_CATALOG_COPY,
+  pickInspectionLabel,
+} from '../i18n/inspectionItems'
 import type { ManualTabKey } from '../i18n/manual'
 import type { ProductPageCopy } from '../i18n/productPage'
 import type { Locale } from '../i18n/types'
@@ -16,8 +22,8 @@ interface GiggleCheckSectionProps {
 }
 
 const IOS_STEP_SHOTS = [
+  { file: '04-progress-home.jpg', fallback: '/showcase/ios/04-progress-home.jpg' },
   { file: '06-touchscreen.jpg', fallback: '/showcase/ios/06-touchscreen.jpg' },
-  { file: '31-appearance-grade.jpg', fallback: '/showcase/ios/31-appearance-grade.jpg' },
   { file: '12-inspection-report.jpg', fallback: '/showcase/ios/12-inspection-report.jpg' },
 ] as const
 
@@ -28,6 +34,8 @@ export function GiggleCheckSection({
   iosStore,
   onJumpToManual,
 }: GiggleCheckSectionProps) {
+  const catalogCopy = INSPECTION_CATALOG_COPY[locale]
+
   return (
     <section
       id="giggle-check"
@@ -47,7 +55,7 @@ export function GiggleCheckSection({
           </p>
         </div>
 
-        {/* 3 Real iPhone Device Frames */}
+        {/* 3 Real iPhone Device Frames: Overview -> Sample Test -> Report */}
         <div className="mt-10 grid grid-cols-1 gap-7 sm:mt-14 md:grid-cols-3 lg:mt-20 lg:gap-10">
           {copy.steps.map((item, idx) => (
             <article key={item.step} className="flex flex-col">
@@ -85,6 +93,69 @@ export function GiggleCheckSection({
               </div>
             </article>
           ))}
+        </div>
+
+        {/* Complete 43-Item Inspection Matrix (each item links to manual criteria) */}
+        <div className="mt-14 rounded-[24px] bg-[#F5F5F7] p-5 sm:mt-20 sm:rounded-[28px] sm:p-8 lg:p-10 dark:bg-[#161617]">
+          <div className="flex flex-col justify-between gap-3 border-b border-black/[0.06] pb-6 sm:flex-row sm:items-end dark:border-white/[0.08]">
+            <div>
+              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#0066CC] dark:text-[#2997FF]">
+                {catalogCopy.eyebrow}
+              </p>
+              <h3 className="mt-1.5 text-xl font-semibold tracking-[-0.02em] text-[#1D1D1F] sm:text-2xl dark:text-[#F5F5F7]">
+                {catalogCopy.title}
+              </h3>
+              <p className="mt-1.5 text-sm text-[#6E6E73] dark:text-[#A1A1A6]">
+                {catalogCopy.subtitle}
+              </p>
+            </div>
+            <span className="inline-flex shrink-0 items-center gap-1.5 self-start rounded-full bg-white px-3 py-1.5 text-xs font-medium text-[#6E6E73] ring-1 ring-black/[0.06] sm:self-auto dark:bg-[#1D1D1F] dark:text-[#A1A1A6] dark:ring-white/[0.08]">
+              <span>{catalogCopy.clickHint}</span>
+              <ArrowUpRight className="h-3.5 w-3.5 text-[#0066CC] dark:text-[#2997FF]" aria-hidden="true" />
+            </span>
+          </div>
+
+          <div className="mt-6 grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+            {INSPECTION_43_GROUPS.map((group) => (
+              <div
+                key={group.id}
+                className={`rounded-2xl bg-white p-4 ring-1 ring-black/[0.05] sm:p-5 dark:bg-[#1D1D1F] dark:ring-white/[0.08] ${
+                  group.id === 'cameras' ? 'md:col-span-2 lg:col-span-2' : ''
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <Link
+                    to={`/docs/ios/${group.chapterId}`}
+                    className="group inline-flex items-center gap-1 text-sm font-semibold text-[#1D1D1F] transition-colors hover:text-[#0066CC] dark:text-[#F5F5F7] dark:hover:text-[#2997FF]"
+                  >
+                    <span>{pickInspectionLabel(group.title, locale)}</span>
+                    <ArrowUpRight
+                      className="h-3.5 w-3.5 opacity-45 transition-opacity group-hover:opacity-100"
+                      aria-hidden="true"
+                    />
+                  </Link>
+                  <span className="rounded-full bg-[#F5F5F7] px-2 py-0.5 font-mono text-[11px] font-medium text-[#6E6E73] dark:bg-[#262629] dark:text-[#A1A1A6]">
+                    {group.items.length} {catalogCopy.itemUnit}
+                  </span>
+                </div>
+
+                <div className="mt-3.5 flex flex-wrap gap-1.5">
+                  {group.items.map((item) => (
+                    <Link
+                      key={item.key}
+                      to={`/docs/ios/${item.chapterId}`}
+                      className="group inline-flex items-center gap-1.5 rounded-xl bg-[#F5F5F7] px-2.5 py-1.5 text-xs font-medium text-[#1D1D1F] transition-colors hover:bg-[#0071E3] hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0071E3] dark:bg-[#262629] dark:text-[#F5F5F7] dark:hover:bg-[#0071E3] dark:hover:text-white"
+                    >
+                      <span className="font-mono text-[10px] text-[#86868B] group-hover:text-white/80">
+                        {String(item.index).padStart(2, '0')}
+                      </span>
+                      <span>{pickInspectionLabel(item.label, locale)}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+            ))}
+          </div>
         </div>
 
         {/* App Store CTA + Manual CTA + Region Availability */}

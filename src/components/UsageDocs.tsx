@@ -1,19 +1,25 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import {
   AlertTriangle,
+  BookOpen,
   Check,
   CheckCircle2,
+  ChevronDown,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
   Code2,
   Copy,
+  Download,
   FileSpreadsheet,
   FolderOpen,
   Image as ImageIcon,
   Info,
+  Link2,
   ListChecks,
+  Menu,
   Monitor,
+  Search,
   Smartphone,
   X,
   ZoomIn,
@@ -26,7 +32,9 @@ import {
   type ManualTabKey,
 } from '../i18n/manual'
 import type { SiteTheme } from '../config/screenshots'
+import type { DesktopManifest } from '../hooks/useManifests'
 import type { ManualQuickJump } from '../i18n/productPage'
+import type { SiteRouteCopy } from '../i18n/siteRoutes'
 import type { Locale } from '../i18n/types'
 import { AndroidIcon, AppleIcon, LinuxIcon, WindowsIcon } from './PlatformIcons'
 import { ThemedScreenshot } from './ThemedScreenshot'
@@ -35,38 +43,143 @@ interface UsageDocsProps {
   locale: Locale
   theme: SiteTheme
   quickJumps: ManualQuickJump[]
-  requestedTab?: ManualTabKey | null
-  requestedChapterId?: string | null
-  requestNonce?: number
+  activeTab: ManualTabKey
+  activeChapterId?: string
+  onSelectChapter: (tab: ManualTabKey, chapterId: string) => void
+  routeCopy: SiteRouteCopy['docsPage']
+  desktop?: DesktopManifest | null
 }
 
 const MANUAL_TABS: ManualTabKey[] = ['desktop', 'ios', 'pda']
+
+const DESKTOP_DOWNLOAD_LABELS: Record<
+  Locale,
+  {
+    heading: string
+    downloadsPageLink: string
+    downloadBtn: string
+    copyUrl: string
+    copied: string
+    loading: string
+    macArm: string
+    macIntel: string
+    win: string
+    linux: string
+  }
+> = {
+  'zh-CN': {
+    heading: '三系统安装包直链下载',
+    downloadsPageLink: '前往下载中心',
+    downloadBtn: '下载',
+    copyUrl: '复制链接',
+    copied: '已复制',
+    loading: '正在读取最新版本下载链接…',
+    macArm: 'macOS (Apple Silicon · arm64)',
+    macIntel: 'macOS (Intel · x86_64)',
+    win: 'Windows (Win 10 / 11 64位)',
+    linux: 'Linux (Ubuntu / Debian x86_64)',
+  },
+  'zh-TW': {
+    heading: '三系統安裝檔直連下載',
+    downloadsPageLink: '前往下載中心',
+    downloadBtn: '下載',
+    copyUrl: '複製連結',
+    copied: '已複製',
+    loading: '正在讀取最新版本下載連結…',
+    macArm: 'macOS (Apple Silicon · arm64)',
+    macIntel: 'macOS (Intel · x86_64)',
+    win: 'Windows (Win 10 / 11 64位元)',
+    linux: 'Linux (Ubuntu / Debian x86_64)',
+  },
+  en: {
+    heading: 'Direct Download URLs (macOS / Windows / Linux)',
+    downloadsPageLink: 'Open Downloads Hub',
+    downloadBtn: 'Download',
+    copyUrl: 'Copy URL',
+    copied: 'Copied',
+    loading: 'Loading latest release URLs…',
+    macArm: 'macOS (Apple Silicon · arm64)',
+    macIntel: 'macOS (Intel · x86_64)',
+    win: 'Windows (Win 10 / 11 64-bit)',
+    linux: 'Linux (Ubuntu / Debian x86_64)',
+  },
+  ja: {
+    heading: '3 OS インストーラー直リンク',
+    downloadsPageLink: 'ダウンロードページへ',
+    downloadBtn: 'ダウンロード',
+    copyUrl: 'URL をコピー',
+    copied: 'コピー済み',
+    loading: '最新バージョンの URL を取得中…',
+    macArm: 'macOS (Apple Silicon · arm64)',
+    macIntel: 'macOS (Intel · x86_64)',
+    win: 'Windows (Win 10 / 11 64-bit)',
+    linux: 'Linux (Ubuntu / Debian x86_64)',
+  },
+  fr: {
+    heading: 'Liens de téléchargement directs (macOS / Windows / Linux)',
+    downloadsPageLink: 'Centre de téléchargement',
+    downloadBtn: 'Télécharger',
+    copyUrl: 'Copier l’URL',
+    copied: 'Copié',
+    loading: 'Chargement des liens…',
+    macArm: 'macOS (Apple Silicon · arm64)',
+    macIntel: 'macOS (Intel · x86_64)',
+    win: 'Windows (Win 10 / 11 64 bits)',
+    linux: 'Linux (Ubuntu / Debian x86_64)',
+  },
+  es: {
+    heading: 'Enlaces de descarga directa (macOS / Windows / Linux)',
+    downloadsPageLink: 'Ir a descargas',
+    downloadBtn: 'Descargar',
+    copyUrl: 'Copiar URL',
+    copied: 'Copiado',
+    loading: 'Cargando enlaces de descarga…',
+    macArm: 'macOS (Apple Silicon · arm64)',
+    macIntel: 'macOS (Intel · x86_64)',
+    win: 'Windows (Win 10 / 11 64 bits)',
+    linux: 'Linux (Ubuntu / Debian x86_64)',
+  },
+  it: {
+    heading: 'Link di download diretto (macOS / Windows / Linux)',
+    downloadsPageLink: 'Vai ai download',
+    downloadBtn: 'Scarica',
+    copyUrl: 'Copia URL',
+    copied: 'Copiato',
+    loading: 'Caricamento link…',
+    macArm: 'macOS (Apple Silicon · arm64)',
+    macIntel: 'macOS (Intel · x86_64)',
+    win: 'Windows (Win 10 / 11 64-bit)',
+    linux: 'Linux (Ubuntu / Debian x86_64)',
+  },
+}
 
 export function UsageDocs({
   locale,
   theme,
   quickJumps,
-  requestedTab,
-  requestedChapterId,
-  requestNonce = 0,
+  activeTab,
+  activeChapterId,
+  onSelectChapter,
+  routeCopy,
+  desktop,
 }: UsageDocsProps) {
-  const [activeTab, setActiveTab] = useState<ManualTabKey>('desktop')
-  const [chapterIndex, setChapterIndex] = useState<number>(0)
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
   const [expandedJson, setExpandedJson] = useState<string | null>(null)
+  const [filterText, setFilterText] = useState('')
+  const [mobileTreeOpen, setMobileTreeOpen] = useState(false)
+  const [collapsedBooks, setCollapsedBooks] = useState<Record<ManualTabKey, boolean>>({
+    desktop: false,
+    ios: false,
+    pda: false,
+  })
 
   useEffect(() => {
-    if (!requestedTab || requestNonce === 0) return
-    setActiveTab(requestedTab)
-    const chapters = manualTranslations[locale].books[requestedTab].chapters
-    const foundIdx = requestedChapterId
-      ? chapters.findIndex((item) => item.id === requestedChapterId)
-      : 0
-    setChapterIndex(foundIdx >= 0 ? foundIdx : 0)
     setLightboxIndex(null)
     setExpandedJson(null)
-  }, [requestedTab, requestedChapterId, requestNonce, locale])
+    setMobileTreeOpen(false)
+    setCollapsedBooks((prev) => (prev[activeTab] ? { ...prev, [activeTab]: false } : prev))
+  }, [activeTab, activeChapterId])
 
   const handleCopyText = async (key: string, text: string) => {
     try {
@@ -91,7 +204,10 @@ export function UsageDocs({
   const manual = manualTranslations[locale]
   const screenshotLabels = SCREENSHOT_UI_LABELS[locale]
   const book = manual.books[activeTab]
-  const safeIndex = Math.min(chapterIndex, book.chapters.length - 1)
+  const foundIdx = activeChapterId
+    ? book.chapters.findIndex((item) => item.id === activeChapterId)
+    : 0
+  const safeIndex = foundIdx >= 0 ? foundIdx : 0
   const chapter = book.chapters[safeIndex]
   const screenshots = CHAPTER_SCREENSHOTS[chapter.id] || []
 
@@ -112,54 +228,173 @@ export function UsageDocs({
     return () => document.removeEventListener('keydown', handleKeyDown)
   }, [lightboxIndex, screenshots.length])
 
-  const handleTabChange = (next: ManualTabKey) => {
-    setActiveTab(next)
-    setChapterIndex(0)
-    setLightboxIndex(null)
-    setExpandedJson(null)
+  const handleChapterChange = (nextIndex: number) => {
+    const targetChapter = book.chapters[nextIndex]
+    if (!targetChapter) return
+    onSelectChapter(activeTab, targetChapter.id)
   }
 
-  const handleChapterChange = (nextIndex: number) => {
-    setChapterIndex(nextIndex)
-    setLightboxIndex(null)
-    setExpandedJson(null)
+  const toggleBookCollapse = (key: ManualTabKey) => {
+    setCollapsedBooks((prev) => ({ ...prev, [key]: !prev[key] }))
   }
+
+  const normalizedFilter = filterText.trim().toLowerCase()
+
+  const filteredTree = useMemo(() => {
+    return MANUAL_TABS.map((tabKey) => {
+      const targetBook = manual.books[tabKey]
+      const matchedChapters = normalizedFilter
+        ? targetBook.chapters.filter(
+            (ch) =>
+              ch.navTitle.toLowerCase().includes(normalizedFilter) ||
+              ch.title.toLowerCase().includes(normalizedFilter) ||
+              ch.lead.toLowerCase().includes(normalizedFilter)
+          )
+        : targetBook.chapters
+      return {
+        tabKey,
+        book: targetBook,
+        chapters: matchedChapters,
+      }
+    }).filter((entry) => !normalizedFilter || entry.chapters.length > 0)
+  }, [manual.books, normalizedFilter])
 
   const renderTabIcon = (key: ManualTabKey) => {
-    if (key === 'ios') return <AppleIcon className="h-3.5 w-3.5" />
-    if (key === 'pda') return <AndroidIcon className="h-3.5 w-3.5" />
-    return <Monitor className="h-3.5 w-3.5" aria-hidden="true" />
+    if (key === 'ios') return <AppleIcon className="h-3.5 w-3.5 shrink-0" />
+    if (key === 'pda') return <AndroidIcon className="h-3.5 w-3.5 shrink-0" />
+    return <Monitor className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
   }
 
   const activeLightboxItem =
     lightboxIndex !== null && screenshots[lightboxIndex] ? screenshots[lightboxIndex] : null
 
   const handleQuickJump = (tab: ManualTabKey, chapterId: string) => {
-    setActiveTab(tab)
-    const chapters = manualTranslations[locale].books[tab].chapters
-    const foundIdx = chapters.findIndex((item) => item.id === chapterId)
-    setChapterIndex(foundIdx >= 0 ? foundIdx : 0)
-    setLightboxIndex(null)
-    setExpandedJson(null)
+    onSelectChapter(tab, chapterId)
+    setMobileTreeOpen(false)
   }
 
-  return (
-    <section
-      id="docs"
-      className="scroll-mt-14 bg-[#F5F5F7] py-16 sm:py-24 lg:py-32 dark:bg-[#161617]"
-    >
-      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 2xl:max-w-[1440px]">
-        {/* Centered Header + Task Quick-Jumps + Apple Segmented Control */}
-        <div className="mx-auto max-w-3xl text-center">
-          <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#0066CC] dark:text-[#2997FF]">
-            {manual.eyebrow}
-          </p>
-          <h2 className="mt-3 text-balance text-3xl font-semibold tracking-[-0.028em] text-[#1D1D1F] sm:text-5xl sm:leading-[1.08] dark:text-[#F5F5F7]">
-            {manual.title}
-          </h2>
+  const handleCopySectionLink = () => {
+    if (typeof window === 'undefined') return
+    void handleCopyText('section-link', window.location.href)
+  }
 
-          {/* Direct Task Quick-Jump Chips */}
-          <div className="no-scrollbar -mx-4 mt-6 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:mt-7 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0 sm:pb-0">
+  const renderSidebarTree = () => (
+    <div className="flex flex-col gap-4">
+      {/* Sidebar Title + Filter Input */}
+      <div>
+        <div className="flex items-center gap-2 px-1 text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+          <BookOpen className="h-4 w-4 text-[#0066CC] dark:text-[#2997FF]" aria-hidden="true" />
+          <span>{manual.title}</span>
+        </div>
+        <div className="relative mt-3">
+          <Search
+            className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-[#86868B]"
+            aria-hidden="true"
+          />
+          <input
+            type="text"
+            value={filterText}
+            onChange={(e) => setFilterText(e.target.value)}
+            placeholder={manual.tocTitle}
+            aria-label={manual.tocTitle}
+            className="w-full rounded-xl border border-black/[0.08] bg-white py-2 pl-8 pr-8 text-xs text-[#1D1D1F] placeholder:text-[#86868B] focus:outline-2 focus:outline-offset-0 focus:outline-[#0071E3] dark:border-white/[0.1] dark:bg-[#1D1D1F] dark:text-[#F5F5F7]"
+          />
+          {filterText && (
+            <button
+              type="button"
+              onClick={() => setFilterText('')}
+              aria-label="Clear filter"
+              className="absolute right-2 top-1/2 flex h-5 w-5 -translate-y-1/2 cursor-pointer items-center justify-center rounded-full text-[#86868B] hover:bg-black/[0.06] hover:text-[#1D1D1F] dark:hover:bg-white/[0.1] dark:hover:text-white"
+            >
+              <X className="h-3 w-3" aria-hidden="true" />
+            </button>
+          )}
+        </div>
+      </div>
+
+      {/* Collapsible 3-Book Navigation Tree */}
+      <nav aria-label={manual.tocTitle} className="space-y-3">
+        {filteredTree.map(({ tabKey, book: treeBook, chapters }) => {
+          const isCollapsed = !normalizedFilter && collapsedBooks[tabKey]
+          const isCurrentBook = tabKey === activeTab
+          return (
+            <div key={tabKey}>
+              <button
+                type="button"
+                aria-expanded={!isCollapsed}
+                onClick={() => toggleBookCollapse(tabKey)}
+                className={`flex w-full cursor-pointer items-center justify-between gap-2 rounded-xl px-2.5 py-2 text-left text-xs font-semibold transition-colors focus-visible:outline-2 focus-visible:outline-[#0071E3] ${
+                  isCurrentBook
+                    ? 'text-[#1D1D1F] dark:text-[#F5F5F7]'
+                    : 'text-[#6E6E73] hover:text-[#1D1D1F] dark:text-[#A1A1A6] dark:hover:text-[#F5F5F7]'
+                }`}
+              >
+                <span className="flex min-w-0 items-center gap-2">
+                  <span className={isCurrentBook ? 'text-[#0066CC] dark:text-[#2997FF]' : 'opacity-70'}>
+                    {renderTabIcon(tabKey)}
+                  </span>
+                  <span className="truncate">{treeBook.tabLabel}</span>
+                </span>
+                <span className="flex shrink-0 items-center gap-1.5">
+                  <span className="rounded-full bg-black/[0.05] px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#6E6E73] dark:bg-white/[0.08] dark:text-[#A1A1A6]">
+                    {chapters.length}
+                  </span>
+                  <ChevronDown
+                    aria-hidden="true"
+                    className={`h-3.5 w-3.5 opacity-60 transition-transform duration-200 ${
+                      isCollapsed ? '-rotate-90' : ''
+                    }`}
+                  />
+                </span>
+              </button>
+
+              {!isCollapsed && (
+                <ul className="mt-1 space-y-0.5 border-l border-black/[0.07] pl-2.5 ml-3.5 dark:border-white/[0.08]">
+                  {chapters.map((item) => {
+                    const isActiveChapter = tabKey === activeTab && item.id === chapter.id
+                    const isSubChapter = Boolean(item.parentId)
+                    return (
+                      <li key={item.id}>
+                        <button
+                          type="button"
+                          aria-current={isActiveChapter ? 'page' : undefined}
+                          onClick={() => handleQuickJump(tabKey, item.id)}
+                          className={`flex w-full cursor-pointer items-center gap-2 rounded-lg text-left transition-colors focus-visible:outline-2 focus-visible:outline-[#0071E3] ${
+                            isSubChapter ? 'pl-5 pr-2.5 py-1 text-[11.5px]' : 'px-2.5 py-1.5 text-xs'
+                          } ${
+                            isActiveChapter
+                              ? 'bg-[#0071E3]/10 font-semibold text-[#0066CC] dark:bg-[#2997FF]/15 dark:text-[#2997FF]'
+                              : isSubChapter
+                                ? 'font-normal text-[#6E6E73]/90 hover:bg-black/[0.04] hover:text-[#1D1D1F] dark:text-[#A1A1A6]/90 dark:hover:bg-white/[0.06] dark:hover:text-[#F5F5F7]'
+                                : 'font-medium text-[#6E6E73] hover:bg-black/[0.04] hover:text-[#1D1D1F] dark:text-[#A1A1A6] dark:hover:bg-white/[0.06] dark:hover:text-[#F5F5F7]'
+                          }`}
+                        >
+                          {isSubChapter && (
+                            <span
+                              aria-hidden="true"
+                              className={`h-1 w-1 shrink-0 rounded-full ${
+                                isActiveChapter
+                                  ? 'bg-[#0071E3] dark:bg-[#2997FF]'
+                                  : 'bg-black/25 dark:bg-white/25'
+                              }`}
+                            />
+                          )}
+                          <span className="truncate">{item.navTitle}</span>
+                        </button>
+                      </li>
+                    )
+                  })}
+                </ul>
+              )}
+            </div>
+          )
+        })}
+      </nav>
+
+      {/* Quick-Jump Shortcuts */}
+      {!normalizedFilter && quickJumps.length > 0 && (
+        <div className="border-t border-black/[0.06] pt-4 dark:border-white/[0.08]">
+          <div className="flex flex-wrap gap-1.5">
             {quickJumps.map((item) => {
               const isCurrent = activeTab === item.tab && chapter.id === item.chapterId
               return (
@@ -167,10 +402,10 @@ export function UsageDocs({
                   key={`${item.tab}-${item.chapterId}`}
                   type="button"
                   onClick={() => handleQuickJump(item.tab, item.chapterId)}
-                  className={`shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0071E3] sm:py-1.5 ${
+                  className={`cursor-pointer rounded-full px-2.5 py-1 text-[11px] font-medium transition-colors ${
                     isCurrent
                       ? 'bg-[#0071E3] text-white'
-                      : 'bg-white text-[#1D1D1F] ring-1 ring-black/[0.08] hover:bg-black/[0.04] dark:bg-[#1D1D1F] dark:text-[#F5F5F7] dark:ring-white/[0.1] dark:hover:bg-white/[0.08]'
+                      : 'bg-white text-[#6E6E73] ring-1 ring-black/[0.08] hover:text-[#1D1D1F] dark:bg-[#1D1D1F] dark:text-[#A1A1A6] dark:ring-white/[0.1] dark:hover:text-[#F5F5F7]'
                   }`}
                 >
                   {item.label}
@@ -178,106 +413,103 @@ export function UsageDocs({
               )
             })}
           </div>
-
-          <div
-            role="tablist"
-            aria-label={manual.title}
-            className="mt-5 grid w-full grid-cols-3 items-center gap-1 rounded-2xl bg-black/[0.06] p-1 sm:mt-6 sm:inline-flex sm:w-auto sm:rounded-full dark:bg-white/[0.08]"
-          >
-            {MANUAL_TABS.map((key) => {
-              const selected = activeTab === key
-              return (
-                <button
-                  key={key}
-                  type="button"
-                  role="tab"
-                  aria-selected={selected}
-                  onClick={() => handleTabChange(key)}
-                  className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2.5 py-2.5 text-xs font-medium transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0071E3] sm:gap-2 sm:rounded-full sm:px-5 sm:py-2 ${
-                    selected
-                      ? 'bg-white text-[#1D1D1F] shadow-[0_1px_4px_rgba(0,0,0,0.08)] dark:bg-[#2C2C2E] dark:text-[#F5F5F7]'
-                      : 'text-[#6E6E73] hover:text-[#1D1D1F] dark:text-[#A1A1A6] dark:hover:text-[#F5F5F7]'
-                  }`}
-                >
-                  {renderTabIcon(key)}
-                  <span className="truncate">{manual.books[key].tabLabel}</span>
-                </button>
-              )
-            })}
-          </div>
         </div>
+      )}
+    </div>
+  )
 
-        {/* Documentation Reader Card */}
-        <div role="tabpanel" className="apple-card mt-8 overflow-hidden rounded-[22px] sm:mt-10 sm:rounded-[28px]">
-          {/* Book Header */}
-          <div className="border-b border-black/[0.06] bg-white px-4 py-5 sm:px-8 sm:py-6 dark:border-white/[0.08] dark:bg-[#1D1D1F]">
-            <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="inline-flex items-center gap-1.5 rounded-full bg-[#F5F5F7] px-3 py-1 text-xs font-medium text-[#1D1D1F] dark:bg-white/[0.08] dark:text-[#F5F5F7]">
-                {activeTab === 'desktop' ? (
-                  <Monitor className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#2997FF]" aria-hidden="true" />
-                ) : (
-                  <Smartphone className="h-3.5 w-3.5 text-[#0071E3] dark:text-[#2997FF]" aria-hidden="true" />
-                )}
-                <span>{book.badge}</span>
-              </div>
-              <span className="text-xs text-[#6E6E73] dark:text-[#A1A1A6]">{book.audience}</span>
-            </div>
-            <h3 className="mt-3.5 text-xl font-semibold tracking-[-0.02em] text-[#1D1D1F] sm:text-2xl dark:text-[#F5F5F7]">
-              {book.title}
-            </h3>
-            <p className="mt-1.5 max-w-3xl text-sm leading-[1.6] text-[#6E6E73] dark:text-[#A1A1A6]">
-              {book.intro}
-            </p>
+  return (
+    <section
+      id="docs"
+      className="bg-white dark:bg-black"
+    >
+      {/* Mobile Sticky Docs Menu Bar */}
+      <div className="sticky top-13 z-30 border-b border-black/[0.06] bg-white/95 px-4 py-2.5 backdrop-blur-xl lg:hidden dark:border-white/[0.08] dark:bg-[#161617]/95">
+        <button
+          type="button"
+          aria-expanded={mobileTreeOpen}
+          onClick={() => setMobileTreeOpen((prev) => !prev)}
+          className="flex w-full cursor-pointer items-center justify-between gap-2 text-left text-xs font-medium text-[#1D1D1F] dark:text-[#F5F5F7]"
+        >
+          <span className="flex min-w-0 items-center gap-2">
+            <Menu className="h-4 w-4 shrink-0 text-[#0066CC] dark:text-[#2997FF]" aria-hidden="true" />
+            <span className="truncate font-semibold">{book.tabLabel}</span>
+            <span aria-hidden="true" className="opacity-40">/</span>
+            <span className="truncate text-[#6E6E73] dark:text-[#A1A1A6]">{chapter.navTitle}</span>
+          </span>
+          <ChevronDown
+            aria-hidden="true"
+            className={`h-4 w-4 shrink-0 text-[#86868B] transition-transform duration-200 ${
+              mobileTreeOpen ? 'rotate-180' : ''
+            }`}
+          />
+        </button>
+
+        {mobileTreeOpen && (
+          <div className="mt-3 max-h-[65dvh] overflow-y-auto border-t border-black/[0.06] pt-3 dark:border-white/[0.08]">
+            {renderSidebarTree()}
           </div>
+        )}
+      </div>
 
-          {/* Two-column Docs Layout */}
-          <div className="grid grid-cols-1 lg:grid-cols-[248px_1fr]">
-            {/* Left Chapter TOC */}
-            <aside className="border-b border-black/[0.06] bg-[#FAFAFC] p-4 lg:border-b-0 lg:border-r lg:p-5 dark:border-white/[0.08] dark:bg-[#19191B]">
-              <p className="mb-3 px-2.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#86868B]">
-                {manual.tocTitle}
-              </p>
-              <nav className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
-                {book.chapters.map((item, idx) => {
-                  const active = idx === safeIndex
-                  return (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => handleChapterChange(idx)}
-                      className={`flex shrink-0 cursor-pointer items-center gap-2.5 rounded-xl px-3 py-2 text-left text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-[#0071E3] lg:w-full ${
-                        active
-                          ? 'bg-[#0071E3]/10 text-[#0066CC] dark:bg-[#2997FF]/15 dark:text-[#2997FF]'
-                          : 'text-[#6E6E73] hover:bg-black/[0.04] hover:text-[#1D1D1F] dark:text-[#A1A1A6] dark:hover:bg-white/[0.06] dark:hover:text-[#F5F5F7]'
-                      }`}
-                    >
-                      <span
-                        aria-hidden="true"
-                        className={`h-1.5 w-1.5 shrink-0 rounded-full ${
-                          active ? 'bg-[#0071E3] dark:bg-[#2997FF]' : 'bg-black/20 dark:bg-white/25'
-                        }`}
-                      />
-                      <span className="truncate">{item.navTitle}</span>
-                    </button>
-                  )
-                })}
-              </nav>
-            </aside>
+      {/* Main Docs Split: Left Tree Sidebar + Right Reading Pane */}
+      <div className="mx-auto max-w-[1440px] lg:grid lg:grid-cols-[288px_1fr]">
+        {/* Left Navigation Tree (Desktop Sticky Sidebar) */}
+        <aside className="hidden border-r border-black/[0.06] bg-[#FAFAFC] p-5 lg:sticky lg:top-13 lg:block lg:h-[calc(100dvh-3.25rem)] lg:overflow-y-auto dark:border-white/[0.08] dark:bg-[#161617]">
+          {renderSidebarTree()}
+        </aside>
 
-            {/* Right Chapter Body */}
-            <div className="min-w-0 flex flex-col justify-between bg-white p-4 sm:p-8 dark:bg-[#1D1D1F]">
-              <div className="min-w-0 space-y-6">
-                <div>
-                  <p className="font-mono text-xs font-medium text-[#0066CC] dark:text-[#2997FF]">
-                    {manual.chapterPrefix} {safeIndex + 1} / {book.chapters.length}
-                  </p>
-                  <h4 className="mt-1 text-xl font-semibold tracking-[-0.02em] text-[#1D1D1F] sm:text-2xl dark:text-[#F5F5F7]">
-                    {chapter.title}
-                  </h4>
-                  <p className="mt-2 text-sm leading-[1.6] text-[#6E6E73] dark:text-[#A1A1A6]">
-                    {chapter.lead}
-                  </p>
+        {/* Right Chapter Detail Pane */}
+        <div className="min-w-0 flex flex-col justify-between bg-white px-4 py-6 sm:px-8 sm:py-8 lg:px-12 lg:py-10 dark:bg-black">
+          <div className="mx-auto w-full max-w-[880px] min-w-0 space-y-6">
+            {/* Breadcrumb + Book Badge + Copy Link */}
+            <div className="border-b border-black/[0.06] pb-6 dark:border-white/[0.08]">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <nav aria-label="Breadcrumb" className="flex flex-wrap items-center gap-1.5 text-xs text-[#6E6E73] dark:text-[#A1A1A6]">
+                  <span>{routeCopy.breadcrumbRoot}</span>
+                  <span aria-hidden="true" className="opacity-45">/</span>
+                  <span>{book.tabLabel}</span>
+                  <span aria-hidden="true" className="opacity-45">/</span>
+                  <span className="font-mono font-medium text-[#0066CC] dark:text-[#2997FF]">
+                    {manual.chapterPrefix} {safeIndex + 1}/{book.chapters.length}
+                  </span>
+                </nav>
+                <div className="flex items-center gap-2">
+                  <span className="hidden items-center gap-1.5 rounded-full bg-[#F5F5F7] px-2.5 py-1 text-[11px] font-medium text-[#6E6E73] sm:inline-flex dark:bg-white/[0.08] dark:text-[#A1A1A6]">
+                    {activeTab === 'desktop' ? (
+                      <Monitor className="h-3 w-3 text-[#0071E3] dark:text-[#2997FF]" aria-hidden="true" />
+                    ) : (
+                      <Smartphone className="h-3 w-3 text-[#0071E3] dark:text-[#2997FF]" aria-hidden="true" />
+                    )}
+                    <span>{book.badge}</span>
+                  </span>
+                  <button
+                    type="button"
+                    onClick={handleCopySectionLink}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#F5F5F7] px-3 py-1.5 text-xs font-medium text-[#1D1D1F] transition-colors hover:bg-black/[0.07] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0071E3] dark:bg-white/[0.08] dark:text-[#F5F5F7] dark:hover:bg-white/[0.14]"
+                  >
+                    {copiedKey === 'section-link' ? (
+                      <>
+                        <Check className="h-3.5 w-3.5 text-[#34C759]" aria-hidden="true" />
+                        <span>{routeCopy.linkCopied}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Link2 className="h-3.5 w-3.5 opacity-75" aria-hidden="true" />
+                        <span>{routeCopy.copyLink}</span>
+                      </>
+                    )}
+                  </button>
                 </div>
+              </div>
+
+              <h1 className="mt-3 text-balance text-2xl font-semibold tracking-[-0.025em] text-[#1D1D1F] sm:text-3xl dark:text-[#F5F5F7]">
+                {chapter.title}
+              </h1>
+              <p className="mt-2 text-sm leading-[1.65] text-[#6E6E73] sm:text-[15px] dark:text-[#A1A1A6]">
+                {chapter.lead}
+              </p>
+            </div>
 
                 {/* Prerequisites */}
                 {chapter.prerequisites && chapter.prerequisites.length > 0 && (
@@ -325,6 +557,190 @@ export function UsageDocs({
                                 </span>
                               </p>
                             )}
+
+                            {/* Per-OS Embedded Download URLs & Linux Distro Commands */}
+                            {chapter.id === 'desktop-install' && (() => {
+                              const dlCopy = DESKTOP_DOWNLOAD_LABELS[locale]
+                              const isZh = locale === 'zh-CN' || locale === 'zh-TW'
+                              const stepDownloads =
+                                idx === 0
+                                  ? [
+                                      {
+                                        key: 'macos_arm64',
+                                        label: dlCopy.macArm,
+                                        icon: <AppleIcon className="h-3.5 w-3.5 shrink-0" />,
+                                        url:
+                                          desktop?.macos_arm64?.installer?.download_url ||
+                                          desktop?.macos_arm64?.download_url ||
+                                          '',
+                                      },
+                                      {
+                                        key: 'macos_x86_64',
+                                        label: dlCopy.macIntel,
+                                        icon: <AppleIcon className="h-3.5 w-3.5 shrink-0" />,
+                                        url:
+                                          desktop?.macos_x86_64?.installer?.download_url ||
+                                          desktop?.macos_x86_64?.download_url ||
+                                          '',
+                                      },
+                                    ]
+                                  : idx === 1
+                                    ? [
+                                        {
+                                          key: 'win_installer',
+                                          label: dlCopy.win,
+                                          icon: <WindowsIcon className="h-3.5 w-3.5 shrink-0 text-[#0071E3] dark:text-[#2997FF]" />,
+                                          url:
+                                            desktop?.win?.installer?.download_url ||
+                                            desktop?.win?.download_url ||
+                                            '',
+                                        },
+                                        ...(desktop?.win?.installer?.download_url &&
+                                        desktop?.win?.download_url &&
+                                        desktop.win.download_url !== desktop.win.installer.download_url
+                                          ? [
+                                              {
+                                                key: 'win_zip',
+                                                label: 'Windows Portable ZIP',
+                                                icon: <WindowsIcon className="h-3.5 w-3.5 shrink-0 text-[#0071E3] dark:text-[#2997FF]" />,
+                                                url: desktop.win.download_url,
+                                              },
+                                            ]
+                                          : []),
+                                      ]
+                                    : idx === 2
+                                      ? [
+                                          {
+                                            key: 'linux_zip',
+                                            label: dlCopy.linux,
+                                            icon: <LinuxIcon className="h-3.5 w-3.5 shrink-0" />,
+                                            url:
+                                              desktop?.linux?.installer?.download_url ||
+                                              desktop?.linux?.download_url ||
+                                              '',
+                                          },
+                                        ]
+                                      : []
+
+                              const linuxCommands =
+                                idx === 2
+                                  ? [
+                                      {
+                                        key: 'linux-debian',
+                                        title: isZh ? 'Debian / Ubuntu（安装 USB 依赖并启动 usbmuxd）' : 'Debian / Ubuntu (Install USB deps & start usbmuxd)',
+                                        cmd: 'sudo apt update\nsudo apt install -y libimobiledevice-utils libimobiledevice6 usbmuxd\nsudo systemctl enable --now usbmuxd',
+                                      },
+                                      {
+                                        key: 'linux-fedora',
+                                        title: isZh ? 'Fedora（安装 USB 依赖并启动 usbmuxd）' : 'Fedora (Install USB deps & start usbmuxd)',
+                                        cmd: 'sudo dnf install -y libimobiledevice libimobiledevice-utils usbmuxd\nsudo systemctl enable --now usbmuxd',
+                                      },
+                                      {
+                                        key: 'linux-run',
+                                        title: isZh ? '解压并启动 Giggle' : 'Extract & launch Giggle',
+                                        cmd: 'unzip giggle-linux.zip\n./giggle/giggle',
+                                      },
+                                    ]
+                                  : []
+
+                              return (
+                                <div className="mt-3.5 space-y-2.5">
+                                  {!desktop ? (
+                                    <p className="text-[11px] text-[#86868B]">{dlCopy.loading}</p>
+                                  ) : (
+                                    stepDownloads.map(
+                                      (row) =>
+                                        row.url && (
+                                          <div
+                                            key={row.key}
+                                            className="flex flex-col justify-between gap-2 rounded-xl border border-black/[0.06] bg-white p-3 sm:flex-row sm:items-center dark:border-white/[0.08] dark:bg-[#1D1D1F]"
+                                          >
+                                            <div className="min-w-0 flex-1">
+                                              <div className="flex items-center gap-1.5 text-[11px] font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                                                {row.icon}
+                                                <span>{row.label}</span>
+                                                {desktop?.version && (
+                                                  <span className="rounded bg-[#0071E3]/10 px-1.5 py-0.5 font-mono text-[10px] font-medium text-[#0066CC] dark:bg-[#2997FF]/15 dark:text-[#2997FF]">
+                                                    v{desktop.version}
+                                                  </span>
+                                                )}
+                                              </div>
+                                              <a
+                                                href={row.url}
+                                                title={row.url}
+                                                className="mt-1 block truncate font-mono text-[11px] text-[#0066CC] hover:underline dark:text-[#2997FF]"
+                                              >
+                                                {row.url}
+                                              </a>
+                                            </div>
+                                            <div className="flex shrink-0 items-center gap-1.5">
+                                              <button
+                                                type="button"
+                                                onClick={() => void handleCopyText(`dl-${row.key}`, row.url)}
+                                                className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-[#F5F5F7] px-2.5 py-1 text-[11px] font-medium text-[#1D1D1F] transition-colors hover:bg-black/[0.08] dark:bg-white/[0.08] dark:text-[#F5F5F7] dark:hover:bg-white/[0.14]"
+                                              >
+                                                {copiedKey === `dl-${row.key}` ? (
+                                                  <>
+                                                    <Check className="h-3 w-3 text-[#34C759]" aria-hidden="true" />
+                                                    <span>{dlCopy.copied}</span>
+                                                  </>
+                                                ) : (
+                                                  <>
+                                                    <Copy className="h-3 w-3 opacity-75" aria-hidden="true" />
+                                                    <span>{dlCopy.copyUrl}</span>
+                                                  </>
+                                                )}
+                                              </button>
+                                              <a
+                                                href={row.url}
+                                                className="apple-btn-primary px-3 py-1 text-[11px]"
+                                              >
+                                                <Download className="h-3 w-3" aria-hidden="true" />
+                                                <span>{dlCopy.downloadBtn}</span>
+                                              </a>
+                                            </div>
+                                          </div>
+                                        )
+                                    )
+                                  )}
+
+                                  {linuxCommands.length > 0 && (
+                                    <div className="space-y-2 pt-1">
+                                      {linuxCommands.map((block) => (
+                                        <div
+                                          key={block.key}
+                                          className="overflow-hidden rounded-xl border border-black/[0.08] bg-white dark:border-white/[0.1] dark:bg-[#1D1D1F]"
+                                        >
+                                          <div className="flex items-center justify-between border-b border-black/[0.06] bg-[#FAFAFC] px-3 py-1.5 text-[11px] font-medium text-[#6E6E73] dark:border-white/[0.08] dark:bg-[#161617] dark:text-[#A1A1A6]">
+                                            <span>{block.title}</span>
+                                            <button
+                                              type="button"
+                                              onClick={() => void handleCopyText(block.key, block.cmd)}
+                                              className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-0.5 text-[11px] text-[#6E6E73] hover:bg-black/[0.06] hover:text-[#1D1D1F] dark:text-[#A1A1A6] dark:hover:bg-white/[0.08] dark:hover:text-white"
+                                            >
+                                              {copiedKey === block.key ? (
+                                                <>
+                                                  <Check className="h-3 w-3 text-[#34C759]" aria-hidden="true" />
+                                                  <span>{dlCopy.copied}</span>
+                                                </>
+                                              ) : (
+                                                <>
+                                                  <Copy className="h-3 w-3" aria-hidden="true" />
+                                                  <span>{dlCopy.copyUrl}</span>
+                                                </>
+                                              )}
+                                            </button>
+                                          </div>
+                                          <pre className="overflow-x-auto p-3 font-mono text-[11.5px] leading-[1.65] text-[#1D1D1F] dark:text-[#F5F5F7]">
+                                            <code>{block.cmd}</code>
+                                          </pre>
+                                        </div>
+                                      ))}
+                                    </div>
+                                  )}
+                                </div>
+                              )
+                            })()}
                           </div>
                         </div>
                       </li>
@@ -342,10 +758,11 @@ export function UsageDocs({
                       </div>
                     )}
                     <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-                      {chapter.references.map((ref) => (
+                      {chapter.references.map((ref, refIdx) => (
                         <div
                           key={ref.label}
-                          className="min-w-0 rounded-2xl bg-[#F5F5F7]/80 p-4 dark:bg-[#262629]/80"
+                          id={`ref-${refIdx}`}
+                          className="scroll-mt-20 min-w-0 rounded-2xl bg-[#F5F5F7]/80 p-4 transition-shadow target:ring-2 target:ring-[#0071E3] dark:bg-[#262629]/80 dark:target:ring-[#2997FF]"
                         >
                           <h5 className="text-xs font-semibold text-[#1D1D1F] sm:text-[13px] dark:text-[#F5F5F7]">
                             {ref.label}
@@ -668,7 +1085,7 @@ export function UsageDocs({
               </div>
 
               {/* Chapter Pagination Footer */}
-              <div className="mt-8 flex items-center justify-between gap-2 border-t border-black/[0.06] pt-5 dark:border-white/[0.08]">
+              <div className="mx-auto mt-10 flex w-full max-w-[880px] items-center justify-between gap-2 border-t border-black/[0.06] pt-5 dark:border-white/[0.08]">
                 <button
                   type="button"
                   disabled={safeIndex === 0}
@@ -693,10 +1110,8 @@ export function UsageDocs({
                   <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 </button>
               </div>
-            </div>
           </div>
         </div>
-      </div>
 
       {/* Lightbox Modal */}
       {activeLightboxItem && lightboxIndex !== null && (() => {

@@ -44,6 +44,7 @@ export interface ManualSampleTable {
 
 export interface ManualChapter {
   id: string
+  parentId?: string
   navTitle: string
   title: string
   lead: string

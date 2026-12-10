@@ -1,21 +1,22 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import { DesktopCard } from './components/DesktopCard'
-import { DesktopShowcase } from './components/DesktopShowcase'
-import { GiggleCheckSection } from './components/GiggleCheckSection'
-import { GigglePdaSection } from './components/GigglePdaSection'
-import { Hero } from './components/Hero'
-import { InstallGuide } from './components/InstallGuide'
-import { MobileCards } from './components/MobileCards'
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { Link, Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { Navbar } from './components/Navbar'
 import { GiggleLogo } from './components/PlatformIcons'
-import { UsageDocs } from './components/UsageDocs'
 import { resolveIosAppStore } from './config/releases'
 import { useManifests } from './hooks/useManifests'
 import { usePlatformDetect } from './hooks/usePlatformDetect'
 import type { ManualTabKey } from './i18n/manual'
 import { productPageCopy } from './i18n/productPage'
+import { apiPageCopy, reportPageCopy } from './i18n/reportAndApi'
+import { siteRouteCopy } from './i18n/siteRoutes'
 import { detectInitialLocale, saveLocale, translations } from './i18n/translations'
 import { LOCALES, type Locale } from './i18n/types'
+import { ApiDocsPage } from './pages/ApiDocsPage'
+import { DownloadsPage } from './pages/DownloadsPage'
+import { OverviewPage } from './pages/OverviewPage'
+import { ReportLookupPage } from './pages/ReportLookupPage'
+
+const DocsPage = lazy(() => import('./pages/DocsPage'))
 
 function getInitialTheme(): 'dark' | 'light' {
   if (typeof window === 'undefined') return 'light'
@@ -26,8 +27,7 @@ function getInitialTheme(): 'dark' | 'light' {
   }
 }
 
-function scrollToHashElement(behavior: ScrollBehavior = 'auto'): boolean {
-  const rawHash = window.location.hash
+function scrollToHashTarget(rawHash: string, behavior: ScrollBehavior = 'auto'): boolean {
   if (!rawHash || rawHash === '#') return false
   let targetId = rawHash.slice(1)
   try {
@@ -41,66 +41,62 @@ function scrollToHashElement(behavior: ScrollBehavior = 'auto'): boolean {
   return true
 }
 
+const LEGACY_HASH_REDIRECTS: Record<string, string> = {
+  '#downloads': '/downloads',
+  '#desktop': '/downloads#desktop',
+  '#mobile': '/downloads#mobile',
+  '#guide': '/downloads#guide',
+  '#docs': '/docs',
+}
+
 export function App() {
   const [locale, setLocale] = useState<Locale>(detectInitialLocale)
   const [theme, setTheme] = useState<'dark' | 'light'>(getInitialTheme)
-  const [manualJump, setManualJump] = useState<{
-    tab: ManualTabKey
-    chapterId: string
-    nonce: number
-  } | null>(null)
-  const userInteractedRef = useRef(false)
-  const hasSettledInitialHashRef = useRef(false)
+  const location = useLocation()
+  const navigate = useNavigate()
+  const prevPathnameRef = useRef(location.pathname)
 
   const { platform, initialDesktopTab, isWeChat } = usePlatformDetect()
   const { desktop, android, loading, desktopError, androidError, refetch } = useManifests()
 
   const t = translations[locale]
   const pageCopy = productPageCopy[locale]
+  const routeCopy = siteRouteCopy[locale]
   const iosStore = useMemo(() => resolveIosAppStore(locale), [locale])
 
+  // Redirect legacy single-page hash links (e.g. /#downloads, /#guide, /#docs)
   useEffect(() => {
-    const markInteracted = () => {
-      userInteractedRef.current = true
+    if (location.pathname !== '/' || !location.hash) return
+    const mapped = LEGACY_HASH_REDIRECTS[location.hash.toLowerCase()]
+    if (mapped) {
+      navigate(mapped, { replace: true })
     }
-    window.addEventListener('wheel', markInteracted, { passive: true, once: true })
-    window.addEventListener('touchstart', markInteracted, { passive: true, once: true })
-    window.addEventListener('pointerdown', markInteracted, { passive: true, once: true })
+  }, [location.pathname, location.hash, navigate])
 
-    let rafId = 0
-    if (window.location.hash && window.location.hash !== '#') {
-      rafId = window.requestAnimationFrame(() => {
-        scrollToHashElement('auto')
-      })
-    }
-
-    const handleHashChange = () => {
-      window.requestAnimationFrame(() => {
-        scrollToHashElement('smooth')
-      })
-    }
-    window.addEventListener('hashchange', handleHashChange)
-
-    return () => {
-      if (rafId) window.cancelAnimationFrame(rafId)
-      window.removeEventListener('wheel', markInteracted)
-      window.removeEventListener('touchstart', markInteracted)
-      window.removeEventListener('pointerdown', markInteracted)
-      window.removeEventListener('hashchange', handleHashChange)
-    }
-  }, [])
-
+  // Manage scroll position on route or hash changes
   useEffect(() => {
-    if (loading || hasSettledInitialHashRef.current) return
-    hasSettledInitialHashRef.current = true
-    if (userInteractedRef.current) return
-    if (!window.location.hash || window.location.hash === '#') return
+    if (location.hash) {
+      const rafId = window.requestAnimationFrame(() => {
+        scrollToHashTarget(location.hash, 'smooth')
+      })
+      prevPathnameRef.current = location.pathname
+      return () => window.cancelAnimationFrame(rafId)
+    }
 
+    if (prevPathnameRef.current !== location.pathname) {
+      window.scrollTo({ top: 0, behavior: 'auto' })
+      prevPathnameRef.current = location.pathname
+    }
+  }, [location.pathname, location.hash])
+
+  // Settle hash scroll on Downloads page once manifests finish loading
+  useEffect(() => {
+    if (loading || !location.hash) return
     const rafId = window.requestAnimationFrame(() => {
-      scrollToHashElement('auto')
+      scrollToHashTarget(location.hash, 'auto')
     })
     return () => window.cancelAnimationFrame(rafId)
-  }, [loading])
+  }, [loading, location.hash])
 
   useEffect(() => {
     const root = document.documentElement
@@ -119,128 +115,155 @@ export function App() {
   useEffect(() => {
     const meta = LOCALES.find((item) => item.code === locale)
     document.documentElement.lang = meta?.htmlLang || 'en'
-    document.title = pageCopy.pageTitle
-  }, [locale, pageCopy.pageTitle])
+    if (location.pathname.startsWith('/downloads')) {
+      document.title = routeCopy.pageTitles.downloads
+    } else if (location.pathname.startsWith('/docs')) {
+      document.title = routeCopy.pageTitles.docs
+    } else if (location.pathname.startsWith('/report')) {
+      document.title = routeCopy.pageTitles.report
+    } else if (location.pathname.startsWith('/api')) {
+      document.title = routeCopy.pageTitles.api
+    } else {
+      document.title = pageCopy.pageTitle
+    }
+  }, [locale, location.pathname, pageCopy.pageTitle, routeCopy.pageTitles])
 
   const handleLocaleChange = (next: Locale) => {
     setLocale(next)
     saveLocale(next)
   }
 
-  const handleJumpToManual = useCallback((tab: ManualTabKey, chapterId: string) => {
-    setManualJump((prev) => ({
-      tab,
-      chapterId,
-      nonce: (prev?.nonce ?? 0) + 1,
-    }))
-    const docsEl = document.getElementById('docs')
-    if (docsEl) {
-      docsEl.scrollIntoView({ behavior: 'smooth', block: 'start' })
-    }
-  }, [])
+  const handleJumpToManual = useCallback(
+    (tab: ManualTabKey, chapterId: string) => {
+      navigate(`/docs/${tab}/${chapterId}`)
+    },
+    [navigate]
+  )
 
   return (
-    <div className="min-h-screen overflow-x-clip bg-white text-[#1D1D1F] dark:bg-black dark:text-[#F5F5F7]">
+    <div className="flex min-h-screen flex-col overflow-x-clip bg-white text-[#1D1D1F] dark:bg-black dark:text-[#F5F5F7]">
       <Navbar
         t={t}
         navCopy={pageCopy.nav}
+        routeCopy={routeCopy}
         locale={locale}
         onLocaleChange={handleLocaleChange}
         theme={theme}
         onToggleTheme={() => setTheme((prev) => (prev === 'dark' ? 'light' : 'dark'))}
       />
 
-      <main>
-        {/* 1. Hero: Batch Activate iPhone -> Auto-Generate Excel */}
-        <Hero
-          t={t}
-          copy={pageCopy.hero}
-          locale={locale}
-          theme={theme}
-          platform={platform}
-          initialDesktopTab={initialDesktopTab}
-          desktop={desktop}
-        />
-
-        {/* 2. Desktop Tools: Batch Activate & Excel, USB Readout, Label Printing */}
-        <DesktopShowcase
-          copy={pageCopy.desktopTools}
-          locale={locale}
-          theme={theme}
-          onJumpToManual={handleJumpToManual}
-        />
-
-        {/* 3. Giggle Check: iOS Functional Tests, Cosmetic Grading & Report */}
-        <GiggleCheckSection
-          copy={pageCopy.giggleCheck}
-          locale={locale}
-          theme={theme}
-          iosStore={iosStore}
-          onJumpToManual={handleJumpToManual}
-        />
-
-        {/* 4. Giggle PDA: In-Warehouse Stock Transfer & Floor Operations */}
-        <GigglePdaSection
-          copy={pageCopy.gigglePda}
-          onJumpToManual={handleJumpToManual}
-        />
-
-        {/* 5. Downloads Hub (Desktop + iOS + PDA + Install Q&A) */}
-        <section
-          id="downloads"
-          className="scroll-mt-14 bg-white py-16 sm:py-24 lg:py-32 dark:bg-black"
-        >
-          <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 2xl:max-w-[1440px]">
-            <div className="mx-auto max-w-2xl text-center">
-              <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#0066CC] dark:text-[#2997FF]">
-                {pageCopy.downloads.eyebrow}
-              </p>
-              <h2 className="mt-3 text-balance text-3xl font-semibold tracking-[-0.028em] text-[#1D1D1F] sm:text-5xl sm:leading-[1.08] dark:text-[#F5F5F7]">
-                {pageCopy.downloads.title}
-              </h2>
-              <p className="mt-4 text-pretty text-base leading-[1.55] text-[#6E6E73] sm:text-lg dark:text-[#A1A1A6]">
-                {pageCopy.downloads.subtitle}
-              </p>
-            </div>
-
-            <div className="mt-14 sm:mt-16">
-              <DesktopCard
+      <main className="flex-1">
+        <Routes>
+          <Route
+            path="/"
+            element={
+              <OverviewPage
                 t={t}
-                heading={pageCopy.downloads.desktopHeading}
-                manifest={desktop}
-                loading={loading}
-                error={desktopError}
-                onRetry={refetch}
-                initialTab={initialDesktopTab}
+                pageCopy={pageCopy}
+                routeCopy={routeCopy}
+                locale={locale}
+                theme={theme}
+                platform={platform}
+                initialDesktopTab={initialDesktopTab}
+                desktop={desktop}
+                iosStore={iosStore}
+                onJumpToManual={handleJumpToManual}
               />
-
-              <MobileCards
+            }
+          />
+          <Route
+            path="/downloads"
+            element={
+              <DownloadsPage
                 t={t}
-                heading={pageCopy.downloads.mobileHeading}
-                pdaRequirementNote={pageCopy.downloads.pdaRequirementNote}
+                pageCopy={pageCopy}
+                routeCopy={routeCopy}
+                desktop={desktop}
                 android={android}
                 loading={loading}
+                desktopError={desktopError}
                 androidError={androidError}
                 onRetry={refetch}
+                initialDesktopTab={initialDesktopTab}
                 iosStore={iosStore}
                 isWeChat={isWeChat}
               />
-            </div>
-          </div>
-        </section>
-
-        {/* Install FAQ / Notes (preserves #guide anchor) */}
-        <InstallGuide t={t} />
-
-        {/* 6. Operation Manuals (Desktop + iOS + PDA with Task Quick-Jumps) */}
-        <UsageDocs
-          locale={locale}
-          theme={theme}
-          quickJumps={pageCopy.manualQuickJumps}
-          requestedTab={manualJump?.tab}
-          requestedChapterId={manualJump?.chapterId}
-          requestNonce={manualJump?.nonce}
-        />
+            }
+          />
+          <Route
+            path="/docs"
+            element={
+              <Suspense
+                fallback={
+                  <div className="flex min-h-[60vh] items-center justify-center bg-[#F5F5F7] text-sm text-[#6E6E73] dark:bg-[#161617] dark:text-[#A1A1A6]">
+                    {routeCopy.docsPage.loading}
+                  </div>
+                }
+              >
+                <DocsPage
+                  locale={locale}
+                  theme={theme}
+                  quickJumps={pageCopy.manualQuickJumps}
+                  routeCopy={routeCopy.docsPage}
+                  desktop={desktop}
+                />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/docs/:book"
+            element={
+              <Suspense
+                fallback={
+                  <div className="flex min-h-[60vh] items-center justify-center bg-[#F5F5F7] text-sm text-[#6E6E73] dark:bg-[#161617] dark:text-[#A1A1A6]">
+                    {routeCopy.docsPage.loading}
+                  </div>
+                }
+              >
+                <DocsPage
+                  locale={locale}
+                  theme={theme}
+                  quickJumps={pageCopy.manualQuickJumps}
+                  routeCopy={routeCopy.docsPage}
+                  desktop={desktop}
+                />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/docs/:book/:chapter"
+            element={
+              <Suspense
+                fallback={
+                  <div className="flex min-h-[60vh] items-center justify-center bg-[#F5F5F7] text-sm text-[#6E6E73] dark:bg-[#161617] dark:text-[#A1A1A6]">
+                    {routeCopy.docsPage.loading}
+                  </div>
+                }
+              >
+                <DocsPage
+                  locale={locale}
+                  theme={theme}
+                  quickJumps={pageCopy.manualQuickJumps}
+                  routeCopy={routeCopy.docsPage}
+                  desktop={desktop}
+                />
+              </Suspense>
+            }
+          />
+          <Route
+            path="/report"
+            element={<ReportLookupPage copy={reportPageCopy[locale]} locale={locale} />}
+          />
+          <Route
+            path="/api"
+            element={<ApiDocsPage copy={apiPageCopy[locale]} locale={locale} />}
+          />
+          <Route
+            path="/api/:section"
+            element={<ApiDocsPage copy={apiPageCopy[locale]} locale={locale} />}
+          />
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
       </main>
 
       <footer className="border-t border-black/[0.06] bg-white dark:border-white/[0.08] dark:bg-black">
@@ -257,9 +280,47 @@ export function App() {
               <span>{t.footer.tagline}</span>
             </div>
           </div>
-          <p>
-            Copyright © {new Date().getFullYear()} GiggleTech. {t.footer.copyright}
-          </p>
+
+          <div className="flex flex-wrap items-center justify-center gap-x-5 gap-y-2">
+            <nav aria-label="Footer" className="flex flex-wrap items-center gap-4">
+              <Link
+                to="/"
+                className="transition-colors hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]"
+              >
+                {routeCopy.overviewNav}
+              </Link>
+              <Link
+                to="/downloads"
+                className="transition-colors hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]"
+              >
+                {pageCopy.nav.downloads}
+              </Link>
+              <Link
+                to="/docs"
+                className="transition-colors hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]"
+              >
+                {pageCopy.nav.manual}
+              </Link>
+              <Link
+                to="/report"
+                className="transition-colors hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]"
+              >
+                {routeCopy.reportNav}
+              </Link>
+              <Link
+                to="/api"
+                className="transition-colors hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]"
+              >
+                {routeCopy.apiNav}
+              </Link>
+            </nav>
+            <span className="hidden sm:inline opacity-35" aria-hidden="true">
+              |
+            </span>
+            <p>
+              Copyright © {new Date().getFullYear()} GiggleTech. {t.footer.copyright}
+            </p>
+          </div>
         </div>
       </footer>
     </div>

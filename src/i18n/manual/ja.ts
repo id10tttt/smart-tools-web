@@ -295,8 +295,8 @@ export const jaManual: ManualTranslation = {
       chapters: [
         {
           id: 'desktop-install',
-          navTitle: '1. OS 別インストール方法',
-          title: 'インストール方法（macOS / Windows / Linux）',
+          navTitle: '1. インストールと利用開始',
+          title: 'インストールと利用開始（macOS / Windows / Linux）',
           lead: 'このページからご利用 OS のパッケージを入手します。次回以降はアプリ内で自動更新されます。',
           steps: [
             {

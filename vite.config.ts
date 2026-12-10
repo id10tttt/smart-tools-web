@@ -3,10 +3,12 @@ import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
 
 const DEFAULT_COS_ORIGIN = 'https://giggletrade-1257877234.cos.ap-hongkong.myqcloud.com'
+const DEFAULT_OMS_ORIGIN = 'https://oms.gigglefone.com'
 
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, '.', '')
   const cosOrigin = (env.VITE_COS_ORIGIN || DEFAULT_COS_ORIGIN).replace(/\/$/, '')
+  const omsOrigin = (env.VITE_OMS_API_ORIGIN || DEFAULT_OMS_ORIGIN).replace(/\/$/, '')
 
   return {
     plugins: [react(), tailwindcss()],
@@ -22,6 +24,14 @@ export default defineConfig(({ mode }) => {
           target: cosOrigin,
           changeOrigin: true,
           rewrite: () => '/android/release/latest/manifest.json',
+        },
+        '/api/v1/utils/rsa/public': {
+          target: omsOrigin,
+          changeOrigin: true,
+        },
+        '/api/v1/giggle/check/report/query': {
+          target: omsOrigin,
+          changeOrigin: true,
         },
       },
     },

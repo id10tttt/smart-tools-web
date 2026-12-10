@@ -295,8 +295,8 @@ export const itManual: ManualTranslation = {
       chapters: [
         {
           id: 'desktop-install',
-          navTitle: '1. Installazione (macOS / Win / Linux)',
-          title: 'Installazione (macOS / Windows / Linux)',
+          navTitle: '1. Installazione e utilizzo',
+          title: 'Installazione e utilizzo (macOS / Windows / Linux)',
           lead: 'Scarica il pacchetto per il tuo sistema da questa pagina; le versioni successive si aggiornano dentro l’app.',
           steps: [
             {

@@ -201,21 +201,21 @@ export const productPageCopy: Record<Locale, ProductPageCopy> = {
       subtitle: '装在待测 iPhone 上逐项完成功能检测与外观定级，整机结果自动汇总为清晰报告。',
       steps: [
         {
-          step: '01 · 功能检测',
-          title: '逐项验证屏幕、触控与相机',
-          description: '涵盖屏幕显示、触控轨迹、相机、音频与传感器等检测项，按引导一步步完成。',
-          alt: 'Giggle Check 触控轨迹检测真机界面',
+          step: '01 · 进度概览',
+          title: '一屏掌控 43 项检测进度',
+          description: '打开即见机型、容量、进度条与全部待测/已测清单，支持一键续测、单点重测与自动推进。',
+          alt: 'Giggle Check 质检进度主页概览真机界面',
         },
         {
-          step: '02 · 外观定级',
-          title: '记录外观问题并选定成色等级',
-          description: '按屏幕、边框、镜头与电池等维度记录异常，并从允许的成色标准中选定最终等级。',
-          alt: 'Giggle Check 外观成色定级真机界面',
+          step: '02 · 逐项检测举例',
+          title: '引导式完成触控、影像与外观检测',
+          description: '以触屏轨迹、屏幕坏点、四摄画质、音频麦克风及外观核查为例，每一步都有清晰的通过与异常判定引导。',
+          alt: 'Giggle Check 触控轨迹检测真机界面',
         },
         {
           step: '03 · 质检报告',
           title: '一屏查看整机结果与定级汇总',
-          description: '完成后自动生成结构化质检报告，集中呈现通过、异常与跳过明细及最终成色。',
+          description: '完成后自动生成结构化质检报告，集中呈现通过、异常与跳过明细及最终成色，支持离线缓存与自动上传。',
           alt: 'Giggle Check 质检汇总报告真机界面',
         },
       ],
@@ -562,18 +562,18 @@ export const productPageCopy: Record<Locale, ProductPageCopy> = {
         'Run guided hardware checks and cosmetic grading on the iPhone itself, producing a clear report for every device.',
       steps: [
         {
-          step: '01 · Functional Tests',
-          title: 'Verify display, touch, cameras & more',
+          step: '01 · Progress Overview',
+          title: 'Track all 43 checks at a glance',
           description:
-            'Walk through screen, touchscreen, camera, audio, and sensor checks with clear on-device prompts.',
-          alt: 'Giggle Check touchscreen diagnostic screen on iPhone',
+            'See model, storage, progress bar, and every pending or completed check in one list with one-tap resume and retest.',
+          alt: 'Giggle Check inspection progress home screen on iPhone',
         },
         {
-          step: '02 · Cosmetic Grading',
-          title: 'Log visual defects and assign a grade',
+          step: '02 · Guided Diagnostics',
+          title: 'Step-by-step hardware & cosmetic checks',
           description:
-            'Record screen, frame, lens, and battery observations and select the final cosmetic grade from allowed tiers.',
-          alt: 'Giggle Check cosmetic grading screen on iPhone',
+            'Walk through interactive tests like touchscreen trace, LCD, quad cameras, audio/mics, and visual grading with clear prompts.',
+          alt: 'Giggle Check touchscreen diagnostic screen on iPhone',
         },
         {
           step: '03 · Inspection Report',

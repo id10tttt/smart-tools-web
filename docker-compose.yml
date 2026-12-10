@@ -13,3 +13,4 @@ services:
       - "${PORT:-8173}:80"
     environment:
       COS_HOST: "${COS_HOST:-giggletrade-1257877234.cos.ap-hongkong.myqcloud.com}"
+      OMS_API_HOST: "${OMS_API_HOST:-oms.gigglefone.com}"

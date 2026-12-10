@@ -295,8 +295,8 @@ export const zhTWManual: ManualTranslation = {
       chapters: [
         {
           id: 'desktop-install',
-          navTitle: '1. 三系統安裝方式',
-          title: '安裝方式（macOS / Windows / Linux）',
+          navTitle: '1. 安裝並使用',
+          title: '安裝並使用（macOS / Windows / Linux）',
           lead: '從本頁下載對應系統安裝檔，首次裝好後軟體內建自動更新。',
           steps: [
             {
@@ -308,8 +308,8 @@ export const zhTWManual: ManualTranslation = {
               detail: '執行 GiggleSetup.exe 依指示安裝（也可下載可攜 ZIP 解壓即用）。連 iPhone 讀機前，確認電腦已安裝 Apple 行動裝置驅動（安裝 iTunes 或 Apple Devices）。',
             },
             {
-              title: 'Linux（Ubuntu / Debian x86_64）',
-              detail: '解壓 ZIP 後在終端機執行 ./giggle/giggle。如需 USB 連 iOS 裝置，先安裝相依套件：sudo apt install libimobiledevice-utils libimobiledevice6 usbmuxd，並確認 usbmuxd 執行中。',
+              title: 'Linux（Debian / Ubuntu / Fedora x86_64）',
+              detail: '下載 ZIP 並依下方對應發行版指令安裝 libimobiledevice 與 usbmuxd 相依套件（用於 USB 連接 iOS 裝置），啟動服務後解壓執行即可。',
             },
           ],
           callout: {
