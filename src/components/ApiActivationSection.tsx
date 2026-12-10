@@ -1,6 +1,10 @@
 import { useState } from 'react'
 import { AlertTriangle, Check, Copy, Terminal, Wifi } from 'lucide-react'
-import { apiActivationCopy } from '../i18n/apiActivation'
+import {
+  activationScriptComments,
+  apiActivationCopy,
+  type ActivationScriptComments,
+} from '../i18n/apiActivation'
 import type { Locale } from '../i18n/types'
 
 export type ActivationSectionType = 'device-activation' | 'device-reset'
@@ -10,78 +14,83 @@ interface ApiActivationSectionProps {
   locale: Locale
 }
 
-const INSTALL_DEPS_CMD = `# 方式 A：原生 C 工具链 (libimobiledevice + libideviceactivation)
-brew install libimobiledevice libideviceactivation   # macOS
-# sudo apt install libimobiledevice-utils libideviceactivation-utils  # Debian/Ubuntu
+function getInstallDepsCmd(s: ActivationScriptComments): string {
+  return `# ${s.depsOptA}
+brew install libimobiledevice libideviceactivation   # ${s.depsOptAMac}
+# sudo apt install libimobiledevice-utils libideviceactivation-utils  # ${s.depsOptALinux}
 
-# 方式 B：Python 工具链 (pymobiledevice3，支持 MCInstall Wi-Fi 描述文件 / CloudConfiguration / EraseDevice)
+# ${s.depsOptB}
 pip install pymobiledevice3 requests`
+}
 
-const LIBIMOBILE_ACTIVATION_SCRIPT = `#!/usr/bin/env bash
+function getLibimobileActivationScript(s: ActivationScriptComments): string {
+  return `#!/usr/bin/env bash
 set -euo pipefail
 
-# 1. 列出已连接的 USB 设备 UDID
+# ${s.libListUdid}
 # idevice_id -l
 UDID="\${1:?Usage: $0 <UDID> [WIFI_PROFILE.mobileconfig]}"
 WIFI_PROFILE="\${2:-}"
 
-# 2. 检查当前激活状态，未激活则调用 ideviceactivation 执行激活
+# ${s.libCheckActivate}
 STATE="$(ideviceactivation state -u "$UDID" 2>/dev/null || ideviceinfo -u "$UDID" -k ActivationState)"
 echo "[*] Current ActivationState: $STATE"
 if [[ "$STATE" != *"Activated"* ]]; then
   ideviceactivation activate -u "$UDID"
 fi
 
-# 3. 与设备建立配对（若尚未配对）
+# ${s.libPair}
 idevicepair -u "$UDID" pair || true
 
-# 4. 推送 Wi-Fi .mobileconfig 描述文件（可选）
-# 注：原生 libimobiledevice 未内置 MCInstall CLI，macOS 可配合 Apple Configurator (cfgutil)，
-#     跨平台推荐使用 pymobiledevice3 profile install-wifi-profile
+# ${s.libWifiTitle}
+# ${s.libWifiNote1}
+# ${s.libWifiNote2}
 if [ -n "$WIFI_PROFILE" ] && command -v cfgutil >/dev/null 2>&1; then
   ECID="$(ideviceinfo -u "$UDID" -k UniqueChipID)"
   cfgutil --ecid "$ECID" install-profile "$WIFI_PROFILE"
 fi
 
-# 5. 广播 Setup Assistant 退出通知（无需重启设备）
+# ${s.libNotify}
 idevicenotificationproxy -u "$UDID" post \\
   com.apple.purplebuddy.setupdone \\
   com.apple.purplebuddy.setupexited \\
   BYSetupAssistantFinishedDarwinNotification
 
 echo "[+] libimobiledevice activation finished for $UDID"`
+}
 
-const BASH_ACTIVATION_SCRIPT = `#!/usr/bin/env bash
+function getBashActivationScript(s: ActivationScriptComments): string {
+  return `#!/usr/bin/env bash
 set -euo pipefail
 
-# 1. 查看已连接设备的 UDID（可选）
+# ${s.pmdListUdid}
 # pymobiledevice3 usbmux list
 UDID="\${1:?Usage: $0 <UDID> [WIFI_SSID] [WIFI_PASSWORD]}"
 WIFI_SSID="\${2:-}"
 WIFI_PASSWORD="\${3:-}"
 
-# 2. 检查当前激活状态，未激活则执行无交互激活
+# ${s.pmdCheckActivate}
 STATE="$(pymobiledevice3 activation state --udid "$UDID" | tr -d '\\r\\n')"
 echo "[*] Current ActivationState: $STATE"
 if [ "$STATE" != "Activated" ]; then
   pymobiledevice3 activation activate --udid "$UDID" --now
 fi
 
-# 3. 预设系统语言、地区并关闭 Wi-Fi usbmux 无线连接
+# ${s.pmdLocaleWifiConn}
 pymobiledevice3 lockdown language --udid "$UDID" zh-Hans
 pymobiledevice3 lockdown locale --udid "$UDID" zh_CN
 pymobiledevice3 lockdown wifi-connections --udid "$UDID" off
 
-# 4. 推送自动加入的 Wi-Fi 描述文件（无密码时将 WPA 改为 NONE）
+# ${s.pmdPushWifi}
 if [ -n "$WIFI_SSID" ]; then
   ENC_TYPE="WPA"
   [ -z "$WIFI_PASSWORD" ] && ENC_TYPE="NONE"
   pymobiledevice3 profile install-wifi-profile --udid "$UDID" "$ENC_TYPE" "$WIFI_SSID" "$WIFI_PASSWORD"
-  # 校验已安装描述文件（PayloadDisplayName = "WiFi Profile For <SSID>"）
+  # ${s.pmdVerifyWifi}
   pymobiledevice3 profile list --udid "$UDID"
 fi
 
-# 5. 生成 CloudConfiguration plist 并写入 MCInstall 以跳过设置向导
+# ${s.pmdCloudPlist}
 CLOUD_PLIST="$(mktemp /tmp/cloud-config.XXXXXX.plist)"
 trap 'rm -f "$CLOUD_PLIST"' EXIT
 cat > "$CLOUD_PLIST" <<'EOF'
@@ -124,7 +133,7 @@ cat > "$CLOUD_PLIST" <<'EOF'
 EOF
 pymobiledevice3 profile cloud-configuration --udid "$UDID" "$CLOUD_PLIST"
 
-# 6. 广播 Setup Assistant 退出通知（无需重启设备）
+# ${s.pmdNotify}
 pymobiledevice3 notification post --udid "$UDID" \\
   com.apple.purplebuddy.setupdone \\
   com.apple.purplebuddy.setupexited \\
@@ -135,8 +144,10 @@ pymobiledevice3 notification post --udid "$UDID" \\
     BYSetupAssistantFinishedDarwinNotification
 
 echo "[+] Activation & skip-setup completed for $UDID"`
+}
 
-const PYTHON_ACTIVATION_SCRIPT = `import asyncio
+function getPythonActivationScript(s: ActivationScriptComments): string {
+  return `import asyncio
 import contextlib
 import inspect
 import plistlib
@@ -187,7 +198,7 @@ async def send_activation_cmd(lockdown, command: str, value=""):
 
 
 async def headless_activate(lockdown) -> None:
-    """无交互激活：优先 Tunnel1 Session 握手，旧机型自动回退 lockdown Activate。"""
+    """${s.pyHeadlessDoc}"""
     try:
         state = (await send_activation_cmd(lockdown, "GetActivationStateRequest"))["Value"]
     except Exception:
@@ -245,7 +256,7 @@ async def headless_activate(lockdown) -> None:
 
 
 async def install_wifi_profile(lockdown, ssid: str, password: str = "") -> None:
-    """推送自动加入 Wi-Fi 描述文件（遇 4099 / profiled 瞬态失效自动重试最多 3 次）。"""
+    """${s.pyWifiDoc}"""
     for attempt, delay in enumerate((1.0, 2.0, 0.0), start=1):
         mc = MobileConfigService(lockdown)
         try:
@@ -281,10 +292,10 @@ async def activate_and_skip_setup(
 ) -> dict:
     lockdown = await maybe_await(create_using_usbmux(serial=udid))
     try:
-        # 1. 无交互激活
+        # ${s.pyStep1}
         await headless_activate(lockdown)
 
-        # 2. 预设语言、地区、时区与 Wi-Fi usbmux 开关
+        # ${s.pyStep2}
         for fn, val in [("set_language", language), ("set_locale", locale), ("set_timezone", timezone)]:
             with contextlib.suppress(Exception):
                 await maybe_await(getattr(lockdown, fn)(val))
@@ -293,11 +304,11 @@ async def activate_and_skip_setup(
                 enable_wifi_connections, key="EnableWifiConnections", domain="com.apple.Accessibility"
             ))
 
-        # 3. 推送 Wi-Fi 描述文件（可选）
+        # ${s.pyStep3}
         if wifi_ssid:
             await install_wifi_profile(lockdown, wifi_ssid, wifi_password)
 
-        # 4. 通过 MCInstall 写入 CloudConfiguration 跳过设置向导
+        # ${s.pyStep4}
         mc = MobileConfigService(lockdown)
         try:
             with contextlib.suppress(Exception):
@@ -320,7 +331,7 @@ async def activate_and_skip_setup(
             with contextlib.suppress(Exception):
                 await maybe_await(mc.close())
 
-        # 5. 写入完成标记并广播退出通知
+        # ${s.pyStep5}
         for key in ("ActivationStateAcknowledged", "iTunesHasConnected"):
             with contextlib.suppress(Exception):
                 await maybe_await(lockdown.set_value(True, key=key))
@@ -343,7 +354,7 @@ async def activate_and_skip_setup(
                 with contextlib.suppress(Exception):
                     await maybe_await(np.close())
 
-        # 6. 后置验证 SpringBoard 与 SetupDone
+        # ${s.pyStep6}
         sb = SpringBoardServicesService(lockdown)
         try:
             await maybe_await(sb.get_homescreen_icon_metrics())
@@ -364,48 +375,54 @@ if __name__ == "__main__":
         wifi_password="your-wifi-password",
     ))
     print(result)`
+}
 
-const LIBIMOBILE_ERASE_SCRIPT = `#!/usr/bin/env bash
+function getLibimobileEraseScript(s: ActivationScriptComments): string {
+  return `#!/usr/bin/env bash
 set -euo pipefail
 
-# 1. 获取目标设备 UDID
+# ${s.libEraseList}
 # idevice_id -l
 UDID="\${1:?Usage: $0 <UDID>}"
 
-# 方式 A（推荐，macOS）：通过 Apple Configurator CLI (cfgutil) 触发 MCInstall EraseDevice
-# 不会重刷固件，速度最快，需先安装 Apple Configurator 并启用命令行工具
+# ${s.libEraseOptA1}
+# ${s.libEraseOptA2}
 if command -v cfgutil >/dev/null 2>&1; then
   ECID="$(ideviceinfo -u "$UDID" -k UniqueChipID)"
   cfgutil --ecid "$ECID" erase
   exit 0
 fi
 
-# 方式 B（纯 libimobiledevice / idevicerestore）：完整抹除并刷机恢复最新系统
-# 注意：-e 表示抹除所有数据（erase），需要下载对应 IPSW 固件
+# ${s.libEraseOptB1}
+# ${s.libEraseOptB2}
 idevicerestore -e -u "$UDID"
 
-# 常用辅助指令（重启 / 关机 / 进入恢复模式）：
+# ${s.libEraseExtra}
 # idevicediagnostics -u "$UDID" restart
 # idevicediagnostics -u "$UDID" shutdown
 # ideviceenterrecovery "$UDID"`
+}
 
-const BASH_ERASE_SCRIPT = `#!/usr/bin/env bash
+function getBashEraseScript(s: ActivationScriptComments): string {
+  return `#!/usr/bin/env bash
 set -euo pipefail
 
-# 查看目标设备 UDID
+# ${s.pmdEraseList}
 # pymobiledevice3 usbmux list
 UDID="\${1:?Usage: $0 <UDID>}"
 
-# 触发设备抹除（默认保留 eSIM 套餐并禁用靠近快速设置）
+# ${s.pmdEraseRun}
 pymobiledevice3 profile erase-device \\
   --udid "$UDID" \\
   --preserve-data-plan \\
   --disallow-proximity-setup
 
-# 如需同时清除 eSIM 套餐，替换为：
+# ${s.pmdEraseNoPlan}
 # pymobiledevice3 profile erase-device --udid "$UDID" --no-preserve-data-plan --disallow-proximity-setup`
+}
 
-const PYTHON_ERASE_SCRIPT = `import asyncio
+function getPythonEraseScript(s: ActivationScriptComments): string {
+  return `import asyncio
 import contextlib
 import inspect
 from pymobiledevice3.exceptions import ConnectionTerminatedError
@@ -422,7 +439,7 @@ async def erase_device(
     preserve_data_plan: bool = True,
     disallow_proximity_setup: bool = True,
 ) -> dict:
-    """通过 MCInstall 下发 EraseDevice 指令抹除指定 iOS 设备。"""
+    """${s.pyEraseDoc}"""
     lockdown = await maybe_await(create_using_usbmux(serial=udid))
     if not lockdown:
         raise RuntimeError(f"Unable to connect device: {udid}")
@@ -435,14 +452,14 @@ async def erase_device(
                 disallow_proximity_setup=disallow_proximity_setup,
             ))
         except AttributeError:
-            # 兼容旧版 pymobiledevice3：直接发送原始 EraseDevice plist
+            # ${s.pyEraseFallback}
             await maybe_await(service._send_recv({
                 "RequestType": "EraseDevice",
                 "PreserveDataPlan": preserve_data_plan,
                 "DisallowProximitySetup": disallow_proximity_setup,
             }))
     except ConnectionTerminatedError:
-        # 抹除请求生效后设备会立即断开 USB 连接，属于正常成功路径
+        # ${s.pyEraseDisconnected}
         pass
     finally:
         with contextlib.suppress(Exception):
@@ -460,9 +477,11 @@ async def erase_device(
 
 if __name__ == "__main__":
     print(asyncio.run(erase_device("00008110-001234567890001E")))`
+}
 
 export function ApiActivationSection({ section, locale }: ApiActivationSectionProps) {
   const c = apiActivationCopy[locale]
+  const sc = activationScriptComments[locale]
   const [langTab, setLangTab] = useState<'libimobile' | 'bash' | 'python'>('libimobile')
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
 
@@ -479,17 +498,18 @@ export function ApiActivationSection({ section, locale }: ApiActivationSectionPr
   }
 
   const isActivation = section === 'device-activation'
+  const installDepsCmd = getInstallDepsCmd(sc)
   const activeCode = isActivation
     ? langTab === 'libimobile'
-      ? LIBIMOBILE_ACTIVATION_SCRIPT
+      ? getLibimobileActivationScript(sc)
       : langTab === 'bash'
-        ? BASH_ACTIVATION_SCRIPT
-        : PYTHON_ACTIVATION_SCRIPT
+        ? getBashActivationScript(sc)
+        : getPythonActivationScript(sc)
     : langTab === 'libimobile'
-      ? LIBIMOBILE_ERASE_SCRIPT
+      ? getLibimobileEraseScript(sc)
       : langTab === 'bash'
-        ? BASH_ERASE_SCRIPT
-        : PYTHON_ERASE_SCRIPT
+        ? getBashEraseScript(sc)
+        : getPythonEraseScript(sc)
 
   const activeFilename = isActivation
     ? langTab === 'libimobile'
@@ -546,7 +566,7 @@ export function ApiActivationSection({ section, locale }: ApiActivationSectionPr
             <span className="font-mono">Shell</span>
             <button
               type="button"
-              onClick={() => void handleCopy('deps', INSTALL_DEPS_CMD)}
+              onClick={() => void handleCopy('deps', installDepsCmd)}
               className="inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-0.5 text-[11px] text-[#6E6E73] transition-colors hover:bg-black/[0.06] hover:text-[#1D1D1F] dark:text-[#A1A1A6] dark:hover:bg-white/[0.08] dark:hover:text-white"
             >
               {copiedKey === 'deps' ? (
@@ -562,8 +582,8 @@ export function ApiActivationSection({ section, locale }: ApiActivationSectionPr
               )}
             </button>
           </div>
-          <pre className="overflow-x-auto p-4 font-mono text-xs text-[#1D1D1F] sm:text-[13px] dark:text-[#F5F5F7]">
-            <code>{INSTALL_DEPS_CMD}</code>
+          <pre className="whitespace-pre-wrap break-words p-4 font-mono text-xs leading-[1.7] text-[#1D1D1F] sm:text-[13px] dark:text-[#F5F5F7]">
+            <code>{installDepsCmd}</code>
           </pre>
         </div>
       </div>
@@ -728,7 +748,7 @@ export function ApiActivationSection({ section, locale }: ApiActivationSectionPr
               )}
             </button>
           </div>
-          <pre className="overflow-x-auto p-4 font-mono text-xs leading-[1.7] text-[#1D1D1F] sm:text-[13px] dark:text-[#F5F5F7]">
+          <pre className="whitespace-pre-wrap break-words p-4 font-mono text-xs leading-[1.7] text-[#1D1D1F] sm:text-[13px] dark:text-[#F5F5F7]">
             <code>{activeCode}</code>
           </pre>
         </div>

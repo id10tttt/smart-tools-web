@@ -520,3 +520,382 @@ export const apiActivationCopy: Record<Locale, ApiActivationCopy> = {
   es,
   it,
 }
+
+export interface ActivationScriptComments {
+  // Install deps
+  depsOptA: string
+  depsOptAMac: string
+  depsOptALinux: string
+  depsOptB: string
+
+  // libimobiledevice activation
+  libListUdid: string
+  libCheckActivate: string
+  libPair: string
+  libWifiTitle: string
+  libWifiNote1: string
+  libWifiNote2: string
+  libNotify: string
+
+  // pymobiledevice3 bash activation
+  pmdListUdid: string
+  pmdCheckActivate: string
+  pmdLocaleWifiConn: string
+  pmdPushWifi: string
+  pmdVerifyWifi: string
+  pmdCloudPlist: string
+  pmdNotify: string
+
+  // Python activation
+  pyHeadlessDoc: string
+  pyWifiDoc: string
+  pyStep1: string
+  pyStep2: string
+  pyStep3: string
+  pyStep4: string
+  pyStep5: string
+  pyStep6: string
+
+  // libimobiledevice erase
+  libEraseList: string
+  libEraseOptA1: string
+  libEraseOptA2: string
+  libEraseOptB1: string
+  libEraseOptB2: string
+  libEraseExtra: string
+
+  // pymobiledevice3 bash erase
+  pmdEraseList: string
+  pmdEraseRun: string
+  pmdEraseNoPlan: string
+
+  // Python erase
+  pyEraseDoc: string
+  pyEraseFallback: string
+  pyEraseDisconnected: string
+}
+
+export const activationScriptComments: Record<Locale, ActivationScriptComments> = {
+  'zh-CN': {
+    depsOptA: '方式 A：原生 C 工具链 (libimobiledevice + libideviceactivation)',
+    depsOptAMac: 'macOS',
+    depsOptALinux: 'Debian/Ubuntu',
+    depsOptB: '方式 B：Python 工具链 (pymobiledevice3，支持 MCInstall Wi-Fi 描述文件 / CloudConfiguration / EraseDevice)',
+
+    libListUdid: '1. 列出已连接的 USB 设备 UDID',
+    libCheckActivate: '2. 检查当前激活状态，未激活则调用 ideviceactivation 执行激活',
+    libPair: '3. 与设备建立配对（若尚未配对）',
+    libWifiTitle: '4. 推送 Wi-Fi .mobileconfig 描述文件（可选）',
+    libWifiNote1: '注：原生 libimobiledevice 未内置 MCInstall CLI，macOS 可配合 Apple Configurator (cfgutil)，',
+    libWifiNote2: '    跨平台推荐使用 pymobiledevice3 profile install-wifi-profile',
+    libNotify: '5. 广播 Setup Assistant 退出通知（无需重启设备）',
+
+    pmdListUdid: '1. 查看已连接设备的 UDID（可选）',
+    pmdCheckActivate: '2. 检查当前激活状态，未激活则执行无交互激活',
+    pmdLocaleWifiConn: '3. 预设系统语言、地区并关闭 Wi-Fi usbmux 无线连接',
+    pmdPushWifi: '4. 推送自动加入的 Wi-Fi 描述文件（无密码时将 WPA 改为 NONE）',
+    pmdVerifyWifi: '校验已安装描述文件（PayloadDisplayName = "WiFi Profile For <SSID>"）',
+    pmdCloudPlist: '5. 生成 CloudConfiguration plist 并写入 MCInstall 以跳过设置向导',
+    pmdNotify: '6. 广播 Setup Assistant 退出通知（无需重启设备）',
+
+    pyHeadlessDoc: '无交互激活：优先 Tunnel1 Session 握手，旧机型自动回退 lockdown Activate。',
+    pyWifiDoc: '推送自动加入 Wi-Fi 描述文件（遇 4099 / profiled 瞬态失效自动重试最多 3 次）。',
+    pyStep1: '1. 无交互激活',
+    pyStep2: '2. 预设语言、地区、时区与 Wi-Fi usbmux 开关',
+    pyStep3: '3. 推送 Wi-Fi 描述文件（可选）',
+    pyStep4: '4. 通过 MCInstall 写入 CloudConfiguration 跳过设置向导',
+    pyStep5: '5. 写入完成标记并广播退出通知',
+    pyStep6: '6. 后置验证 SpringBoard 与 SetupDone',
+
+    libEraseList: '1. 获取目标设备 UDID',
+    libEraseOptA1: '方式 A（推荐，macOS）：通过 Apple Configurator CLI (cfgutil) 触发 MCInstall EraseDevice',
+    libEraseOptA2: '不会重刷固件，速度最快，需先安装 Apple Configurator 并启用命令行工具',
+    libEraseOptB1: '方式 B（纯 libimobiledevice / idevicerestore）：完整抹除并刷机恢复最新系统',
+    libEraseOptB2: '注意：-e 表示抹除所有数据（erase），需要下载对应 IPSW 固件',
+    libEraseExtra: '常用辅助指令（重启 / 关机 / 进入恢复模式）：',
+
+    pmdEraseList: '查看目标设备 UDID',
+    pmdEraseRun: '触发设备抹除（默认保留 eSIM 套餐并禁用靠近快速设置）',
+    pmdEraseNoPlan: '如需同时清除 eSIM 套餐，替换为：',
+
+    pyEraseDoc: '通过 MCInstall 下发 EraseDevice 指令抹除指定 iOS 设备。',
+    pyEraseFallback: '兼容旧版 pymobiledevice3：直接发送原始 EraseDevice plist',
+    pyEraseDisconnected: '抹除请求生效后设备会立即断开 USB 连接，属于正常成功路径',
+  },
+  'zh-TW': {
+    depsOptA: '方式 A：原生 C 工具鏈 (libimobiledevice + libideviceactivation)',
+    depsOptAMac: 'macOS',
+    depsOptALinux: 'Debian/Ubuntu',
+    depsOptB: '方式 B：Python 工具鏈 (pymobiledevice3，支援 MCInstall Wi-Fi 描述檔 / CloudConfiguration / EraseDevice)',
+
+    libListUdid: '1. 列出已連接的 USB 裝置 UDID',
+    libCheckActivate: '2. 檢查目前啟用狀態，未啟用則呼叫 ideviceactivation 執行啟用',
+    libPair: '3. 與裝置建立配對（若尚未配對）',
+    libWifiTitle: '4. 推送 Wi-Fi .mobileconfig 描述檔（選填）',
+    libWifiNote1: '註：原生 libimobiledevice 未內建 MCInstall CLI，macOS 可搭配 Apple Configurator (cfgutil)，',
+    libWifiNote2: '    跨平台建議使用 pymobiledevice3 profile install-wifi-profile',
+    libNotify: '5. 廣播 Setup Assistant 退出通知（無需重開機）',
+
+    pmdListUdid: '1. 查看已連接裝置的 UDID（選填）',
+    pmdCheckActivate: '2. 檢查目前啟用狀態，未啟用則執行無互動啟用',
+    pmdLocaleWifiConn: '3. 預設系統語言、地區並關閉 Wi-Fi usbmux 無線連線',
+    pmdPushWifi: '4. 推送自動加入的 Wi-Fi 描述檔（無密碼時將 WPA 改為 NONE）',
+    pmdVerifyWifi: '驗證已安裝描述檔（PayloadDisplayName = "WiFi Profile For <SSID>"）',
+    pmdCloudPlist: '5. 產生 CloudConfiguration plist 並寫入 MCInstall 以略過設定輔助程式',
+    pmdNotify: '6. 廣播 Setup Assistant 退出通知（無需重開機）',
+
+    pyHeadlessDoc: '無互動啟用：優先 Tunnel1 Session 交握，舊機型自動退回 lockdown Activate。',
+    pyWifiDoc: '推送自動加入 Wi-Fi 描述檔（遇 4099 / profiled 暫時失效自動重試最多 3 次）。',
+    pyStep1: '1. 無互動啟用',
+    pyStep2: '2. 預設語言、地區、時區與 Wi-Fi usbmux 開關',
+    pyStep3: '3. 推送 Wi-Fi 描述檔（選填）',
+    pyStep4: '4. 透過 MCInstall 寫入 CloudConfiguration 略過設定輔助程式',
+    pyStep5: '5. 寫入完成標記並廣播退出通知',
+    pyStep6: '6. 後置驗證 SpringBoard 與 SetupDone',
+
+    libEraseList: '1. 取得目標裝置 UDID',
+    libEraseOptA1: '方式 A（推薦，macOS）：透過 Apple Configurator CLI (cfgutil) 觸發 MCInstall EraseDevice',
+    libEraseOptA2: '不會重刷韌體，速度最快，需先安裝 Apple Configurator 並啟用命令列工具',
+    libEraseOptB1: '方式 B（純 libimobiledevice / idevicerestore）：完整清除並刷機回復最新系統',
+    libEraseOptB2: '注意：-e 表示清除所有資料（erase），需要下載對應 IPSW 韌體',
+    libEraseExtra: '常用輔助指令（重啟 / 關機 / 進入回復模式）：',
+
+    pmdEraseList: '查看目標裝置 UDID',
+    pmdEraseRun: '觸發裝置清除（預設保留 eSIM 方案並停用靠近快速設定）',
+    pmdEraseNoPlan: '若需同時清除 eSIM 方案，改為：',
+
+    pyEraseDoc: '透過 MCInstall 發送 EraseDevice 指令清除指定 iOS 裝置。',
+    pyEraseFallback: '相容舊版 pymobiledevice3：直接傳送原始 EraseDevice plist',
+    pyEraseDisconnected: '清除請求生效後裝置會立即中斷 USB 連線，屬正常成功路徑',
+  },
+  en: {
+    depsOptA: 'Option A: Native C toolchain (libimobiledevice + libideviceactivation)',
+    depsOptAMac: 'macOS',
+    depsOptALinux: 'Debian/Ubuntu',
+    depsOptB: 'Option B: Python toolchain (pymobiledevice3, supports MCInstall Wi-Fi profiles / CloudConfiguration / EraseDevice)',
+
+    libListUdid: '1. List connected USB device UDIDs',
+    libCheckActivate: '2. Check activation state and activate via ideviceactivation if needed',
+    libPair: '3. Pair with the device if not already paired',
+    libWifiTitle: '4. Install Wi-Fi .mobileconfig profile (optional)',
+    libWifiNote1: 'Note: Native libimobiledevice has no MCInstall CLI; on macOS use Apple Configurator (cfgutil),',
+    libWifiNote2: '      or use pymobiledevice3 profile install-wifi-profile cross-platform.',
+    libNotify: '5. Broadcast Setup Assistant exit notifications (no reboot required)',
+
+    pmdListUdid: '1. List connected device UDIDs (optional)',
+    pmdCheckActivate: '2. Check current activation state and activate headlessly if Unactivated',
+    pmdLocaleWifiConn: '3. Preset language, locale, and disable wireless usbmux Wi-Fi connections',
+    pmdPushWifi: '4. Install an auto-join Wi-Fi profile (use NONE when there is no password)',
+    pmdVerifyWifi: 'Verify installed profile (PayloadDisplayName = "WiFi Profile For <SSID>")',
+    pmdCloudPlist: '5. Generate CloudConfiguration plist and apply via MCInstall to skip Setup Assistant',
+    pmdNotify: '6. Post Setup Assistant exit notifications (no reboot required)',
+
+    pyHeadlessDoc: 'Headless activation: prefers Tunnel1 Session handshake, falls back to legacy lockdown Activate.',
+    pyWifiDoc: 'Install auto-join Wi-Fi profile with up to 3 retries on transient 4099 / profiled errors.',
+    pyStep1: '1. Headless activation',
+    pyStep2: '2. Preset language, locale, timezone, and Wi-Fi usbmux flag',
+    pyStep3: '3. Install Wi-Fi profile (optional)',
+    pyStep4: '4. Write CloudConfiguration via MCInstall to skip Setup Assistant',
+    pyStep5: '5. Set completion flags and broadcast exit notifications',
+    pyStep6: '6. Post-verify SpringBoard and SetupDone',
+
+    libEraseList: '1. Get target device UDID',
+    libEraseOptA1: 'Option A (Recommended on macOS): Trigger MCInstall EraseDevice via Apple Configurator CLI (cfgutil)',
+    libEraseOptA2: 'Fastest option without re-flashing firmware; requires Apple Configurator command-line tools',
+    libEraseOptB1: 'Option B (Pure libimobiledevice / idevicerestore): Full wipe and IPSW firmware restore',
+    libEraseOptB2: 'Note: -e erases all data and downloads the matching IPSW firmware',
+    libEraseExtra: 'Useful helper commands (restart / shutdown / enter recovery):',
+
+    pmdEraseList: 'List target device UDID',
+    pmdEraseRun: 'Trigger device erase (preserves eSIM data plan and disables proximity setup by default)',
+    pmdEraseNoPlan: 'To also wipe eSIM cellular plans, use:',
+
+    pyEraseDoc: 'Send MCInstall EraseDevice command to wipe the target iOS device.',
+    pyEraseFallback: 'Fallback for older pymobiledevice3 versions: send raw EraseDevice plist',
+    pyEraseDisconnected: 'Device drops USB immediately when erase starts; this is the expected success path',
+  },
+  ja: {
+    depsOptA: '方法 A：ネイティブ C ツールチェーン (libimobiledevice + libideviceactivation)',
+    depsOptAMac: 'macOS',
+    depsOptALinux: 'Debian/Ubuntu',
+    depsOptB: '方法 B：Python ツールチェーン (pymobiledevice3、MCInstall Wi-Fi 構成 / CloudConfiguration / EraseDevice 対応)',
+
+    libListUdid: '1. USB 接続されたデバイスの UDID 一覧を取得',
+    libCheckActivate: '2. アクティベーション状態を確認し、未アクティベートなら ideviceactivation を実行',
+    libPair: '3. 未ペアリングの場合はデバイスとペアリング',
+    libWifiTitle: '4. Wi-Fi .mobileconfig プロファイルをインストール（任意）',
+    libWifiNote1: '注：ネイティブ libimobiledevice には MCInstall CLI がないため、macOS では cfgutil を併用、',
+    libWifiNote2: '    クロスプラットフォームでは pymobiledevice3 profile install-wifi-profile を推奨します',
+    libNotify: '5. Setup Assistant 終了通知を送信（再起動不要）',
+
+    pmdListUdid: '1. 接続デバイスの UDID を確認（任意）',
+    pmdCheckActivate: '2. アクティベーション状態を確認し、未完了なら無人アクティベーションを実行',
+    pmdLocaleWifiConn: '3. 言語・ロケールを設定し、Wi-Fi usbmux 接続を無効化',
+    pmdPushWifi: '4. 自動接続 Wi-Fi プロファイルを配布（パスワードなしは WPA を NONE に変更）',
+    pmdVerifyWifi: 'インストール済みプロファイルを確認（PayloadDisplayName = "WiFi Profile For <SSID>"）',
+    pmdCloudPlist: '5. CloudConfiguration plist を生成し MCInstall 経由でセットアップをスキップ',
+    pmdNotify: '6. Setup Assistant 終了通知を送信（再起動不要）',
+
+    pyHeadlessDoc: '無人アクティベーション：Tunnel1 Session を優先し、旧機種は lockdown Activate へフォールバック。',
+    pyWifiDoc: '自動接続 Wi-Fi プロファイルを配布（一時的な 4099 / profiled エラー時は最大 3 回リトライ）。',
+    pyStep1: '1. 無人アクティベーション',
+    pyStep2: '2. 言語・ロケール・タイムゾーンおよび Wi-Fi usbmux 設定',
+    pyStep3: '3. Wi-Fi プロファイル配布（任意）',
+    pyStep4: '4. MCInstall で CloudConfiguration を書き込みセットアップをスキップ',
+    pyStep5: '5. 完了フラグの書き込みと終了通知の送信',
+    pyStep6: '6. SpringBoard と SetupDone の事後検証',
+
+    libEraseList: '1. 対象デバイスの UDID を取得',
+    libEraseOptA1: '方法 A（macOS 推奨）：Apple Configurator CLI (cfgutil) で MCInstall EraseDevice を実行',
+    libEraseOptA2: 'ファームウェア再書き込み不要で最速（Apple Configurator CLI の有効化が必要）',
+    libEraseOptB1: '方法 B（純粋な libimobiledevice / idevicerestore）：完全消去＋最新 IPSW 復元',
+    libEraseOptB2: '注意：-e は全データ消去を意味し、対応する IPSW のダウンロードが必要です',
+    libEraseExtra: '補助コマンド（再起動 / シャットダウン / リカバリモード）：',
+
+    pmdEraseList: '対象デバイスの UDID を確認',
+    pmdEraseRun: 'デバイス初期化を実行（既定で eSIM 保持・クイックスタート無効）',
+    pmdEraseNoPlan: 'eSIM プランも同時に消去する場合：',
+
+    pyEraseDoc: 'MCInstall 経由で EraseDevice を送信し対象 iOS デバイスを初期化します。',
+    pyEraseFallback: '旧版 pymobiledevice3 向けフォールバック：生 EraseDevice plist を直接送信',
+    pyEraseDisconnected: '初期化開始と同時に USB が切断されるのが正常終了パスです',
+  },
+  fr: {
+    depsOptA: 'Option A : Outils C natifs (libimobiledevice + libideviceactivation)',
+    depsOptAMac: 'macOS',
+    depsOptALinux: 'Debian/Ubuntu',
+    depsOptB: 'Option B : Outils Python (pymobiledevice3, prend en charge MCInstall Wi-Fi / CloudConfiguration / EraseDevice)',
+
+    libListUdid: '1. Lister les UDID des appareils connectés en USB',
+    libCheckActivate: '2. Vérifier l’état d’activation et activer via ideviceactivation si nécessaire',
+    libPair: '3. Appairer l’appareil s’il ne l’est pas encore',
+    libWifiTitle: '4. Installer un profil Wi-Fi .mobileconfig (optionnel)',
+    libWifiNote1: 'Remarque : libimobiledevice n’inclut pas de CLI MCInstall ; utilisez cfgutil sur macOS,',
+    libWifiNote2: '           ou pymobiledevice3 profile install-wifi-profile en multiplateforme.',
+    libNotify: '5. Envoyer les notifications de fin d’assistant de configuration (sans redémarrage)',
+
+    pmdListUdid: '1. Lister les UDID des appareils connectés (optionnel)',
+    pmdCheckActivate: '2. Vérifier l’état d’activation et lancer l’activation sans interaction',
+    pmdLocaleWifiConn: '3. Définir la langue, les paramètres régionaux et désactiver usbmux Wi-Fi',
+    pmdPushWifi: '4. Installer un profil Wi-Fi à connexion auto (utiliser NONE sans mot de passe)',
+    pmdVerifyWifi: 'Vérifier le profil installé (PayloadDisplayName = "WiFi Profile For <SSID>")',
+    pmdCloudPlist: '5. Générer CloudConfiguration plist et l’appliquer via MCInstall pour ignorer l’assistant',
+    pmdNotify: '6. Diffuser les notifications de sortie de Setup Assistant (sans redémarrage)',
+
+    pyHeadlessDoc: 'Activation sans interaction : préfère Tunnel1 Session, repli sur lockdown Activate.',
+    pyWifiDoc: 'Installe un profil Wi-Fi auto-join avec 3 tentatives max en cas d’erreur transitoire 4099 / profiled.',
+    pyStep1: '1. Activation sans interaction',
+    pyStep2: '2. Langue, région, fuseau horaire et option usbmux Wi-Fi',
+    pyStep3: '3. Installation du profil Wi-Fi (optionnel)',
+    pyStep4: '4. Écriture de CloudConfiguration via MCInstall pour ignorer Setup Assistant',
+    pyStep5: '5. Drapeaux de fin et notifications de sortie',
+    pyStep6: '6. Vérification post-activation (SpringBoard et SetupDone)',
+
+    libEraseList: '1. Récupérer l’UDID de l’appareil cible',
+    libEraseOptA1: 'Option A (Recommandé sur macOS) : Déclencher EraseDevice via Apple Configurator CLI (cfgutil)',
+    libEraseOptA2: 'Le plus rapide sans reflasher iOS ; nécessite les outils CLI d’Apple Configurator',
+    libEraseOptB1: 'Option B (libimobiledevice / idevicerestore) : Effacement complet et restauration IPSW',
+    libEraseOptB2: 'Remarque : -e efface toutes les données et télécharge le firmware IPSW',
+    libEraseExtra: 'Commandes utiles (redémarrer / éteindre / mode récupération) :',
+
+    pmdEraseList: 'Lister l’UDID de l’appareil cible',
+    pmdEraseRun: 'Déclencher l’effacement (conserve l’eSIM et désactive le démarrage rapide)',
+    pmdEraseNoPlan: 'Pour effacer également le forfait eSIM, utilisez :',
+
+    pyEraseDoc: 'Envoie la commande MCInstall EraseDevice pour effacer l’appareil iOS cible.',
+    pyEraseFallback: 'Repli pour anciennes versions de pymobiledevice3 : envoi du plist brut',
+    pyEraseDisconnected: 'L’appareil coupe l’USB dès le début de l’effacement : comportement normal',
+  },
+  es: {
+    depsOptA: 'Opción A: Herramientas C nativas (libimobiledevice + libideviceactivation)',
+    depsOptAMac: 'macOS',
+    depsOptALinux: 'Debian/Ubuntu',
+    depsOptB: 'Opción B: Herramientas Python (pymobiledevice3, soporta perfiles Wi-Fi MCInstall / CloudConfiguration / EraseDevice)',
+
+    libListUdid: '1. Listar los UDID de los dispositivos USB conectados',
+    libCheckActivate: '2. Comprobar estado de activación y activar con ideviceactivation si hace falta',
+    libPair: '3. Emparejar el dispositivo si aún no está emparejado',
+    libWifiTitle: '4. Instalar perfil Wi-Fi .mobileconfig (opcional)',
+    libWifiNote1: 'Nota: libimobiledevice no incluye CLI de MCInstall; en macOS usa cfgutil,',
+    libWifiNote2: '      o pymobiledevice3 profile install-wifi-profile en cualquier plataforma.',
+    libNotify: '5. Enviar notificaciones de salida del asistente de configuración (sin reiniciar)',
+
+    pmdListUdid: '1. Listar UDID de dispositivos conectados (opcional)',
+    pmdCheckActivate: '2. Comprobar estado de activación y activar en modo desatendido',
+    pmdLocaleWifiConn: '3. Configurar idioma, región y desactivar conexiones usbmux por Wi-Fi',
+    pmdPushWifi: '4. Instalar perfil Wi-Fi con conexión automática (usa NONE si no tiene contraseña)',
+    pmdVerifyWifi: 'Verificar perfil instalado (PayloadDisplayName = "WiFi Profile For <SSID>")',
+    pmdCloudPlist: '5. Generar CloudConfiguration plist y aplicarlo vía MCInstall para omitir el asistente',
+    pmdNotify: '6. Publicar notificaciones de salida de Setup Assistant (sin reiniciar)',
+
+    pyHeadlessDoc: 'Activación desatendida: prioriza Tunnel1 Session y recurre a lockdown Activate en equipos antiguos.',
+    pyWifiDoc: 'Instala perfil Wi-Fi auto-join con hasta 3 reintentos ante errores transitorios 4099 / profiled.',
+    pyStep1: '1. Activación desatendida',
+    pyStep2: '2. Idioma, región, zona horaria y ajuste de usbmux Wi-Fi',
+    pyStep3: '3. Instalación de perfil Wi-Fi (opcional)',
+    pyStep4: '4. Escribir CloudConfiguration vía MCInstall para omitir Setup Assistant',
+    pyStep5: '5. Marcar finalización y enviar notificaciones de salida',
+    pyStep6: '6. Verificación posterior con SpringBoard y SetupDone',
+
+    libEraseList: '1. Obtener el UDID del dispositivo objetivo',
+    libEraseOptA1: 'Opción A (Recomendada en macOS): Ejecutar EraseDevice con Apple Configurator CLI (cfgutil)',
+    libEraseOptA2: 'Más rápido y sin reinstalar firmware; requiere las herramientas CLI de Apple Configurator',
+    libEraseOptB1: 'Opción B (libimobiledevice / idevicerestore): Borrado completo y restauración IPSW',
+    libEraseOptB2: 'Nota: -e borra todos los datos y descarga el firmware IPSW correspondiente',
+    libEraseExtra: 'Comandos auxiliares útiles (reiniciar / apagar / modo recuperación):',
+
+    pmdEraseList: 'Listar UDID del dispositivo objetivo',
+    pmdEraseRun: 'Ejecutar borrado (conserva el plan eSIM y desactiva inicio rápido por defecto)',
+    pmdEraseNoPlan: 'Para borrar también los planes eSIM, usa:',
+
+    pyEraseDoc: 'Envía el comando MCInstall EraseDevice para borrar el dispositivo iOS indicado.',
+    pyEraseFallback: 'Compatibilidad con pymobiledevice3 antiguo: enviar plist EraseDevice sin procesar',
+    pyEraseDisconnected: 'El dispositivo desconecta el USB al iniciar el borrado; es el resultado esperado',
+  },
+  it: {
+    depsOptA: 'Opzione A: Toolchain C nativa (libimobiledevice + libideviceactivation)',
+    depsOptAMac: 'macOS',
+    depsOptALinux: 'Debian/Ubuntu',
+    depsOptB: 'Opzione B: Toolchain Python (pymobiledevice3, supporta profili Wi-Fi MCInstall / CloudConfiguration / EraseDevice)',
+
+    libListUdid: '1. Elenca gli UDID dei dispositivi USB collegati',
+    libCheckActivate: '2. Controlla lo stato di attivazione e attiva tramite ideviceactivation se necessario',
+    libPair: '3. Associa il dispositivo se non è ancora abbinato',
+    libWifiTitle: '4. Installa profilo Wi-Fi .mobileconfig (opzionale)',
+    libWifiNote1: 'Nota: libimobiledevice non include una CLI MCInstall; su macOS usa cfgutil,',
+    libWifiNote2: '      oppure pymobiledevice3 profile install-wifi-profile su tutte le piattaforme.',
+    libNotify: '5. Invia le notifiche di chiusura di Setup Assistant (senza riavvio)',
+
+    pmdListUdid: '1. Elenca gli UDID dei dispositivi collegati (opzionale)',
+    pmdCheckActivate: '2. Controlla lo stato e avvia l’attivazione automatica se non attivo',
+    pmdLocaleWifiConn: '3. Imposta lingua, area geografica e disabilita usbmux via Wi-Fi',
+    pmdPushWifi: '4. Installa profilo Wi-Fi con connessione automatica (usa NONE senza password)',
+    pmdVerifyWifi: 'Verifica profilo installato (PayloadDisplayName = "WiFi Profile For <SSID>")',
+    pmdCloudPlist: '5. Genera CloudConfiguration plist e applicalo via MCInstall per saltare la configurazione',
+    pmdNotify: '6. Invia le notifiche di uscita da Setup Assistant (senza riavvio)',
+
+    pyHeadlessDoc: 'Attivazione automatica: preferisce Tunnel1 Session, con fallback a lockdown Activate.',
+    pyWifiDoc: 'Installa profilo Wi-Fi auto-join con fino a 3 tentativi su errori transitori 4099 / profiled.',
+    pyStep1: '1. Attivazione automatica',
+    pyStep2: '2. Lingua, area, fuso orario e opzione usbmux Wi-Fi',
+    pyStep3: '3. Installazione profilo Wi-Fi (opzionale)',
+    pyStep4: '4. Scrittura CloudConfiguration via MCInstall per saltare Setup Assistant',
+    pyStep5: '5. Imposta flag di completamento e invia notifiche di uscita',
+    pyStep6: '6. Verifica finale con SpringBoard e SetupDone',
+
+    libEraseList: '1. Ottieni l’UDID del dispositivo di destinazione',
+    libEraseOptA1: 'Opzione A (Consigliata su macOS): Avvia EraseDevice con Apple Configurator CLI (cfgutil)',
+    libEraseOptA2: 'Più veloce senza reinstallare il firmware; richiede gli strumenti CLI di Apple Configurator',
+    libEraseOptB1: 'Opzione B (libimobiledevice / idevicerestore): Inizializzazione completa e ripristino IPSW',
+    libEraseOptB2: 'Nota: -e cancella tutti i dati e scarica il firmware IPSW corrispondente',
+    libEraseExtra: 'Comandi utili (riavvio / spegnimento / modalità recupero):',
+
+    pmdEraseList: 'Elenca l’UDID del dispositivo di destinazione',
+    pmdEraseRun: 'Avvia l’inizializzazione (mantiene il piano eSIM e disabilita Avvio rapido)',
+    pmdEraseNoPlan: 'Per cancellare anche i piani eSIM, usa:',
+
+    pyEraseDoc: 'Invia il comando MCInstall EraseDevice per inizializzare il dispositivo iOS.',
+    pyEraseFallback: 'Fallback per versioni precedenti di pymobiledevice3: invio plist EraseDevice',
+    pyEraseDisconnected: 'Il dispositivo interrompe subito l’USB all’avvio del ripristino: esito normale',
+  },
+}

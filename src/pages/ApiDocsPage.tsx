@@ -486,7 +486,7 @@ function CodeBlock({
             )}
           </button>
         )}
-        <pre className="overflow-x-auto p-4 pr-12 font-mono text-xs leading-[1.7] text-[#1D1D1F] sm:text-[13px] dark:text-[#F5F5F7]">
+        <pre className="whitespace-pre-wrap break-words p-4 pr-12 font-mono text-xs leading-[1.7] text-[#1D1D1F] sm:text-[13px] dark:text-[#F5F5F7]">
           <code>{code}</code>
         </pre>
       </div>
