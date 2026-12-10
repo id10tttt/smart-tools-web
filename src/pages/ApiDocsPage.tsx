@@ -11,7 +11,9 @@ import {
   Menu,
 } from 'lucide-react'
 import type { ApiPageCopy } from '../i18n/reportAndApi'
+import { apiMappingCopy } from '../i18n/apiMappings'
 import type { Locale } from '../i18n/types'
+import { ApiMappingSection, type MappingSectionType } from '../components/ApiMappingSection'
 
 interface ApiDocsPageProps {
   copy: ApiPageCopy
@@ -25,45 +27,78 @@ type ApiSectionId =
   | 'rsa-public'
   | 'report-query'
   | 'python'
+  | MappingSectionType
 
 interface NavItem {
   id: ApiSectionId
-  label: { zh: string; en: string }
+  label: string
   method?: 'GET' | 'POST'
   badge?: string
 }
 
 interface NavGroup {
-  title: { zh: string; en: string }
+  key: string
+  title: string
   items: NavItem[]
 }
 
-const NAV_GROUPS: NavGroup[] = [
-  {
-    title: { zh: '指南', en: 'Guides' },
-    items: [
-      { id: 'quickstart', label: { zh: '快速开始', en: 'Quickstart' } },
-      { id: 'encryption', label: { zh: 'RSA 加密与防重放', en: 'RSA Encryption' } },
-      { id: 'errors', label: { zh: '错误码与限制', en: 'Errors & Limits' } },
-    ],
-  },
-  {
-    title: { zh: '质检报告 API', en: 'Inspection Report API' },
-    items: [
-      { id: 'rsa-public', label: { zh: '获取 RSA 公钥', en: 'Get RSA Public Key' }, method: 'GET' },
-      { id: 'report-query', label: { zh: '批量查询质检报告', en: 'Query Inspection Reports' }, method: 'POST' },
-    ],
-  },
-  {
-    title: { zh: '代码示例', en: 'Examples' },
-    items: [
-      { id: 'python', label: { zh: 'Python 完整用例', en: 'Python Example' }, badge: 'PY' },
-    ],
-  },
-]
+function getNavGroups(locale: Locale): NavGroup[] {
+  const isZh = locale === 'zh-CN' || locale === 'zh-TW'
+  const mCopy = apiMappingCopy[locale]
+  return [
+    {
+      key: 'guides',
+      title: isZh ? '指南' : 'Guides',
+      items: [
+        { id: 'quickstart', label: isZh ? '快速开始' : 'Quickstart' },
+        { id: 'encryption', label: isZh ? 'RSA 加密与防重放' : 'RSA Encryption' },
+        { id: 'errors', label: isZh ? '错误码与限制' : 'Errors & Limits' },
+      ],
+    },
+    {
+      key: 'report-api',
+      title: isZh ? '质检报告 API' : 'Inspection Report API',
+      items: [
+        { id: 'rsa-public', label: isZh ? '获取 RSA 公钥' : 'Get RSA Public Key', method: 'GET' },
+        { id: 'report-query', label: isZh ? '批量查询质检报告' : 'Query Inspection Reports', method: 'POST' },
+      ],
+    },
+    {
+      key: 'mappings',
+      title: mCopy.groupTitle,
+      items: [
+        { id: 'device-mapping', label: mCopy.navDevice, badge: 'SKU' },
+        { id: 'color-mapping', label: mCopy.navColor, badge: 'CLR' },
+        { id: 'region-mapping', label: mCopy.navRegion, badge: 'REG' },
+      ],
+    },
+    {
+      key: 'examples',
+      title: isZh ? '代码示例' : 'Examples',
+      items: [
+        { id: 'python', label: isZh ? 'Python 完整用例' : 'Python Example', badge: 'PY' },
+      ],
+    },
+  ]
+}
 
-const FLAT_SECTIONS: NavItem[] = NAV_GROUPS.flatMap((g) => g.items)
-const VALID_SECTION_IDS = new Set<string>(FLAT_SECTIONS.map((s) => s.id))
+const VALID_SECTION_IDS = new Set<string>([
+  'quickstart',
+  'encryption',
+  'errors',
+  'rsa-public',
+  'report-query',
+  'device-mapping',
+  'color-mapping',
+  'region-mapping',
+  'python',
+])
+
+const MAPPING_SECTION_IDS = new Set<string>([
+  'device-mapping',
+  'color-mapping',
+  'region-mapping',
+])
 
 const CURL_PUBLIC_KEY = `curl https://oms.gigglefone.com/api/v1/utils/rsa/public`
 
@@ -447,19 +482,22 @@ export function ApiDocsPage({ copy, locale }: ApiDocsPageProps) {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false)
 
   const isZh = locale === 'zh-CN' || locale === 'zh-TW'
+  const navGroups = getNavGroups(locale)
+  const flatSections = navGroups.flatMap((g) => g.items)
   const activeSection: ApiSectionId =
     sectionParam && VALID_SECTION_IDS.has(sectionParam)
       ? (sectionParam as ApiSectionId)
       : 'quickstart'
+  const isMappingSection = MAPPING_SECTION_IDS.has(activeSection)
 
   useEffect(() => {
     setMobileMenuOpen(false)
   }, [activeSection])
 
-  const activeIndex = FLAT_SECTIONS.findIndex((s) => s.id === activeSection)
-  const activeNav = FLAT_SECTIONS[activeIndex] || FLAT_SECTIONS[0]
-  const prevNav = activeIndex > 0 ? FLAT_SECTIONS[activeIndex - 1] : null
-  const nextNav = activeIndex < FLAT_SECTIONS.length - 1 ? FLAT_SECTIONS[activeIndex + 1] : null
+  const activeIndex = flatSections.findIndex((s) => s.id === activeSection)
+  const activeNav = flatSections[activeIndex] || flatSections[0]
+  const prevNav = activeIndex > 0 ? flatSections[activeIndex - 1] : null
+  const nextNav = activeIndex < flatSections.length - 1 ? flatSections[activeIndex + 1] : null
 
   const goSection = (id: ApiSectionId) => {
     navigate(id === 'quickstart' ? '/api' : `/api/${id}`)
@@ -491,10 +529,10 @@ export function ApiDocsPage({ copy, locale }: ApiDocsPageProps) {
 
   const renderSidebar = () => (
     <nav aria-label="API Reference" className="space-y-6">
-      {NAV_GROUPS.map((group) => (
-        <div key={group.title.en}>
+      {navGroups.map((group) => (
+        <div key={group.key}>
           <p className="px-2.5 text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
-            {isZh ? group.title.zh : group.title.en}
+            {group.title}
           </p>
           <ul className="mt-2 space-y-0.5">
             {group.items.map((item) => {
@@ -511,7 +549,7 @@ export function ApiDocsPage({ copy, locale }: ApiDocsPageProps) {
                         : 'text-[#6E6E73] hover:bg-black/[0.04] hover:text-[#1D1D1F] dark:text-[#A1A1A6] dark:hover:bg-white/[0.06] dark:hover:text-[#F5F5F7]'
                     }`}
                   >
-                    <span className="truncate">{isZh ? item.label.zh : item.label.en}</span>
+                    <span className="truncate">{item.label}</span>
                     {item.method && renderMethodPill(item.method)}
                     {item.badge && (
                       <span className="shrink-0 rounded bg-[#0071E3]/10 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-[#0066CC] dark:bg-[#2997FF]/15 dark:text-[#2997FF]">
@@ -543,7 +581,7 @@ export function ApiDocsPage({ copy, locale }: ApiDocsPageProps) {
             <span className="font-semibold">API</span>
             <span aria-hidden="true" className="opacity-40">/</span>
             <span className="truncate text-[#6E6E73] dark:text-[#A1A1A6]">
-              {isZh ? activeNav.label.zh : activeNav.label.en}
+              {activeNav.label}
             </span>
           </span>
           <ChevronDown
@@ -570,7 +608,7 @@ export function ApiDocsPage({ copy, locale }: ApiDocsPageProps) {
 
         {/* Right Content Pane */}
         <div className="min-w-0 px-4 py-7 sm:px-8 sm:py-10 lg:px-14 lg:py-12">
-          <div className="mx-auto max-w-[820px]">
+          <div className={`mx-auto ${isMappingSection ? 'max-w-[1040px]' : 'max-w-[820px]'}`}>
             {/* SECTION 1: Quickstart */}
             {activeSection === 'quickstart' && (
               <div className="space-y-6">
@@ -971,7 +1009,15 @@ export function ApiDocsPage({ copy, locale }: ApiDocsPageProps) {
               </div>
             )}
 
-            {/* SECTION 6: Python Example */}
+            {/* SECTION 6: Device / Color / Sales Region Mapping Tables */}
+            {isMappingSection && (
+              <ApiMappingSection
+                section={activeSection as MappingSectionType}
+                locale={locale}
+              />
+            )}
+
+            {/* SECTION 7: Python Example */}
             {activeSection === 'python' && (
               <div className="space-y-6">
                 <div>
@@ -1027,7 +1073,7 @@ export function ApiDocsPage({ copy, locale }: ApiDocsPageProps) {
                   className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-black/[0.08] px-4 py-2.5 text-xs font-medium text-[#1D1D1F] transition-colors hover:border-[#0071E3] hover:text-[#0066CC] dark:border-white/[0.1] dark:text-[#F5F5F7] dark:hover:border-[#2997FF] dark:hover:text-[#2997FF]"
                 >
                   <ChevronLeft className="h-4 w-4 shrink-0" aria-hidden="true" />
-                  <span>{isZh ? prevNav.label.zh : prevNav.label.en}</span>
+                  <span>{prevNav.label}</span>
                 </button>
               ) : (
                 <span />
@@ -1039,7 +1085,7 @@ export function ApiDocsPage({ copy, locale }: ApiDocsPageProps) {
                   onClick={() => goSection(nextNav.id)}
                   className="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-black/[0.08] px-4 py-2.5 text-xs font-medium text-[#1D1D1F] transition-colors hover:border-[#0071E3] hover:text-[#0066CC] dark:border-white/[0.1] dark:text-[#F5F5F7] dark:hover:border-[#2997FF] dark:hover:text-[#2997FF]"
                 >
-                  <span>{isZh ? nextNav.label.zh : nextNav.label.en}</span>
+                  <span>{nextNav.label}</span>
                   <ChevronRight className="h-4 w-4 shrink-0" aria-hidden="true" />
                 </button>
               ) : (
