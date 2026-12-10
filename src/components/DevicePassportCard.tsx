@@ -27,12 +27,12 @@ export function DevicePassportCard({ copy }: DevicePassportCardProps) {
           {/* Left: Real Sanitized Device Digital Identity + ERP Proof */}
           <div className="flex flex-col justify-between border-b border-black/[0.06] p-6 sm:p-8 lg:col-span-5 lg:border-r lg:border-b-0 dark:border-white/[0.08]">
             <div>
-              <div className="flex items-center justify-between gap-2">
-                <span className="font-mono text-[10.5px] font-semibold uppercase tracking-[0.12em] text-[#6E6E73] dark:text-[#8EA2C0]">
+              <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-2">
+                <span className="whitespace-nowrap font-mono text-[10.5px] font-semibold uppercase tracking-[0.1em] text-[#6E6E73] dark:text-[#8EA2C0]">
                   {copy.eyebrow}
                 </span>
-                <span className="inline-flex items-center gap-1 rounded-full bg-emerald-600/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300">
-                  <CheckCircle2 className="h-3 w-3" aria-hidden="true" />
+                <span className="inline-flex shrink-0 items-center gap-1 whitespace-nowrap rounded-full bg-emerald-600/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300">
+                  <CheckCircle2 className="h-3 w-3 shrink-0" aria-hidden="true" />
                   <span>{copy.statusBadge}</span>
                 </span>
               </div>

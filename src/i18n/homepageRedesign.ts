@@ -303,7 +303,7 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
       model: 'iPhone 12',
       spec: '128 GB · SKU [i12 128]',
       imeiMasked: 'IMEI: 353361••••••180',
-      statusBadge: '可售在库 · A3-03',
+      statusBadge: '可售在库',
       metrics: {
         hardwareLabel: '追溯节点',
         hardwareValue: '6 条',
@@ -523,7 +523,7 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
       model: 'iPhone 12',
       spec: '128 GB · SKU [i12 128]',
       imeiMasked: 'IMEI: 353361••••••180',
-      statusBadge: '可售在庫 · A3-03',
+      statusBadge: '可售在庫',
       metrics: {
         hardwareLabel: '追溯節點',
         hardwareValue: '6 筆',
@@ -746,7 +746,7 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
       model: 'iPhone 12',
       spec: '128 GB · SKU [i12 128]',
       imeiMasked: 'IMEI: 353361••••••180',
-      statusBadge: 'In Stock · A3-03',
+      statusBadge: 'In Stock',
       metrics: {
         hardwareLabel: 'Trace Events',
         hardwareValue: '6',
@@ -970,7 +970,7 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
       model: 'iPhone 12',
       spec: '128 GB · SKU [i12 128]',
       imeiMasked: 'IMEI: 353361••••••180',
-      statusBadge: '販売可 · A3-03',
+      statusBadge: '販売可',
       metrics: {
         hardwareLabel: '追跡ログ',
         hardwareValue: '6 件',
@@ -1191,7 +1191,7 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
       model: 'iPhone 12',
       spec: '128 GB · SKU [i12 128]',
       imeiMasked: 'IMEI: 353361••••••180',
-      statusBadge: 'En stock · A3-03',
+      statusBadge: 'En stock',
       metrics: {
         hardwareLabel: 'Eventos ERP',
         hardwareValue: '6',
@@ -1412,7 +1412,7 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
       model: 'iPhone 12',
       spec: '128 GB · SKU [i12 128]',
       imeiMasked: 'IMEI: 353361••••••180',
-      statusBadge: 'En stock · A3-03',
+      statusBadge: 'En stock',
       metrics: {
         hardwareLabel: 'Étapes ERP',
         hardwareValue: '6',
@@ -1633,7 +1633,7 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
       model: 'iPhone 12',
       spec: '128 GB · SKU [i12 128]',
       imeiMasked: 'IMEI: 353361••••••180',
-      statusBadge: 'In stock · A3-03',
+      statusBadge: 'In stock',
       metrics: {
         hardwareLabel: 'Eventi ERP',
         hardwareValue: '6',
