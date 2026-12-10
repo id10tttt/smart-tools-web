@@ -20,12 +20,6 @@ interface HeroProps {
   desktop: DesktopManifest | null
 }
 
-const BARCODE_BARS = [
-  2, 6, 11, 14, 19, 24, 27, 33, 38, 42, 47, 51, 56, 60, 65, 70, 74, 79, 84, 88, 93, 98, 102, 108,
-  112, 117, 122, 126, 132, 136, 141, 145, 150, 155, 160, 165, 170, 174, 179, 184, 189, 194, 199,
-  204, 209, 214, 219, 224, 229, 234,
-]
-
 export function Hero({
   t,
   copy,
@@ -190,39 +184,19 @@ export function Hero({
                     <span>{redesignCopy.labelBadge}</span>
                   </span>
                   <span className="font-mono text-[11px] text-[#6E6E73] dark:text-[#A1A1A6]">
-                    50×30 mm
+                    50×40 mm
                   </span>
                 </div>
 
-                <div className="mt-4 rounded-2xl border border-dashed border-black/15 bg-white p-4 text-[#1D1D1F] dark:border-white/20">
-                  <div className="flex items-baseline justify-between gap-2 border-b border-black/10 pb-2">
-                    <span className="text-[13px] font-bold tracking-tight">iPhone 14 · 128 GB</span>
-                    <span className="rounded bg-[#1D1D1F] px-1.5 py-0.5 font-mono text-[10px] font-semibold text-white">
-                      Grade A
-                    </span>
-                  </div>
-                  <div className="mt-2 grid grid-cols-2 gap-x-2 gap-y-1 font-mono text-[10.5px] text-[#3A3A3C]">
-                    <span>Blue · LL/A</span>
-                    <span className="text-right">Batt 96%</span>
-                  </div>
-                  <div className="mt-2.5 flex flex-col items-center">
-                    <svg viewBox="0 0 240 28" className="h-6 w-full max-w-[220px]" aria-hidden="true">
-                      <g fill="#1D1D1F">
-                        {BARCODE_BARS.map((x, idx) => (
-                          <rect
-                            key={x}
-                            x={x}
-                            y={0}
-                            width={idx % 3 === 0 ? 3 : idx % 2 === 0 ? 1.5 : 2}
-                            height={28}
-                          />
-                        ))}
-                      </g>
-                    </svg>
-                    <span className="mt-1 font-mono text-[10px] tracking-[0.08em] text-[#1D1D1F]">
-                      35•••••••••1409
-                    </span>
-                  </div>
+                <div className="mt-4 overflow-hidden rounded-2xl border border-dashed border-black/15 bg-white p-3 dark:border-white/20">
+                  <img
+                    src="/showcase/thermal-label-50x40.png"
+                    alt={`${redesignCopy.labelBadge} · 50×40 mm`}
+                    width={600}
+                    height={480}
+                    loading="eager"
+                    className="mx-auto block h-auto w-full max-w-[260px]"
+                  />
                 </div>
               </div>
 
