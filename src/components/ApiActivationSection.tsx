@@ -10,7 +10,46 @@ interface ApiActivationSectionProps {
   locale: Locale
 }
 
-const INSTALL_DEPS_CMD = 'pip install pymobiledevice3 requests'
+const INSTALL_DEPS_CMD = `# 方式 A：原生 C 工具链 (libimobiledevice + libideviceactivation)
+brew install libimobiledevice libideviceactivation   # macOS
+# sudo apt install libimobiledevice-utils libideviceactivation-utils  # Debian/Ubuntu
+
+# 方式 B：Python 工具链 (pymobiledevice3，支持 MCInstall Wi-Fi 描述文件 / CloudConfiguration / EraseDevice)
+pip install pymobiledevice3 requests`
+
+const LIBIMOBILE_ACTIVATION_SCRIPT = `#!/usr/bin/env bash
+set -euo pipefail
+
+# 1. 列出已连接的 USB 设备 UDID
+# idevice_id -l
+UDID="\${1:?Usage: $0 <UDID> [WIFI_PROFILE.mobileconfig]}"
+WIFI_PROFILE="\${2:-}"
+
+# 2. 检查当前激活状态，未激活则调用 ideviceactivation 执行激活
+STATE="$(ideviceactivation state -u "$UDID" 2>/dev/null || ideviceinfo -u "$UDID" -k ActivationState)"
+echo "[*] Current ActivationState: $STATE"
+if [[ "$STATE" != *"Activated"* ]]; then
+  ideviceactivation activate -u "$UDID"
+fi
+
+# 3. 与设备建立配对（若尚未配对）
+idevicepair -u "$UDID" pair || true
+
+# 4. 推送 Wi-Fi .mobileconfig 描述文件（可选）
+# 注：原生 libimobiledevice 未内置 MCInstall CLI，macOS 可配合 Apple Configurator (cfgutil)，
+#     跨平台推荐使用 pymobiledevice3 profile install-wifi-profile
+if [ -n "$WIFI_PROFILE" ] && command -v cfgutil >/dev/null 2>&1; then
+  ECID="$(ideviceinfo -u "$UDID" -k UniqueChipID)"
+  cfgutil --ecid "$ECID" install-profile "$WIFI_PROFILE"
+fi
+
+# 5. 广播 Setup Assistant 退出通知（无需重启设备）
+idevicenotificationproxy -u "$UDID" post \\
+  com.apple.purplebuddy.setupdone \\
+  com.apple.purplebuddy.setupexited \\
+  BYSetupAssistantFinishedDarwinNotification
+
+echo "[+] libimobiledevice activation finished for $UDID"`
 
 const BASH_ACTIVATION_SCRIPT = `#!/usr/bin/env bash
 set -euo pipefail
@@ -326,6 +365,30 @@ if __name__ == "__main__":
     ))
     print(result)`
 
+const LIBIMOBILE_ERASE_SCRIPT = `#!/usr/bin/env bash
+set -euo pipefail
+
+# 1. 获取目标设备 UDID
+# idevice_id -l
+UDID="\${1:?Usage: $0 <UDID>}"
+
+# 方式 A（推荐，macOS）：通过 Apple Configurator CLI (cfgutil) 触发 MCInstall EraseDevice
+# 不会重刷固件，速度最快，需先安装 Apple Configurator 并启用命令行工具
+if command -v cfgutil >/dev/null 2>&1; then
+  ECID="$(ideviceinfo -u "$UDID" -k UniqueChipID)"
+  cfgutil --ecid "$ECID" erase
+  exit 0
+fi
+
+# 方式 B（纯 libimobiledevice / idevicerestore）：完整抹除并刷机恢复最新系统
+# 注意：-e 表示抹除所有数据（erase），需要下载对应 IPSW 固件
+idevicerestore -e -u "$UDID"
+
+# 常用辅助指令（重启 / 关机 / 进入恢复模式）：
+# idevicediagnostics -u "$UDID" restart
+# idevicediagnostics -u "$UDID" shutdown
+# ideviceenterrecovery "$UDID"`
+
 const BASH_ERASE_SCRIPT = `#!/usr/bin/env bash
 set -euo pipefail
 
@@ -400,7 +463,7 @@ if __name__ == "__main__":
 
 export function ApiActivationSection({ section, locale }: ApiActivationSectionProps) {
   const c = apiActivationCopy[locale]
-  const [langTab, setLangTab] = useState<'bash' | 'python'>('bash')
+  const [langTab, setLangTab] = useState<'libimobile' | 'bash' | 'python'>('libimobile')
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
 
   const handleCopy = async (key: string, text: string) => {
@@ -417,20 +480,28 @@ export function ApiActivationSection({ section, locale }: ApiActivationSectionPr
 
   const isActivation = section === 'device-activation'
   const activeCode = isActivation
-    ? langTab === 'bash'
-      ? BASH_ACTIVATION_SCRIPT
-      : PYTHON_ACTIVATION_SCRIPT
-    : langTab === 'bash'
-      ? BASH_ERASE_SCRIPT
-      : PYTHON_ERASE_SCRIPT
+    ? langTab === 'libimobile'
+      ? LIBIMOBILE_ACTIVATION_SCRIPT
+      : langTab === 'bash'
+        ? BASH_ACTIVATION_SCRIPT
+        : PYTHON_ACTIVATION_SCRIPT
+    : langTab === 'libimobile'
+      ? LIBIMOBILE_ERASE_SCRIPT
+      : langTab === 'bash'
+        ? BASH_ERASE_SCRIPT
+        : PYTHON_ERASE_SCRIPT
 
   const activeFilename = isActivation
-    ? langTab === 'bash'
-      ? 'activate_ios.sh'
-      : 'activate_ios.py'
-    : langTab === 'bash'
-      ? 'erase_ios.sh'
-      : 'erase_ios.py'
+    ? langTab === 'libimobile'
+      ? 'activate_libimobile.sh'
+      : langTab === 'bash'
+        ? 'activate_pmd3.sh'
+        : 'activate_ios.py'
+    : langTab === 'libimobile'
+      ? 'erase_libimobile.sh'
+      : langTab === 'bash'
+        ? 'erase_pmd3.sh'
+        : 'erase_ios.py'
 
   const params = isActivation ? c.actParams : c.rstParams
   const notes = isActivation ? c.actNotes : c.rstNotes
@@ -589,8 +660,22 @@ export function ApiActivationSection({ section, locale }: ApiActivationSectionPr
           </h2>
           <div
             role="tablist"
-            className="inline-flex rounded-xl border border-black/[0.08] bg-[#FAFAFC] p-1 dark:border-white/[0.1] dark:bg-[#161617]"
+            className="inline-flex flex-wrap rounded-xl border border-black/[0.08] bg-[#FAFAFC] p-1 dark:border-white/[0.1] dark:bg-[#161617]"
           >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={langTab === 'libimobile'}
+              onClick={() => setLangTab('libimobile')}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                langTab === 'libimobile'
+                  ? 'bg-white text-[#1D1D1F] shadow-xs dark:bg-[#2C2C2E] dark:text-[#F5F5F7]'
+                  : 'text-[#6E6E73] hover:text-[#1D1D1F] dark:text-[#A1A1A6] dark:hover:text-[#F5F5F7]'
+              }`}
+            >
+              <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{c.tabLibimobile}</span>
+            </button>
             <button
               type="button"
               role="tab"

@@ -6,6 +6,7 @@ export interface ApiActivationCopy {
   navReset: string
 
   // Common
+  tabLibimobile: string
   tabBash: string
   tabPython: string
   copyCode: string
@@ -48,12 +49,14 @@ const zhCN: ApiActivationCopy = {
   navActivation: '激活与 Wi-Fi 描述文件',
   navReset: '设备重置与抹除',
 
-  tabBash: 'Bash 指令',
+  tabLibimobile: 'libimobiledevice (Bash)',
+  tabBash: 'pymobiledevice3 (Bash)',
   tabPython: 'Python 实现',
   copyCode: '复制代码',
   copied: '已复制',
   prereqTitle: '环境依赖',
-  prereqDesc: '通过 USB 连接目标 iOS 设备（macOS 内置 usbmuxd，Windows 需安装 Apple Mobile Device Support），并安装 pymobiledevice3：',
+  prereqDesc:
+    '通过 USB 连接目标 iOS 设备（macOS 内置 usbmuxd，Windows 需安装 Apple Mobile Device Support），按需安装原生 libimobiledevice 工具链或 pymobiledevice3：',
   paramsTitle: '关键参数说明',
   colParam: '参数',
   colType: '类型',
@@ -149,12 +152,14 @@ const zhTW: ApiActivationCopy = {
   navActivation: '啟用與 Wi-Fi 描述檔',
   navReset: '裝置重置與清除',
 
-  tabBash: 'Bash 指令',
+  tabLibimobile: 'libimobiledevice (Bash)',
+  tabBash: 'pymobiledevice3 (Bash)',
   tabPython: 'Python 實作',
   copyCode: '複製程式碼',
   copied: '已複製',
   prereqTitle: '環境相依套件',
-  prereqDesc: '透過 USB 連接目標 iOS 裝置（macOS 內建 usbmuxd，Windows 需安裝 Apple Mobile Device Support），並安裝 pymobiledevice3：',
+  prereqDesc:
+    '透過 USB 連接目標 iOS 裝置（macOS 內建 usbmuxd，Windows 需安裝 Apple Mobile Device Support），依需求安裝原生 libimobiledevice 工具鏈或 pymobiledevice3：',
   paramsTitle: '關鍵參數說明',
   colParam: '參數',
   colType: '型別',
@@ -249,13 +254,14 @@ const en: ApiActivationCopy = {
   navActivation: 'Activation & Wi-Fi Profile',
   navReset: 'Device Reset & Erase',
 
-  tabBash: 'Bash CLI',
+  tabLibimobile: 'libimobiledevice (Bash)',
+  tabBash: 'pymobiledevice3 (Bash)',
   tabPython: 'Python',
   copyCode: 'Copy code',
   copied: 'Copied',
   prereqTitle: 'Prerequisites',
   prereqDesc:
-    'Connect the target iOS device via USB (macOS includes usbmuxd; Windows requires Apple Mobile Device Support) and install pymobiledevice3:',
+    'Connect the target iOS device via USB (macOS includes usbmuxd; Windows requires Apple Mobile Device Support) and install either native libimobiledevice or pymobiledevice3:',
   paramsTitle: 'Key Parameters',
   colParam: 'Parameter',
   colType: 'Type',
@@ -350,7 +356,8 @@ const ja: ApiActivationCopy = {
   groupTitle: 'アクティベーションと初期化',
   navActivation: 'アクティベーションと Wi-Fi 構成',
   navReset: 'デバイス初期化（消去）',
-  tabBash: 'Bash コマンド',
+  tabLibimobile: 'libimobiledevice (Bash)',
+  tabBash: 'pymobiledevice3 (Bash)',
   tabPython: 'Python 実装',
   copyCode: 'コードをコピー',
   copied: 'コピー済み',
@@ -389,7 +396,8 @@ const fr: ApiActivationCopy = {
   groupTitle: 'Activation & Réinitialisation',
   navActivation: 'Activation & Profil Wi-Fi',
   navReset: 'Réinitialisation / Effacement',
-  tabBash: 'Bash CLI',
+  tabLibimobile: 'libimobiledevice (Bash)',
+  tabBash: 'pymobiledevice3 (Bash)',
   tabPython: 'Python',
   copyCode: 'Copier le code',
   copied: 'Copié',
@@ -428,7 +436,8 @@ const es: ApiActivationCopy = {
   groupTitle: 'Activación y Restablecimiento',
   navActivation: 'Activación y Perfil Wi-Fi',
   navReset: 'Restablecer / Borrar dispositivo',
-  tabBash: 'Bash CLI',
+  tabLibimobile: 'libimobiledevice (Bash)',
+  tabBash: 'pymobiledevice3 (Bash)',
   tabPython: 'Python',
   copyCode: 'Copiar código',
   copied: 'Copiado',
@@ -467,7 +476,8 @@ const it: ApiActivationCopy = {
   groupTitle: 'Attivazione e Ripristino',
   navActivation: 'Attivazione e Profilo Wi-Fi',
   navReset: 'Ripristino / Inizializzazione',
-  tabBash: 'Bash CLI',
+  tabLibimobile: 'libimobiledevice (Bash)',
+  tabBash: 'pymobiledevice3 (Bash)',
   tabPython: 'Python',
   copyCode: 'Copia codice',
   copied: 'Copiato',
