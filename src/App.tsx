@@ -6,6 +6,7 @@ import { resolveIosAppStore } from './config/releases'
 import { useManifests } from './hooks/useManifests'
 import { usePlatformDetect } from './hooks/usePlatformDetect'
 import { homepageRedesignCopy } from './i18n/homepageRedesign'
+import { contactPageCopy } from './i18n/contact'
 import type { ManualTabKey } from './i18n/manual'
 import { productPageCopy } from './i18n/productPage'
 import { apiPageCopy, reportPageCopy } from './i18n/reportAndApi'
@@ -14,6 +15,7 @@ import { detectInitialLocale, saveLocale, translations } from './i18n/translatio
 import { LOCALES, type Locale } from './i18n/types'
 import { ApiDocsPage } from './pages/ApiDocsPage'
 import { CheckDetailPage } from './pages/CheckDetailPage'
+import { ContactPage } from './pages/ContactPage'
 import { DesktopDetailPage } from './pages/DesktopDetailPage'
 import { DownloadsPage } from './pages/DownloadsPage'
 import { LifecycleDetailPage } from './pages/LifecycleDetailPage'
@@ -134,6 +136,8 @@ export function App() {
       document.title = routeCopy.pageTitles.report
     } else if (location.pathname.startsWith('/api')) {
       document.title = routeCopy.pageTitles.api
+    } else if (location.pathname.startsWith('/contact')) {
+      document.title = routeCopy.pageTitles.contact
     } else {
       document.title = pageCopy.pageTitle
     }
@@ -307,6 +311,10 @@ export function App() {
             path="/api/:section"
             element={<ApiDocsPage copy={apiPageCopy[locale]} locale={locale} />}
           />
+          <Route
+            path="/contact"
+            element={<ContactPage copy={contactPageCopy[locale]} />}
+          />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
@@ -375,6 +383,12 @@ export function App() {
                 className="transition-colors hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]"
               >
                 {routeCopy.apiNav}
+              </Link>
+              <Link
+                to="/contact"
+                className="transition-colors hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]"
+              >
+                {routeCopy.contactNav}
               </Link>
             </nav>
             <span className="hidden sm:inline opacity-35" aria-hidden="true">

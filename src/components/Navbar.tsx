@@ -42,6 +42,7 @@ export function Navbar({
     { to: '/docs', label: navCopy.manual, end: false },
     { to: '/report', label: routeCopy.reportNav, end: false },
     { to: '/api', label: routeCopy.apiNav, end: false },
+    { to: '/contact', label: routeCopy.contactNav, end: false },
   ]
 
   useEffect(() => {

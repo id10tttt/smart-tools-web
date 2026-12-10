@@ -6,11 +6,13 @@ import { GiggleCheckSection } from '../components/GiggleCheckSection'
 import { Hero } from '../components/Hero'
 import { InsideGiggleTechSection } from '../components/InsideGiggleTechSection'
 import { InstallGuide } from '../components/InstallGuide'
+import { WhatsAppIcon } from '../components/PlatformIcons'
 import { Reveal } from '../components/Reveal'
 import type { AppStoreResolution } from '../config/releases'
 import type { SiteTheme } from '../config/screenshots'
 import type { DesktopManifest } from '../hooks/useManifests'
 import type { DesktopTabKey, DetectedPlatform } from '../hooks/usePlatformDetect'
+import { contactPageCopy } from '../i18n/contact'
 import { homepageRedesignCopy } from '../i18n/homepageRedesign'
 import type { ManualTabKey } from '../i18n/manual'
 import type { ProductPageCopy } from '../i18n/productPage'
@@ -43,6 +45,7 @@ export function OverviewPage({
 }: OverviewPageProps) {
   const navigate = useNavigate()
   const redesign = homepageRedesignCopy[locale]
+  const contactCopy = contactPageCopy[locale]
   const [quickImei, setQuickImei] = useState('')
 
   const handleReportSubmit = (e: FormEvent) => {
@@ -200,6 +203,18 @@ export function OverviewPage({
               >
                 <Code2 className="h-4 w-4 shrink-0" aria-hidden="true" />
                 <span>{redesign.closingCta.apiBtn}</span>
+              </Link>
+            </div>
+
+            <div className="mt-7 flex flex-wrap items-center justify-center gap-x-2 gap-y-1 text-sm text-[#6E6E73] dark:text-[#A1A1A6]">
+              <span>{contactCopy.homePrompt}</span>
+              <Link
+                to="/contact"
+                className="inline-flex items-center gap-1.5 font-medium text-emerald-700 transition-colors hover:underline dark:text-emerald-400"
+              >
+                <WhatsAppIcon className="h-4 w-4 shrink-0" />
+                <span>{contactCopy.homeLink}</span>
+                <ArrowRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
               </Link>
             </div>
           </div>

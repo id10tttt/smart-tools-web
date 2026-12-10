@@ -4,11 +4,13 @@ export interface SiteRouteCopy {
   overviewNav: string
   reportNav: string
   apiNav: string
+  contactNav: string
   pageTitles: {
     downloads: string
     docs: string
     report: string
     api: string
+    contact: string
   }
   overviewCta: {
     eyebrow: string
@@ -38,11 +40,13 @@ export const siteRouteCopy: Record<Locale, SiteRouteCopy> = {
     overviewNav: 'Overview',
     reportNav: 'Report Lookup',
     apiNav: 'API',
+    contactNav: 'Contact Us',
     pageTitles: {
       downloads: 'Downloads — GiggleTech',
       docs: 'User Manuals — GiggleTech',
       report: 'Report Lookup — GiggleTech',
       api: 'Inspection Report API — GiggleTech',
+      contact: 'Contact Us — GiggleTech',
     },
     overviewCta: {
       eyebrow: 'Get Started',
@@ -71,11 +75,13 @@ export const siteRouteCopy: Record<Locale, SiteRouteCopy> = {
     overviewNav: '概览',
     reportNav: '质检查询',
     apiNav: 'API',
+    contactNav: '联系我们',
     pageTitles: {
       downloads: '下载中心 — GiggleTech',
       docs: '使用手册 — GiggleTech',
       report: '质检报告查询 — GiggleTech',
       api: '质检报告 API — GiggleTech',
+      contact: '联系我们 — GiggleTech',
     },
     overviewCta: {
       eyebrow: '开始使用',
@@ -103,11 +109,13 @@ export const siteRouteCopy: Record<Locale, SiteRouteCopy> = {
     overviewNav: '概覽',
     reportNav: '質檢查詢',
     apiNav: 'API',
+    contactNav: '聯絡我們',
     pageTitles: {
       downloads: '下載中心 — GiggleTech',
       docs: '使用手冊 — GiggleTech',
       report: '質檢報告查詢 — GiggleTech',
       api: '質檢報告 API — GiggleTech',
+      contact: '聯絡我們 — GiggleTech',
     },
     overviewCta: {
       eyebrow: '開始使用',
@@ -135,11 +143,13 @@ export const siteRouteCopy: Record<Locale, SiteRouteCopy> = {
     overviewNav: '概要',
     reportNav: '検品照会',
     apiNav: 'API',
+    contactNav: 'お問い合わせ',
     pageTitles: {
       downloads: 'ダウンロード — GiggleTech',
       docs: '操作マニュアル — GiggleTech',
       report: '検品レポート照会 — GiggleTech',
       api: '検品レポート API — GiggleTech',
+      contact: 'お問い合わせ — GiggleTech',
     },
     overviewCta: {
       eyebrow: '導入ガイド',
@@ -167,11 +177,13 @@ export const siteRouteCopy: Record<Locale, SiteRouteCopy> = {
     overviewNav: 'Aperçu',
     reportNav: 'Rapport',
     apiNav: 'API',
+    contactNav: 'Contact',
     pageTitles: {
       downloads: 'Téléchargements — GiggleTech',
       docs: 'Manuels — GiggleTech',
       report: 'Recherche de rapport — GiggleTech',
       api: 'API de rapport — GiggleTech',
+      contact: 'Nous contacter — GiggleTech',
     },
     overviewCta: {
       eyebrow: 'Démarrer',
@@ -200,11 +212,13 @@ export const siteRouteCopy: Record<Locale, SiteRouteCopy> = {
     overviewNav: 'Resumen',
     reportNav: 'Informes',
     apiNav: 'API',
+    contactNav: 'Contacto',
     pageTitles: {
       downloads: 'Descargas — GiggleTech',
       docs: 'Manuales — GiggleTech',
       report: 'Consulta de informes — GiggleTech',
       api: 'API de informes — GiggleTech',
+      contact: 'Contacto — GiggleTech',
     },
     overviewCta: {
       eyebrow: 'Empezar',
@@ -233,11 +247,13 @@ export const siteRouteCopy: Record<Locale, SiteRouteCopy> = {
     overviewNav: 'Panoramica',
     reportNav: 'Report',
     apiNav: 'API',
+    contactNav: 'Contatti',
     pageTitles: {
       downloads: 'Download — GiggleTech',
       docs: 'Manuali — GiggleTech',
       report: 'Ricerca report — GiggleTech',
       api: 'API Report — GiggleTech',
+      contact: 'Contatti — GiggleTech',
     },
     overviewCta: {
       eyebrow: 'Inizia ora',
