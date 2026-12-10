@@ -159,13 +159,9 @@ export function Hero({
                 </span>
               </div>
 
-              <div className="relative aspect-[1280/820] w-full overflow-hidden rounded-[16px] ring-1 ring-black/[0.06] shadow-[0_18px_48px_-20px_rgba(0,0,0,0.14)] dark:ring-white/[0.1] dark:shadow-[0_24px_60px_-20px_rgba(0,0,0,0.75)]">
-                <ThemedScreenshot
-                  platform="desktop"
-                  file="04-batch-activation.jpg"
-                  locale={locale}
-                  theme={theme}
-                  fallbackSrc="/showcase/01-activate-reset.png"
+              <div className="relative aspect-[1280/820] w-full overflow-hidden rounded-[16px] bg-white ring-1 ring-black/[0.06] shadow-[0_18px_48px_-20px_rgba(0,0,0,0.14)] dark:bg-[#1D1D1F] dark:ring-white/[0.1] dark:shadow-[0_24px_60px_-20px_rgba(0,0,0,0.75)]">
+                <img
+                  src="/showcase/batch-activate-complete.jpg"
                   alt={copy.windowTitle}
                   width={1280}
                   height={820}
@@ -174,6 +170,14 @@ export function Hero({
                   className="block h-full w-full object-cover object-top"
                 />
               </div>
+
+              <p className="mt-3.5 flex items-start gap-2 px-1 text-xs leading-[1.6] text-[#6E6E73] sm:text-[13px] dark:text-[#A1A1A6]">
+                <span
+                  aria-hidden="true"
+                  className="mt-[6px] h-1.5 w-1.5 shrink-0 rounded-full bg-[#0071E3] dark:bg-[#2997FF]"
+                />
+                <span>{redesignCopy.desktopCaption}</span>
+              </p>
             </div>
 
             {/* Supporting Column (4 cols): Thermal Label Output + Giggle Check iOS */}

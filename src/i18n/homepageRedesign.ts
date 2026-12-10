@@ -27,6 +27,7 @@ export interface HomepageRedesignCopy {
     exploreCheck: string
     tags: [string, string, string, string]
     desktopBadge: string
+    desktopCaption: string
     labelBadge: string
     iosBadge: string
     excelBadge: string
@@ -185,6 +186,8 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
       exploreCheck: '探索手机质检',
       tags: ['批量激活', '自动归档', '批量打标', '43 项质检'],
       desktopBadge: 'Giggle Desktop · macOS & Windows',
+      desktopCaption:
+        '勾选「自动激活」后无需手动点击，插上手机一经识别即自动下发激活指令，支持最多 8 台设备同时激活。',
       labelBadge: '热敏标签直出',
       iosBadge: 'Giggle Check · iOS',
       excelBadge: '19 列 Excel 自动归档',
@@ -199,7 +202,8 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
       subtitle: '免登录，直接使用。为设备处理工作台打造。',
       batchActivate: {
         title: '批量激活。',
-        description: '同时连接多台设备，自动完成激活并按日期与批次归档。',
+        description:
+          '勾选「自动激活」后无需手动点击——插上手机一经识别即自动下发激活指令，支持最多 8 台设备同时激活，并按日期与批次自动归档。',
         pill: '按日期与批次自动记录',
       },
       usbReadout: {
@@ -209,10 +213,10 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
         fields: ['IMEI', '序列号 SN', '机型', '容量', '颜色', '电池健康'],
       },
       excelArchive: {
-        title: 'Excel 归档',
+        title: '激活自动归档 Excel',
         number: '19',
-        unit: '列设备信息自动归档',
-        detail: '含 IMEI、SN、电池健康、循环次数、地区版本与 JSON 原始快照。',
+        unit: '列激活记录自动写入',
+        detail: '批量激活完成时自动按日期与批次保存 .xlsx，含 IMEI、SN、电池健康、循环次数、地区版本与 JSON 原始快照。',
       },
       labelPrinting: {
         title: '批量打标。',
@@ -399,6 +403,8 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
       exploreCheck: '探索手機質檢',
       tags: ['批次啟用', '自動歸檔', '標籤列印', '43 項檢測'],
       desktopBadge: 'Giggle Desktop · macOS & Windows',
+      desktopCaption:
+        '勾選「自動啟用」後無需手動點擊，插上手機一經識別即自動下發啟用指令，支援最多 8 台裝置同時啟用。',
       labelBadge: '熱感標籤直出',
       iosBadge: 'Giggle Check · iOS',
       excelBadge: '19 欄 Excel 自動歸檔',
@@ -413,7 +419,8 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
       subtitle: '免登入，直接使用。為裝置處理工作台打造。',
       batchActivate: {
         title: '批次啟用。',
-        description: '同時連接多台裝置，自動完成啟用並依日期與批次歸檔。',
+        description:
+          '勾選「自動啟用」後無需手動點擊——插上手機一經識別即自動下發啟用指令，支援最多 8 台裝置同時啟用，並依日期與批次自動歸檔。',
         pill: '依日期與批次自動記錄',
       },
       usbReadout: {
@@ -423,10 +430,10 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
         fields: ['IMEI', '序號 SN', '機型', '容量', '顏色', '電池健康'],
       },
       excelArchive: {
-        title: 'Excel 歸檔',
+        title: '啟用自動歸檔 Excel',
         number: '19',
-        unit: '欄裝置資訊自動歸檔',
-        detail: '含 IMEI、SN、電池健康、循環次數、地區版本與 JSON 原始快照。',
+        unit: '欄啟用記錄自動寫入',
+        detail: '批次啟用完成時自動依日期與批次儲存 .xlsx，含 IMEI、SN、電池健康、循環次數、地區版本與 JSON 原始快照。',
       },
       labelPrinting: {
         title: '批次列印標籤',
@@ -613,6 +620,8 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
       exploreCheck: 'Explore Giggle Check',
       tags: ['Bulk Activation', 'Auto Archiving', 'Thermal Labels', '43-Point QC'],
       desktopBadge: 'Giggle Desktop · macOS & Windows',
+      desktopCaption:
+        'Enable Auto-activate for hands-free operation—activation starts the moment a phone is detected over USB, supporting up to 8 devices in parallel.',
       labelBadge: 'Thermal Label Output',
       iosBadge: 'Giggle Check · iOS',
       excelBadge: '19-Column Excel Archive',
@@ -628,7 +637,7 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
       batchActivate: {
         title: 'Bulk Activation',
         description:
-          'Connect multiple iPhones at once to activate automatically and archive every batch by date.',
+          'Enable Auto-activate for completely hands-free operation—the moment an iPhone is detected over USB, activation starts automatically. Activate up to 8 devices in parallel and archive every batch by date.',
         pill: 'Auto-logged by date & batch',
       },
       usbReadout: {
@@ -638,10 +647,11 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
         fields: ['IMEI', 'Serial No.', 'Model', 'Storage', 'Color', 'Battery Health'],
       },
       excelArchive: {
-        title: 'Excel Archive',
+        title: 'Auto Excel Archiving',
         number: '19',
-        unit: 'device fields logged automatically',
-        detail: 'Includes IMEI, S/N, battery health, cycle count, region code, and raw JSON.',
+        unit: 'fields saved on activation',
+        detail:
+          'Saved automatically to .xlsx by date and batch during activation—including IMEI, S/N, battery health, cycle count, region code, and raw JSON.',
       },
       labelPrinting: {
         title: 'Automated Label Printing',
@@ -833,6 +843,8 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
       exploreCheck: '端末検査を見る',
       tags: ['一括アクティベーション', '自動アーカイブ', 'ラベル自動印刷', '43項目検査'],
       desktopBadge: 'Giggle Desktop · macOS & Windows',
+      desktopCaption:
+        '「自動アクティベーション」を有効にすれば手動操作不要。USB接続を検知すると自動でアクティベーションを開始し、最大8台同時処理に対応します。',
       labelBadge: 'サーマルラベル出力',
       iosBadge: 'Giggle Check · iOS',
       excelBadge: '19列 Excel 自動記録',
@@ -847,7 +859,8 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
       subtitle: 'アカウント不要で、そのまま端末作業デスクに導入できます。',
       batchActivate: {
         title: '一括アクティベーション',
-        description: '複数台を同時接続して自動アクティベートし、日付・バッチ別に記録します。',
+        description:
+          '「自動アクティベーション」を有効にすれば手動操作は不要。USB接続を検知した瞬間に自動でアクティベーションを開始し、最大8台まで同時処理・日付とバッチ別に自動記録します。',
         pill: '日付・バッチ別に自動記録',
       },
       usbReadout: {
@@ -857,10 +870,11 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
         fields: ['IMEI', 'シリアル番号', 'モデル', '容量', 'カラー', 'バッテリー最大容量'],
       },
       excelArchive: {
-        title: 'Excel 記録',
+        title: 'アクティベーション自動 Excel 記録',
         number: '19',
-        unit: '列の端末情報を自動保存',
-        detail: 'IMEI、SN、バッテリー状態、充放電回数、地域コード、JSONを含む。',
+        unit: '項目をアクティベーション時に自動保存',
+        detail:
+          '一括アクティベーション時に日付・バッチ別で .xlsx へ自動保存。IMEI、SN、バッテリー最大容量、充放電回数、地域コード、JSON を収録。',
       },
       labelPrinting: {
         title: 'サーマルラベル自動印刷',
@@ -1047,6 +1061,8 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
       exploreCheck: 'Explorar Giggle Check',
       tags: ['Activación en lote', 'Archivo automático', 'Etiquetado térmico', '43 pruebas QC'],
       desktopBadge: 'Giggle Desktop · macOS & Windows',
+      desktopCaption:
+        'Activa el modo automático para trabajar sin clics manuales: al detectar cada iPhone por USB, la activación comienza al instante (hasta 8 equipos en paralelo).',
       labelBadge: 'Etiqueta térmica directa',
       iosBadge: 'Giggle Check · iOS',
       excelBadge: 'Archivo Excel de 19 columnas',
@@ -1061,7 +1077,8 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
       subtitle: 'Sin inicio de sesión. Listo para cualquier mesa de trabajo.',
       batchActivate: {
         title: 'Activación en lote',
-        description: 'Conecta varios equipos a la vez, actívalos automáticamente y archiva por fecha y lote.',
+        description:
+          'Activa el modo de activación automática para trabajar sin intervención manual: en cuanto se detecta un iPhone por USB, la activación comienza al instante. Procesa hasta 8 dispositivos a la vez y archiva cada lote por fecha.',
         pill: 'Registro automático por fecha y lote',
       },
       usbReadout: {
@@ -1071,10 +1088,11 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
         fields: ['IMEI', 'Serie SN', 'Modelo', 'Capacidad', 'Color', 'Batería'],
       },
       excelArchive: {
-        title: 'Archivo Excel',
+        title: 'Archivo Excel automático',
         number: '19',
-        unit: 'columnas archivadas automáticamente',
-        detail: 'Incluye IMEI, SN, salud de batería, ciclos, región y respaldo JSON.',
+        unit: 'campos guardados al activar',
+        detail:
+          'Se guarda automáticamente en .xlsx por fecha y lote durante la activación: incluye IMEI, SN, salud de batería, ciclos, región y respaldo JSON.',
       },
       labelPrinting: {
         title: 'Impresión automática de etiquetas',
@@ -1261,6 +1279,8 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
       exploreCheck: 'Découvrir Giggle Check',
       tags: ['Activation en lot', 'Archivage auto', 'Étiquetage thermique', '43 points QC'],
       desktopBadge: 'Giggle Desktop · macOS & Windows',
+      desktopCaption:
+        'Activez l’option automatique pour un flux mains libres : l’activation se lance dès la détection USB, jusqu’à 8 appareils simultanément.',
       labelBadge: 'Étiquette thermique directe',
       iosBadge: 'Giggle Check · iOS',
       excelBadge: 'Archive Excel 19 colonnes',
@@ -1275,7 +1295,8 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
       subtitle: 'Sans connexion requise. Prêt pour votre poste technique.',
       batchActivate: {
         title: 'Activation en lot',
-        description: 'Connectez plusieurs appareils simultanément, activez-les et archivez chaque lot par date.',
+        description:
+          'Activez l’option d’activation automatique pour un fonctionnement mains libres : dès qu’un iPhone est détecté en USB, l’activation se lance instantanément. Traitez jusqu’à 8 appareils en parallèle et archivez chaque lot par date.',
         pill: 'Archivage auto par date et lot',
       },
       usbReadout: {
@@ -1285,10 +1306,11 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
         fields: ['IMEI', 'N° de série', 'Modèle', 'Capacité', 'Couleur', 'Batterie'],
       },
       excelArchive: {
-        title: 'Archive Excel',
+        title: 'Archivage Excel automatique',
         number: '19',
-        unit: 'colonnes archivées automatiquement',
-        detail: 'Inclut IMEI, SN, état batterie, cycles, région et instantané JSON.',
+        unit: 'champs enregistrés à l’activation',
+        detail:
+          'Enregistré automatiquement en .xlsx par date et lot lors de l’activation : IMEI, SN, état batterie, cycles, région et instantané JSON.',
       },
       labelPrinting: {
         title: 'Impression automatique d’étiquettes',
@@ -1475,6 +1497,8 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
       exploreCheck: 'Esplora Giggle Check',
       tags: ['Attivazione in blocco', 'Archivio auto', 'Etichette termiche', '43 test QC'],
       desktopBadge: 'Giggle Desktop · macOS & Windows',
+      desktopCaption:
+        'Attiva la modalità automatica per lavorare senza clic manuali: l’attivazione parte subito al rilevamento USB, fino a 8 dispositivi contemporaneamente.',
       labelBadge: 'Etichetta termica diretta',
       iosBadge: 'Giggle Check · iOS',
       excelBadge: 'Archivio Excel 19 colonne',
@@ -1489,7 +1513,8 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
       subtitle: 'Senza login. Pronto subito per il banco tecnico.',
       batchActivate: {
         title: 'Attivazione in blocco',
-        description: 'Collega più dispositivi insieme, attivali automaticamente e archivia per data e lotto.',
+        description:
+          'Attiva la modalità automatica per lavorare senza clic manuali: appena un iPhone viene rilevato via USB, l’attivazione parte all’istante. Elabora fino a 8 dispositivi in parallelo e archivia ogni lotto per data.',
         pill: 'Registro automatico per data e lotto',
       },
       usbReadout: {
@@ -1499,10 +1524,11 @@ export const homepageRedesignCopy: Record<Locale, HomepageRedesignCopy> = {
         fields: ['IMEI', 'Seriale SN', 'Modello', 'Capacità', 'Colore', 'Batteria'],
       },
       excelArchive: {
-        title: 'Archivio Excel',
+        title: 'Archivio Excel automatico',
         number: '19',
-        unit: 'colonne archiviate automaticamente',
-        detail: 'Include IMEI, SN, stato batteria, cicli, regione e snapshot JSON.',
+        unit: 'campi salvati in attivazione',
+        detail:
+          'Salvato automaticamente in .xlsx per data e lotto durante l’attivazione: include IMEI, SN, stato batteria, cicli, regione e snapshot JSON.',
       },
       labelPrinting: {
         title: 'Stampa automatica di etichette',

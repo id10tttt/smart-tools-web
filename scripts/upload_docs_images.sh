@@ -58,6 +58,8 @@ content_type_for() {
     png|PNG) echo "image/png" ;;
     webp|WEBP) echo "image/webp" ;;
     svg|SVG) echo "image/svg+xml" ;;
+    mp4|MP4) echo "video/mp4" ;;
+    webm|WEBM) echo "video/webm" ;;
     *) echo "application/octet-stream" ;;
   esac
 }
@@ -65,7 +67,7 @@ content_type_for() {
 FILES=()
 while IFS= read -r -d '' file_path; do
   FILES+=("${file_path}")
-done < <(find "${DOCS_ASSETS_DIR}" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.svg' \) -print0 | sort -z)
+done < <(find "${DOCS_ASSETS_DIR}" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.svg' -o -iname '*.mp4' -o -iname '*.webm' \) -print0 | sort -z)
 
 if [[ ${#FILES[@]} -eq 0 ]]; then
   echo "未在 ${DOCS_ASSETS_DIR} 中找到可上传的图片" >&2
