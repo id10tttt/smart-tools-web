@@ -1,13 +1,17 @@
-import { Link } from 'react-router-dom'
-import { ArrowRight, BookOpen, Download } from 'lucide-react'
-import { DesktopShowcase } from '../components/DesktopShowcase'
+import { type FormEvent, useState } from 'react'
+import { Link, useNavigate } from 'react-router-dom'
+import { ArrowRight, BookOpen, Code2, Download, Search } from 'lucide-react'
+import { DesktopBentoSection } from '../components/DesktopBentoSection'
 import { GiggleCheckSection } from '../components/GiggleCheckSection'
-import { GigglePdaSection } from '../components/GigglePdaSection'
 import { Hero } from '../components/Hero'
-import type { SiteTheme } from '../config/screenshots'
+import { InsideGiggleTechSection } from '../components/InsideGiggleTechSection'
+import { InstallGuide } from '../components/InstallGuide'
+import { Reveal } from '../components/Reveal'
 import type { AppStoreResolution } from '../config/releases'
+import type { SiteTheme } from '../config/screenshots'
 import type { DesktopManifest } from '../hooks/useManifests'
 import type { DesktopTabKey, DetectedPlatform } from '../hooks/usePlatformDetect'
+import { homepageRedesignCopy } from '../i18n/homepageRedesign'
 import type { ManualTabKey } from '../i18n/manual'
 import type { ProductPageCopy } from '../i18n/productPage'
 import type { SiteRouteCopy } from '../i18n/siteRoutes'
@@ -29,7 +33,6 @@ interface OverviewPageProps {
 export function OverviewPage({
   t,
   pageCopy,
-  routeCopy,
   locale,
   theme,
   platform,
@@ -38,12 +41,27 @@ export function OverviewPage({
   iosStore,
   onJumpToManual,
 }: OverviewPageProps) {
+  const navigate = useNavigate()
+  const redesign = homepageRedesignCopy[locale]
+  const [quickImei, setQuickImei] = useState('')
+
+  const handleReportSubmit = (e: FormEvent) => {
+    e.preventDefault()
+    const cleaned = quickImei.replace(/\s+/g, '')
+    if (cleaned) {
+      navigate(`/report?imei=${encodeURIComponent(cleaned)}`)
+    } else {
+      navigate('/report')
+    }
+  }
+
   return (
     <>
-      {/* 1. Hero: Batch Activate iPhone -> Auto-Generate Excel */}
+      {/* Hero: Focused on Software Products */}
       <Hero
         t={t}
         copy={pageCopy.hero}
+        redesignCopy={redesign.hero}
         locale={locale}
         theme={theme}
         platform={platform}
@@ -51,62 +69,141 @@ export function OverviewPage({
         desktop={desktop}
       />
 
-      {/* 2. Desktop Tools: Batch Activate & Excel, USB Readout, Label Printing */}
-      <DesktopShowcase
-        copy={pageCopy.desktopTools}
+      {/* Chapter 01 Divider: PRODUCTS */}
+      <div className="border-t border-black/[0.06] bg-white pt-16 sm:pt-20 dark:border-white/[0.08] dark:bg-black">
+        <div className="mx-auto max-w-[1280px] px-4 text-center sm:px-6 lg:px-8 2xl:max-w-[1440px]">
+          <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#6E6E73] dark:text-[#A1A1A6]">
+            {redesign.productsSection.eyebrow}
+          </p>
+          <p className="mt-2 text-lg font-medium text-[#1D1D1F] sm:text-xl dark:text-[#F5F5F7]">
+            {redesign.productsSection.title}
+          </p>
+        </div>
+      </div>
+
+      {/* 01-A. Giggle Desktop: Asymmetric Bento Grid */}
+      <DesktopBentoSection
+        copy={redesign.desktopBento}
         locale={locale}
         theme={theme}
         onJumpToManual={onJumpToManual}
       />
 
-      {/* 3. Giggle Check: iOS Functional Tests, Cosmetic Grading & Report */}
+      {/* 01-B. Giggle Check: 43-Point Compact Showcase + Collapsible Matrix */}
       <GiggleCheckSection
         copy={pageCopy.giggleCheck}
+        compactCopy={redesign.checkCompact}
         locale={locale}
         theme={theme}
         iosStore={iosStore}
         onJumpToManual={onJumpToManual}
+        compact
       />
 
-      {/* 4. Giggle ERP & PDA: End-to-End Procurement-to-Outbound Operations */}
-      <GigglePdaSection
-        copy={pageCopy.gigglePda}
-        locale={locale}
-        onJumpToManual={onJumpToManual}
+      {/* Brand Manifesto Transition: Products -> Inside GiggleTech */}
+      <section className="bg-white py-20 sm:py-28 lg:py-32 dark:bg-black">
+        <Reveal className="mx-auto max-w-3xl px-4 text-center sm:px-6">
+          <p className="font-mono text-xs font-semibold uppercase tracking-[0.14em] text-[#6E6E73] dark:text-[#A1A1A6]">
+            {redesign.manifesto.eyebrow}
+          </p>
+          <h2 className="mt-4 text-balance text-3xl font-semibold leading-[1.15] tracking-[-0.028em] text-[#1D1D1F] sm:text-[42px] dark:text-[#F5F5F7]">
+            {redesign.manifesto.title}
+          </h2>
+          <p className="mx-auto mt-5 max-w-2xl text-pretty text-base leading-[1.7] text-[#6E6E73] sm:text-lg dark:text-[#A1A1A6]">
+            {redesign.manifesto.body}
+          </p>
+        </Reveal>
+      </section>
+
+      {/* Chapter 02: INSIDE GIGGLETECH (Dark Control Architecture + Device Passport) */}
+      <InsideGiggleTechSection
+        copy={redesign.insideGiggleTech}
+        passportCopy={redesign.devicePassport}
       />
 
-      {/* 5. Closing CTA Strip -> Downloads & User Manuals */}
-      <section className="bg-white py-16 sm:py-24 dark:bg-black">
-        <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 2xl:max-w-[1440px]">
-          <div className="apple-card mx-auto max-w-4xl px-6 py-10 text-center sm:px-12 sm:py-14">
-            <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#0066CC] dark:text-[#2997FF]">
-              {routeCopy.overviewCta.eyebrow}
+      {/* Quick IMEI Report Lookup Strip */}
+      <section className="bg-[#F5F5F7] py-16 sm:py-24 dark:bg-[#111113]">
+        <Reveal className="mx-auto max-w-3xl px-4 text-center sm:px-6">
+          <h2 className="text-balance text-2xl font-semibold tracking-[-0.025em] text-[#1D1D1F] sm:text-4xl dark:text-[#F5F5F7]">
+            {redesign.reportStrip.title}
+          </h2>
+          <p className="mx-auto mt-3 max-w-xl text-pretty text-sm leading-[1.6] text-[#6E6E73] sm:text-base dark:text-[#A1A1A6]">
+            {redesign.reportStrip.subtitle}
+          </p>
+
+          <form
+            onSubmit={handleReportSubmit}
+            className="mx-auto mt-8 flex max-w-lg flex-col gap-3 sm:flex-row"
+          >
+            <div className="relative flex-1">
+              <Search
+                className="pointer-events-none absolute top-1/2 left-4 h-4 w-4 -translate-y-1/2 text-[#6E6E73] dark:text-[#A1A1A6]"
+                aria-hidden="true"
+              />
+              <input
+                type="text"
+                inputMode="numeric"
+                value={quickImei}
+                onChange={(e) => setQuickImei(e.target.value)}
+                placeholder={redesign.reportStrip.placeholder}
+                aria-label={redesign.reportStrip.placeholder}
+                className="h-12 w-full rounded-full border border-black/[0.1] bg-white pr-4 pl-11 font-mono text-sm text-[#1D1D1F] placeholder:font-sans placeholder:text-[#6E6E73] focus:border-[#0071E3] focus:outline-none focus:ring-2 focus:ring-[#0071E3]/20 dark:border-white/[0.14] dark:bg-[#1D1D1F] dark:text-[#F5F5F7] dark:placeholder:text-[#A1A1A6]"
+              />
+            </div>
+            <button
+              type="submit"
+              className="apple-btn-primary h-12 shrink-0 px-7 text-sm"
+            >
+              <span>{redesign.reportStrip.button}</span>
+              <ArrowRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </form>
+        </Reveal>
+      </section>
+
+      {/* Frequently Asked Questions (QA) */}
+      <InstallGuide t={t} />
+
+      {/* Closing CTA Strip: Public Software, Docs & API */}
+      <section className="border-t border-black/[0.06] bg-[#F5F5F7] py-20 sm:py-28 dark:border-white/[0.08] dark:bg-[#111113]">
+        <Reveal className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 2xl:max-w-[1440px]">
+          <div className="mx-auto max-w-3xl text-center">
+            <p className="font-mono text-xs font-semibold uppercase tracking-[0.12em] text-[#0066CC] dark:text-[#2997FF]">
+              {redesign.closingCta.eyebrow}
             </p>
-            <h2 className="mt-3 text-balance text-2xl font-semibold tracking-[-0.025em] text-[#1D1D1F] sm:text-4xl sm:leading-[1.12] dark:text-[#F5F5F7]">
-              {routeCopy.overviewCta.title}
+            <h2 className="mt-3 text-balance text-3xl font-semibold tracking-[-0.028em] text-[#1D1D1F] sm:text-5xl dark:text-[#F5F5F7]">
+              {redesign.closingCta.title}
             </h2>
-            <p className="mx-auto mt-3.5 max-w-xl text-pretty text-sm leading-[1.6] text-[#6E6E73] sm:text-base dark:text-[#A1A1A6]">
-              {routeCopy.overviewCta.subtitle}
+            <p className="mx-auto mt-4 max-w-xl text-pretty text-sm leading-[1.6] text-[#6E6E73] sm:text-base dark:text-[#A1A1A6]">
+              {redesign.closingCta.subtitle}
             </p>
-            <div className="mt-7 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
+
+            <div className="mt-8 flex flex-col items-center justify-center gap-3 sm:flex-row sm:gap-4">
               <Link
                 to="/downloads"
-                className="apple-btn-primary w-full px-7 py-3 text-sm sm:w-auto"
+                className="apple-btn-primary w-full px-7 py-3.5 text-sm sm:w-auto"
               >
                 <Download className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{routeCopy.overviewCta.downloadsBtn}</span>
+                <span>{redesign.closingCta.downloadsBtn}</span>
                 <ArrowRight className="h-4 w-4 shrink-0 opacity-85" aria-hidden="true" />
               </Link>
               <Link
                 to="/docs"
-                className="apple-btn-secondary w-full px-7 py-3 text-sm sm:w-auto"
+                className="apple-btn-secondary w-full px-6 py-3.5 text-sm sm:w-auto"
               >
                 <BookOpen className="h-4 w-4 shrink-0" aria-hidden="true" />
-                <span>{routeCopy.overviewCta.docsBtn}</span>
+                <span>{redesign.closingCta.docsBtn}</span>
+              </Link>
+              <Link
+                to="/api"
+                className="apple-btn-secondary w-full px-6 py-3.5 text-sm sm:w-auto"
+              >
+                <Code2 className="h-4 w-4 shrink-0" aria-hidden="true" />
+                <span>{redesign.closingCta.apiBtn}</span>
               </Link>
             </div>
           </div>
-        </div>
+        </Reveal>
       </section>
     </>
   )

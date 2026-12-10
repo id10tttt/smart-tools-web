@@ -6,14 +6,16 @@ import { MobileCards } from '../components/MobileCards'
 import type { AppStoreResolution } from '../config/releases'
 import type { AndroidManifest, DesktopManifest } from '../hooks/useManifests'
 import type { DesktopTabKey } from '../hooks/usePlatformDetect'
+import { homepageRedesignCopy } from '../i18n/homepageRedesign'
 import type { ProductPageCopy } from '../i18n/productPage'
 import type { SiteRouteCopy } from '../i18n/siteRoutes'
-import type { Translations } from '../i18n/types'
+import type { Locale, Translations } from '../i18n/types'
 
 interface DownloadsPageProps {
   t: Translations
   pageCopy: ProductPageCopy
   routeCopy: SiteRouteCopy
+  locale: Locale
   desktop: DesktopManifest | null
   android: AndroidManifest | null
   loading: boolean
@@ -29,6 +31,7 @@ export function DownloadsPage({
   t,
   pageCopy,
   routeCopy,
+  locale,
   desktop,
   android,
   loading,
@@ -39,6 +42,7 @@ export function DownloadsPage({
   iosStore,
   isWeChat,
 }: DownloadsPageProps) {
+  const downloadGroups = homepageRedesignCopy[locale].downloadsGroups
   return (
     <>
       <section
@@ -81,6 +85,9 @@ export function DownloadsPage({
           </div>
 
           <div className="mt-10 sm:mt-14">
+            <div className="mb-4 inline-flex items-center gap-2 rounded-full bg-emerald-600/10 px-3 py-1 text-xs font-semibold text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300">
+              <span>{downloadGroups.publicBadge}</span>
+            </div>
             <DesktopCard
               t={t}
               heading={pageCopy.downloads.desktopHeading}
@@ -95,6 +102,8 @@ export function DownloadsPage({
               t={t}
               heading={pageCopy.downloads.mobileHeading}
               pdaRequirementNote={pageCopy.downloads.pdaRequirementNote}
+              publicBadge={downloadGroups.publicBadge}
+              internalBadge={downloadGroups.internalBadge}
               android={android}
               loading={loading}
               androidError={androidError}

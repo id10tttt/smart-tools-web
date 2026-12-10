@@ -16,6 +16,9 @@
     --apple-blue: #0071E3;
     --apple-blue-hover: #0077ED;
     --apple-link: #0066CC;
+    --giggle-amber: #EC921A;
+    --giggle-amber-text: #B4690E;
+    --giggle-obsidian: #0B111C;
     --apple-border: rgba(0, 0, 0, 0.08);
   }
 
@@ -25,10 +28,13 @@
     --apple-surface: #1D1D1F;
     --apple-text: #F5F5F7;
     --apple-text-secondary: #A1A1A6;
-    --apple-text-tertiary: #86868B;
+    --apple-text-tertiary: #A1A1A6;
     --apple-blue: #0071E3;
     --apple-blue-hover: #0077ED;
     --apple-link: #2997FF;
+    --giggle-amber: #F5A623;
+    --giggle-amber-text: #F5A623;
+    --giggle-obsidian: #0E1525;
     --apple-border: rgba(255, 255, 255, 0.12);
   }
 

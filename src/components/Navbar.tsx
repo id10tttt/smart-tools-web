@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink } from 'react-router-dom'
 import { ArrowUpRight, Check, ChevronDown, Globe, Menu, Moon, Sun, X } from 'lucide-react'
+import { homepageRedesignCopy } from '../i18n/homepageRedesign'
 import type { ProductPageCopy } from '../i18n/productPage'
 import type { SiteRouteCopy } from '../i18n/siteRoutes'
 import { LOCALES, type Locale, type Translations } from '../i18n/types'
@@ -32,9 +33,11 @@ export function Navbar({
   const dropdownRef = useRef<HTMLDivElement>(null)
 
   const currentLocaleMeta = LOCALES.find((item) => item.code === locale) || LOCALES[0]
+  const redesignNav = homepageRedesignCopy[locale].nav
 
   const navItems = [
     { to: '/', label: routeCopy.overviewNav, end: true },
+    { to: '/lifecycle', label: redesignNav.lifecycle, end: false },
     { to: '/downloads', label: navCopy.downloads, end: false },
     { to: '/docs', label: navCopy.manual, end: false },
     { to: '/report', label: routeCopy.reportNav, end: false },

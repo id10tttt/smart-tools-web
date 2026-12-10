@@ -21,6 +21,8 @@ interface MobileCardsProps {
   t: Translations
   heading: string
   pdaRequirementNote: string
+  publicBadge?: string
+  internalBadge?: string
   android: AndroidManifest | null
   loading: boolean
   androidError: boolean
@@ -33,6 +35,8 @@ export function MobileCards({
   t,
   heading,
   pdaRequirementNote,
+  publicBadge,
+  internalBadge,
   android,
   loading,
   androidError,
@@ -69,11 +73,18 @@ export function MobileCards({
         {/* iOS Quality Inspection Card (Giggle Check) */}
         <article className="apple-card-alt flex flex-col justify-between p-6 sm:p-8">
           <div>
-            <div className="flex items-center justify-between gap-3">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.06em] text-[#1D1D1F] dark:text-[#F5F5F7]">
-                <AppleIcon className="h-3.5 w-3.5" />
-                <span>{t.ios.badge}</span>
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.06em] text-[#1D1D1F] dark:text-[#F5F5F7]">
+                  <AppleIcon className="h-3.5 w-3.5" />
+                  <span>{t.ios.badge}</span>
+                </span>
+                {publicBadge && (
+                  <span className="rounded-full bg-emerald-600/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-700 dark:bg-emerald-400/15 dark:text-emerald-300">
+                    {publicBadge}
+                  </span>
+                )}
+              </div>
               <span className="inline-flex items-center gap-1 font-mono text-xs text-[#6E6E73] dark:text-[#A1A1A6]">
                 <Globe2 className="h-3 w-3" aria-hidden="true" />
                 {t.ios.storefrontLabel}: {iosStore.storefrontCode}
@@ -143,11 +154,18 @@ export function MobileCards({
         {/* Android PDA Card (Giggle PDA) */}
         <article className="apple-card-alt flex flex-col justify-between p-6 sm:p-8">
           <div>
-            <div className="flex items-center justify-between gap-3">
-              <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.06em] text-[#0066CC] dark:text-[#2997FF]">
-                <AndroidIcon className="h-3.5 w-3.5" />
-                <span>{t.android.badge}</span>
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <span className="inline-flex items-center gap-1.5 text-xs font-semibold uppercase tracking-[0.06em] text-[#0066CC] dark:text-[#2997FF]">
+                  <AndroidIcon className="h-3.5 w-3.5" />
+                  <span>{t.android.badge}</span>
+                </span>
+                {internalBadge && (
+                  <span className="rounded-full bg-[#EC921A]/12 px-2.5 py-0.5 text-[11px] font-medium text-[#B4690E] dark:bg-[#F5A623]/15 dark:text-[#F5A623]">
+                    {internalBadge}
+                  </span>
+                )}
+              </div>
               <span className="font-mono text-xs text-[#6E6E73] dark:text-[#A1A1A6]">
                 {t.android.requirement}
               </span>

@@ -206,6 +206,10 @@ export const translations: Record<Locale, Translations> = {
       subtitle: 'Frequently asked questions about installation, verification, and device diagnostics.',
       items: [
         {
+          question: 'Why does the detected phone battery health differ from iOS Settings or other tools?',
+          answer: 'Giggle Desktop calculates battery health from the device’s raw diagnostics fields using the ratio of current max charge capacity to design capacity: NominalChargeCapacity / DesignCapacity × 100% (falling back to AppleRawMaxCapacity or FullChargeCapacity if NominalChargeCapacity is unavailable). Because iOS Settings uses Apple’s internal calibrated estimate and different tools may read different capacity fields or apply different rounding rules, a slight difference is normal.',
+        },
+        {
           question: 'How do I choose between macOS Apple Silicon and Intel?',
           answer: 'Click the Apple icon in the top-left corner of your screen and open "About This Mac". If you see an Apple M-series chip, download Apple Silicon (arm64). If it says Intel, download Intel (x86_64).',
         },
@@ -220,10 +224,6 @@ export const translations: Record<Locale, Translations> = {
         {
           question: 'How do I verify the SHA-256 checksum of a downloaded file?',
           answer: 'On macOS or Linux, run "shasum -a 256 <file>" in Terminal. On Windows PowerShell, run "Get-FileHash <file> -Algorithm SHA256" and compare the output with the SHA-256 shown on this page.',
-        },
-        {
-          question: 'Why does the detected phone battery health differ from iOS Settings or other tools?',
-          answer: 'Giggle Desktop calculates battery health from the device’s raw diagnostics fields using the ratio of current max charge capacity to design capacity: NominalChargeCapacity / DesignCapacity × 100% (falling back to AppleRawMaxCapacity or FullChargeCapacity if NominalChargeCapacity is unavailable). Because iOS Settings uses Apple’s internal calibrated estimate and different tools may read different capacity fields or apply different rounding rules, a slight difference is normal.',
         },
       ],
     },
@@ -394,6 +394,10 @@ export const translations: Record<Locale, Translations> = {
       subtitle: '关于各平台客户端安装、校验及设备检测的常见问题说明。',
       items: [
         {
+          question: '为什么获取到的手机电池健康度与系统设置或其他工具有差异？',
+          answer: 'Giggle 桌面端计算电池健康度使用的是设备底层诊断接口返回的「标称满充容量（当前剩余最大容量）」与「设计电池容量」，默认公式为 NominalChargeCapacity / DesignCapacity × 100%（当 NominalChargeCapacity 不可用时，依次回退使用 AppleRawMaxCapacity 或 FullChargeCapacity）。由于 iOS 系统设置中的“最大容量”采用了苹果内部校准算法，且不同工具选取的容量字段或取整方式可能不同，因此数值出现轻微差异属于正常现象。',
+        },
+        {
           question: 'macOS 如何区分 Apple Silicon 和 Intel 版本？',
           answer: '点击屏幕左上角苹果图标 →「关于本机」。若显示 Apple M 系列芯片，请选择 Apple Silicon（arm64）版本；若显示 Intel 处理器，请选择 Intel（x86_64）版本。',
         },
@@ -408,10 +412,6 @@ export const translations: Record<Locale, Translations> = {
         {
           question: '如何校验下载文件的 SHA-256？',
           answer: '在 macOS / Linux 终端执行 shasum -a 256 <文件名>，或在 Windows PowerShell 中执行 Get-FileHash <文件名> -Algorithm SHA256，与页面展示的校验值比对一致即可确认文件完整无篡改。',
-        },
-        {
-          question: '为什么获取到的手机电池健康度与系统设置或其他工具有差异？',
-          answer: 'Giggle 桌面端计算电池健康度使用的是设备底层诊断接口返回的「标称满充容量（当前剩余最大容量）」与「设计电池容量」，默认公式为 NominalChargeCapacity / DesignCapacity × 100%（当 NominalChargeCapacity 不可用时，依次回退使用 AppleRawMaxCapacity 或 FullChargeCapacity）。由于 iOS 系统设置中的“最大容量”采用了苹果内部校准算法，且不同工具选取的容量字段或取整方式可能不同，因此数值出现轻微差异属于正常现象。',
         },
       ],
     },
@@ -582,6 +582,10 @@ export const translations: Record<Locale, Translations> = {
       subtitle: '關於各平台安裝、驗證與裝置檢測的常見問題說明。',
       items: [
         {
+          question: '為什麼讀取到的手機電池健康度與系統設定或其他工具有差異？',
+          answer: 'Giggle 桌面端計算電池健康度是依據裝置底層診斷資料中的「標稱滿充電量（目前剩餘最大容量）」與「設計電池容量」，預設公式為 NominalChargeCapacity / DesignCapacity × 100%（若 NominalChargeCapacity 無法取得，會依序回退使用 AppleRawMaxCapacity 或 FullChargeCapacity）。由於 iOS 系統設定採用 Apple 內部校準演算法，且不同工具採用的欄位與進位規則可能不同，因此出現輕微差異屬於正常現象。',
+        },
+        {
           question: '如何區分 macOS Apple Silicon 與 Intel 版本？',
           answer: '點擊螢幕左上角蘋果圖示 →「關於這台 Mac」。若顯示 Apple M 系列晶片，請選擇 Apple Silicon（arm64）；若顯示 Intel 處理器，請選擇 Intel（x86_64）。',
         },
@@ -596,10 +600,6 @@ export const translations: Record<Locale, Translations> = {
         {
           question: '如何驗證下載檔案的 SHA-256？',
           answer: '在 macOS / Linux 終端機執行 shasum -a 256 <檔案名稱>，或在 Windows PowerShell 執行 Get-FileHash <檔案名稱> -Algorithm SHA256，並與本頁顯示的數值比對。',
-        },
-        {
-          question: '為什麼讀取到的手機電池健康度與系統設定或其他工具有差異？',
-          answer: 'Giggle 桌面端計算電池健康度是依據裝置底層診斷資料中的「標稱滿充電量（目前剩餘最大容量）」與「設計電池容量」，預設公式為 NominalChargeCapacity / DesignCapacity × 100%（若 NominalChargeCapacity 無法取得，會依序回退使用 AppleRawMaxCapacity 或 FullChargeCapacity）。由於 iOS 系統設定採用 Apple 內部校準演算法，且不同工具採用的欄位與進位規則可能不同，因此出現輕微差異屬於正常現象。',
         },
       ],
     },
@@ -770,6 +770,10 @@ export const translations: Record<Locale, Translations> = {
       subtitle: '導入・ファイル検証・端末診断に関するよくある質問をまとめています。',
       items: [
         {
+          question: '取得したスマートフォンのバッテリー最大容量（健康度）が iOS の設定や他ツールと異なるのはなぜですか？',
+          answer: 'Giggle デスクトップでは、端末の診断データから「現在の公称満充電容量」と「設計容量」を読み取り、NominalChargeCapacity / DesignCapacity × 100% の式でバッテリー健康度を算出しています（NominalChargeCapacity が取得できない場合は AppleRawMaxCapacity、次に FullChargeCapacity にフォールバックします）。iOS の設定画面では Apple 独自の補正アルゴリズムが使われており、ツールごとに参照する項目や端数処理も異なるため、わずかな差異が生じるのは正常です。',
+        },
+        {
           question: 'macOS の Apple Silicon 版と Intel 版の見分け方は？',
           answer: '画面左上の Apple メニュー →「この Mac について」を開き、Apple M シリーズチップと表示されていれば Apple Silicon (arm64)、Intel と表示されていれば Intel (x86_64) を選択してください。',
         },
@@ -784,10 +788,6 @@ export const translations: Record<Locale, Translations> = {
         {
           question: 'ダウンロードしたファイルの SHA-256 を確認する方法は？',
           answer: 'macOS / Linux ではターミナルで「shasum -a 256 <ファイル>」、Windows PowerShell では「Get-FileHash <ファイル> -Algorithm SHA256」を実行し、本ページの値と比較してください。',
-        },
-        {
-          question: '取得したスマートフォンのバッテリー最大容量（健康度）が iOS の設定や他ツールと異なるのはなぜですか？',
-          answer: 'Giggle デスクトップでは、端末の診断データから「現在の公称満充電容量」と「設計容量」を読み取り、NominalChargeCapacity / DesignCapacity × 100% の式でバッテリー健康度を算出しています（NominalChargeCapacity が取得できない場合は AppleRawMaxCapacity、次に FullChargeCapacity にフォールバックします）。iOS の設定画面では Apple 独自の補正アルゴリズムが使われており、ツールごとに参照する項目や端数処理も異なるため、わずかな差異が生じるのは正常です。',
         },
       ],
     },
@@ -958,6 +958,10 @@ export const translations: Record<Locale, Translations> = {
       subtitle: 'Questions fréquentes sur l’installation, la vérification et le diagnostic des appareils.',
       items: [
         {
+          question: 'Pourquoi la santé de la batterie détectée diffère-t-elle des réglages iOS ou d’autres outils ?',
+          answer: 'Giggle Desktop calcule la santé de la batterie à partir des données de diagnostic brutes de l’appareil en divisant la capacité de charge maximale actuelle par la capacité nominale d’origine : NominalChargeCapacity / DesignCapacity × 100 % (avec repli sur AppleRawMaxCapacity puis FullChargeCapacity si NominalChargeCapacity est indisponible). Les réglages iOS utilisant l’algorithme calibré d’Apple et chaque outil pouvant appliquer des champs ou règles d’arrondi différents, un léger écart est tout à fait normal.',
+        },
+        {
           question: 'Comment choisir entre macOS Apple Silicon et Intel ?',
           answer: 'Ouvrez le menu Pomme en haut à gauche puis « À propos de ce Mac ». Si une puce Apple série M apparaît, choisissez Apple Silicon (arm64) ; sinon, choisissez Intel (x86_64).',
         },
@@ -972,10 +976,6 @@ export const translations: Record<Locale, Translations> = {
         {
           question: 'Comment vérifier l’empreinte SHA-256 d’un fichier téléchargé ?',
           answer: 'Sur macOS/Linux, exécutez « shasum -a 256 <fichier> ». Sur Windows PowerShell, exécutez « Get-FileHash <fichier> -Algorithm SHA256 » et comparez le résultat.',
-        },
-        {
-          question: 'Pourquoi la santé de la batterie détectée diffère-t-elle des réglages iOS ou d’autres outils ?',
-          answer: 'Giggle Desktop calcule la santé de la batterie à partir des données de diagnostic brutes de l’appareil en divisant la capacité de charge maximale actuelle par la capacité nominale d’origine : NominalChargeCapacity / DesignCapacity × 100 % (avec repli sur AppleRawMaxCapacity puis FullChargeCapacity si NominalChargeCapacity est indisponible). Les réglages iOS utilisant l’algorithme calibré d’Apple et chaque outil pouvant appliquer des champs ou règles d’arrondi différents, un léger écart est tout à fait normal.',
         },
       ],
     },
@@ -1146,6 +1146,10 @@ export const translations: Record<Locale, Translations> = {
       subtitle: 'Preguntas frecuentes sobre instalación, verificación y diagnóstico de dispositivos.',
       items: [
         {
+          question: '¿Por qué la salud de la batería detectada difiere de los ajustes de iOS o de otras herramientas?',
+          answer: 'Giggle Desktop calcula la salud de la batería a partir de los campos de diagnóstico del dispositivo dividiendo la capacidad máxima de carga actual entre la capacidad de diseño: NominalChargeCapacity / DesignCapacity × 100 % (usando AppleRawMaxCapacity o FullChargeCapacity como respaldo si NominalChargeCapacity no está disponible). Dado que los ajustes de iOS emplean el algoritmo calibrado de Apple y otras herramientas pueden usar campos o reglas de redondeo distintas, una pequeña diferencia es normal.',
+        },
+        {
           question: '¿Cómo saber si mi Mac usa Apple Silicon o Intel?',
           answer: 'Haz clic en el icono de Apple en la esquina superior izquierda → "Acerca de este Mac". Si indica un chip Apple serie M, descarga Apple Silicon (arm64); si indica Intel, descarga Intel (x86_64).',
         },
@@ -1160,10 +1164,6 @@ export const translations: Record<Locale, Translations> = {
         {
           question: '¿Cómo verifico la suma SHA-256 de un archivo descargado?',
           answer: 'En macOS o Linux ejecuta "shasum -a 256 <archivo>". En Windows PowerShell ejecuta "Get-FileHash <archivo> -Algorithm SHA256" y compáralo con el hash mostrado en esta página.',
-        },
-        {
-          question: '¿Por qué la salud de la batería detectada difiere de los ajustes de iOS o de otras herramientas?',
-          answer: 'Giggle Desktop calcula la salud de la batería a partir de los campos de diagnóstico del dispositivo dividiendo la capacidad máxima de carga actual entre la capacidad de diseño: NominalChargeCapacity / DesignCapacity × 100 % (usando AppleRawMaxCapacity o FullChargeCapacity como respaldo si NominalChargeCapacity no está disponible). Dado que los ajustes de iOS emplean el algoritmo calibrado de Apple y otras herramientas pueden usar campos o reglas de redondeo distintas, una pequeña diferencia es normal.',
         },
       ],
     },
@@ -1334,6 +1334,10 @@ export const translations: Record<Locale, Translations> = {
       subtitle: 'Domande frequenti su installazione, verifica e diagnostica dei dispositivi.',
       items: [
         {
+          question: 'Perché lo stato della batteria rilevato differisce dalle Impostazioni iOS o da altri strumenti?',
+          answer: 'Giggle Desktop calcola lo stato della batteria dai dati diagnostici grezzi del dispositivo usando il rapporto tra la capacità massima di carica attuale e la capacità di progetto: NominalChargeCapacity / DesignCapacity × 100% (con fallback su AppleRawMaxCapacity o FullChargeCapacity se NominalChargeCapacity non è disponibile). Poiché le Impostazioni iOS utilizzano l’algoritmo calibrato di Apple e strumenti diversi possono usare campi o arrotondamenti differenti, una leggera differenza è normale.',
+        },
+        {
           question: 'Come scegliere tra macOS Apple Silicon e Intel?',
           answer: 'Fai clic sull’icona Apple in alto a sinistra e apri "Informazioni su questo Mac". Se vedi un chip Apple serie M, scarica Apple Silicon (arm64); se vedi Intel, scarica Intel (x86_64).',
         },
@@ -1348,10 +1352,6 @@ export const translations: Record<Locale, Translations> = {
         {
           question: 'Come verificare il checksum SHA-256 di un file scaricato?',
           answer: 'Su macOS o Linux esegui "shasum -a 256 <file>" nel Terminale. Su Windows PowerShell esegui "Get-FileHash <file> -Algorithm SHA256" e confronta il risultato con questa pagina.',
-        },
-        {
-          question: 'Perché lo stato della batteria rilevato differisce dalle Impostazioni iOS o da altri strumenti?',
-          answer: 'Giggle Desktop calcola lo stato della batteria dai dati diagnostici grezzi del dispositivo usando il rapporto tra la capacità massima di carica attuale e la capacità di progetto: NominalChargeCapacity / DesignCapacity × 100% (con fallback su AppleRawMaxCapacity o FullChargeCapacity se NominalChargeCapacity non è disponibile). Poiché le Impostazioni iOS utilizzano l’algoritmo calibrato di Apple e strumenti diversi possono usare campi o arrotondamenti differenti, una leggera differenza è normale.',
         },
       ],
     },

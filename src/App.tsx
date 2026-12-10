@@ -5,6 +5,7 @@ import { GiggleLogo } from './components/PlatformIcons'
 import { resolveIosAppStore } from './config/releases'
 import { useManifests } from './hooks/useManifests'
 import { usePlatformDetect } from './hooks/usePlatformDetect'
+import { homepageRedesignCopy } from './i18n/homepageRedesign'
 import type { ManualTabKey } from './i18n/manual'
 import { productPageCopy } from './i18n/productPage'
 import { apiPageCopy, reportPageCopy } from './i18n/reportAndApi'
@@ -12,7 +13,10 @@ import { siteRouteCopy } from './i18n/siteRoutes'
 import { detectInitialLocale, saveLocale, translations } from './i18n/translations'
 import { LOCALES, type Locale } from './i18n/types'
 import { ApiDocsPage } from './pages/ApiDocsPage'
+import { CheckDetailPage } from './pages/CheckDetailPage'
+import { DesktopDetailPage } from './pages/DesktopDetailPage'
 import { DownloadsPage } from './pages/DownloadsPage'
+import { LifecycleDetailPage } from './pages/LifecycleDetailPage'
 import { OverviewPage } from './pages/OverviewPage'
 import { ReportLookupPage } from './pages/ReportLookupPage'
 
@@ -62,6 +66,7 @@ export function App() {
   const t = translations[locale]
   const pageCopy = productPageCopy[locale]
   const routeCopy = siteRouteCopy[locale]
+  const redesignCopy = homepageRedesignCopy[locale]
   const iosStore = useMemo(() => resolveIosAppStore(locale), [locale])
 
   // Redirect legacy single-page hash links (e.g. /#downloads, /#guide, /#docs)
@@ -115,7 +120,13 @@ export function App() {
   useEffect(() => {
     const meta = LOCALES.find((item) => item.code === locale)
     document.documentElement.lang = meta?.htmlLang || 'en'
-    if (location.pathname.startsWith('/downloads')) {
+    if (location.pathname.startsWith('/desktop')) {
+      document.title = redesignCopy.pageTitles.desktop
+    } else if (location.pathname.startsWith('/check')) {
+      document.title = redesignCopy.pageTitles.check
+    } else if (location.pathname.startsWith('/lifecycle')) {
+      document.title = redesignCopy.pageTitles.lifecycle
+    } else if (location.pathname.startsWith('/downloads')) {
       document.title = routeCopy.pageTitles.downloads
     } else if (location.pathname.startsWith('/docs')) {
       document.title = routeCopy.pageTitles.docs
@@ -126,7 +137,7 @@ export function App() {
     } else {
       document.title = pageCopy.pageTitle
     }
-  }, [locale, location.pathname, pageCopy.pageTitle, routeCopy.pageTitles])
+  }, [locale, location.pathname, pageCopy.pageTitle, redesignCopy.pageTitles, routeCopy.pageTitles])
 
   const handleLocaleChange = (next: Locale) => {
     setLocale(next)
@@ -172,12 +183,46 @@ export function App() {
             }
           />
           <Route
+            path="/desktop"
+            element={
+              <DesktopDetailPage
+                pageCopy={pageCopy}
+                locale={locale}
+                theme={theme}
+                onJumpToManual={handleJumpToManual}
+              />
+            }
+          />
+          <Route
+            path="/check"
+            element={
+              <CheckDetailPage
+                pageCopy={pageCopy}
+                locale={locale}
+                theme={theme}
+                iosStore={iosStore}
+                onJumpToManual={handleJumpToManual}
+              />
+            }
+          />
+          <Route
+            path="/lifecycle"
+            element={
+              <LifecycleDetailPage
+                pageCopy={pageCopy}
+                locale={locale}
+                onJumpToManual={handleJumpToManual}
+              />
+            }
+          />
+          <Route
             path="/downloads"
             element={
               <DownloadsPage
                 t={t}
                 pageCopy={pageCopy}
                 routeCopy={routeCopy}
+                locale={locale}
                 desktop={desktop}
                 android={android}
                 loading={loading}
@@ -288,6 +333,24 @@ export function App() {
                 className="transition-colors hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]"
               >
                 {routeCopy.overviewNav}
+              </Link>
+              <Link
+                to="/desktop"
+                className="transition-colors hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]"
+              >
+                {redesignCopy.nav.desktop}
+              </Link>
+              <Link
+                to="/check"
+                className="transition-colors hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]"
+              >
+                {redesignCopy.nav.check}
+              </Link>
+              <Link
+                to="/lifecycle"
+                className="transition-colors hover:text-[#1D1D1F] dark:hover:text-[#F5F5F7]"
+              >
+                {redesignCopy.nav.lifecycle}
               </Link>
               <Link
                 to="/downloads"
