@@ -1,3 +1,9 @@
+import {
+  ACTIVATE_EXCEL_SAMPLE_COLUMNS,
+  ACTIVATE_EXCEL_SAMPLE_FILE,
+  ACTIVATE_EXCEL_SAMPLE_ROWS,
+  ACTIVATE_EXCEL_SAMPLE_SHEET,
+} from './samples'
 import type { ManualTranslation } from './types'
 
 export const jaManual: ManualTranslation = {
@@ -383,6 +389,44 @@ export const jaManual: ManualTranslation = {
               detail: '各カードでグレード・番号・備考を入力でき、その場で「ラベル印刷」も可能。Giggle Check 導入済み端末は下部「初期化」で再インストールせず最新プランと端末情報だけ同期できます。',
             },
           ],
+          directoryGuide: {
+            title: '自動アクティベーション Excel 保存先と OS 別の開き方',
+            items: [
+              {
+                os: 'macos',
+                label: 'macOS',
+                path: '~/Library/Application Support/Giggle/auto_activate/',
+                shortcut: '⌘ + Shift + G',
+                howToOpen: 'Finder → メニュー「移動 → フォルダへ移動…」に上のパスを貼り付けて Enter で開けます。',
+              },
+              {
+                os: 'windows',
+                label: 'Windows',
+                path: '%LOCALAPPDATA%\\Giggle\\auto_activate\\',
+                altPath: '実際のパス：C:\\Users\\<ユーザー名>\\AppData\\Local\\Giggle\\auto_activate\\',
+                shortcut: 'Win + R',
+                howToOpen: 'Win + R で「ファイル名を指定して実行」を開き上のパスを入力して Enter、またはエクスプローラーのアドレスバーへ貼り付けます。',
+              },
+              {
+                os: 'linux',
+                label: 'Linux',
+                path: '~/.local/share/Giggle/auto_activate/',
+                altPath: '$XDG_DATA_HOME 設定時は $XDG_DATA_HOME/Giggle/auto_activate/',
+                shortcut: 'Ctrl + H',
+                howToOpen: 'ファイルマネージャーで Ctrl + H を押して隠しフォルダを表示するか、端末で xdg-open ~/.local/share/Giggle/auto_activate を実行します。',
+              },
+            ],
+            namingLabel: 'ファイル名ルールとカスタム保存先',
+            namingDetail: 'バッチ番号未指定時は「YYYY-MM-DD.xlsx」（例：2026-12-10.xlsx）、指定時は「YYYY-MM-DD-バッチ番号.xlsx」で保存されます。「設定 → データディレクトリ」を変更している場合は、その配下の auto_activate を参照してください。',
+          },
+          sampleTable: {
+            title: '自動生成 Excel データサンプル（横スクロールで全 19 列を表示）',
+            subtitle: '端末をアクティベーション・読み取りするたびに Records シートへ 1 行ずつ自動追記されます（最終列の「JSON」ボタンから全文表示・コピー可能）。',
+            fileName: ACTIVATE_EXCEL_SAMPLE_FILE,
+            sheetName: ACTIVATE_EXCEL_SAMPLE_SHEET,
+            columns: ACTIVATE_EXCEL_SAMPLE_COLUMNS,
+            rows: ACTIVATE_EXCEL_SAMPLE_ROWS,
+          },
           callout: {
             tone: 'info',
             title: 'ネット接続が必要',

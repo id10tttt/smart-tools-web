@@ -17,6 +17,31 @@ export interface ManualCallout {
   body: string
 }
 
+export interface ManualDirectoryOsItem {
+  os: 'macos' | 'windows' | 'linux'
+  label: string
+  path: string
+  altPath?: string
+  shortcut: string
+  howToOpen: string
+}
+
+export interface ManualDirectoryGuide {
+  title: string
+  items: ManualDirectoryOsItem[]
+  namingLabel: string
+  namingDetail: string
+}
+
+export interface ManualSampleTable {
+  title: string
+  subtitle?: string
+  fileName: string
+  sheetName: string
+  columns: string[]
+  rows: string[][]
+}
+
 export interface ManualChapter {
   id: string
   navTitle: string
@@ -26,6 +51,8 @@ export interface ManualChapter {
   steps?: ManualStep[]
   referenceTitle?: string
   references?: ManualReferenceItem[]
+  directoryGuide?: ManualDirectoryGuide
+  sampleTable?: ManualSampleTable
   callout?: ManualCallout
 }
 

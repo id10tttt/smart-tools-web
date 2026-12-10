@@ -1,3 +1,9 @@
+import {
+  ACTIVATE_EXCEL_SAMPLE_COLUMNS,
+  ACTIVATE_EXCEL_SAMPLE_FILE,
+  ACTIVATE_EXCEL_SAMPLE_ROWS,
+  ACTIVATE_EXCEL_SAMPLE_SHEET,
+} from './samples'
 import type { ManualTranslation } from './types'
 
 export const zhCNManual: ManualTranslation = {
@@ -383,6 +389,44 @@ export const zhCNManual: ManualTranslation = {
               detail: '每张卡片可标等级、编号、备注并一键「打印标签」；若手机已装 Giggle Check，点底部「初始化」可直接下发最新方案和机子信息，不用重装。',
             },
           ],
+          directoryGuide: {
+            title: '自动激活 Excel 归档目录与各系统查找方式',
+            items: [
+              {
+                os: 'macos',
+                label: 'macOS',
+                path: '~/Library/Application Support/Giggle/auto_activate/',
+                shortcut: '⌘ + Shift + G',
+                howToOpen: '打开 Finder（访达）→ 菜单栏点「前往 → 前往文件夹…」→ 粘贴上方路径回车即可直达。',
+              },
+              {
+                os: 'windows',
+                label: 'Windows',
+                path: '%LOCALAPPDATA%\\Giggle\\auto_activate\\',
+                altPath: '实际路径：C:\\Users\\<用户名>\\AppData\\Local\\Giggle\\auto_activate\\',
+                shortcut: 'Win + R',
+                howToOpen: '按 Win + R 打开「运行」，粘贴上方路径回车；或在文件资源管理器地址栏直接粘贴打开。',
+              },
+              {
+                os: 'linux',
+                label: 'Linux',
+                path: '~/.local/share/Giggle/auto_activate/',
+                altPath: '若设置了 $XDG_DATA_HOME，则位于 $XDG_DATA_HOME/Giggle/auto_activate/',
+                shortcut: 'Ctrl + H',
+                howToOpen: '在文件管理器按 Ctrl + H 显示隐藏目录后依次进入，或在终端运行 xdg-open ~/.local/share/Giggle/auto_activate。',
+              },
+            ],
+            namingLabel: '文件命名与自定义目录',
+            namingDetail: '未填批次号生成「YYYY-MM-DD.xlsx」（如 2026-12-10.xlsx），填了批次号生成「YYYY-MM-DD-批次号.xlsx」。若在左侧「配置 → 数据目录」改过存储位置，进入该目录下的 auto_activate 文件夹即可。',
+          },
+          sampleTable: {
+            title: '自动生成 Excel 数据样例（左右滑动查看全部 19 列）',
+            subtitle: '每激活或读取一台设备自动写入一行，包含基础参数、电池健康与循环次数、时间戳及完整 DeviceInfo JSON（点最后一列「JSON」可展开查看与复制）。',
+            fileName: ACTIVATE_EXCEL_SAMPLE_FILE,
+            sheetName: ACTIVATE_EXCEL_SAMPLE_SHEET,
+            columns: ACTIVATE_EXCEL_SAMPLE_COLUMNS,
+            rows: ACTIVATE_EXCEL_SAMPLE_ROWS,
+          },
           callout: {
             tone: 'info',
             title: '联网说明',

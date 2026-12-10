@@ -73,6 +73,44 @@ export const translations: Record<Locale, Translations> = {
       trustSigned: 'Signed & Notarized',
       trustSha256: 'SHA-256 Verified',
       trustAutoUpdate: 'Built-in Auto-Updater',
+      showcasePrev: 'Previous feature',
+      showcaseNext: 'Next feature',
+      showcasePause: 'Pause slideshow',
+      showcasePlay: 'Play slideshow',
+      showcaseSlides: [
+        {
+          id: 'activate-reset',
+          tab: 'Auto-Activate & Reset',
+          windowTitle: 'Giggle Workstation · Activate & Reset',
+          caption:
+            'Plug-and-play batch activation and device reset with auto Wi-Fi provisioning, auto app install, QC plan assignment, and post-activation shutdown.',
+          alt: 'Giggle Desktop Activate & Reset workstation showing auto-activate, Wi-Fi provisioning, inspection plan, and connected iPhone 13',
+        },
+        {
+          id: 'label-printing',
+          tab: 'Auto Label Printing',
+          windowTitle: 'Giggle Workstation · Label Printing',
+          caption:
+            'Live USB device readout paired with one-click or automatic thermal label printing, custom templates, 203/300 DPI support, and auto-erase/shutdown workflows.',
+          alt: 'Giggle Desktop Label Printing workspace showing live iPhone readout, auto-print toggles, and barcode label preview',
+        },
+        {
+          id: 'activate-print-label',
+          tab: 'Instant Print on Activate',
+          windowTitle: 'Giggle Workstation · Print Label',
+          caption:
+            'Print IMEI, S/N barcodes, model, color, region variant, battery health, and cycle count labels directly inside the activation workflow.',
+          alt: 'Giggle Desktop Print Label dialog inside Activate & Reset with IMEI and serial barcode preview',
+        },
+        {
+          id: 'idevice-inspect',
+          tab: 'USB Readout & Quick Reset',
+          windowTitle: 'Giggle Workstation · iDevice',
+          caption:
+            'Instant USB hardware diagnostics — UDID, IMEI/IMEI2, serial number, battery health, and cycle count — with one-click Activate and Reset actions.',
+          alt: 'Giggle Desktop iDevice USB diagnostics view displaying iPhone 13 battery health, identity fields, and Activate/Reset buttons',
+        },
+      ],
     },
     platforms: {
       macos_arm64: 'macOS (Apple Silicon)',
@@ -223,6 +261,44 @@ export const translations: Record<Locale, Translations> = {
       trustSigned: '官方签名公证',
       trustSha256: 'SHA-256 完整性校验',
       trustAutoUpdate: '内置自动更新',
+      showcasePrev: '上一张功能预览',
+      showcaseNext: '下一张功能预览',
+      showcasePause: '暂停轮播',
+      showcasePlay: '继续轮播',
+      showcaseSlides: [
+        {
+          id: 'activate-reset',
+          tab: '自动激活与重置',
+          windowTitle: 'Giggle Workstation · Activate & Reset',
+          caption:
+            '插线即自动批量激活与重置设备，支持自动下发 Wi-Fi、自动安装质检 App、指定质检方案与激活后自动关机。',
+          alt: 'Giggle 桌面端自动激活与重置界面，展示自动激活、Wi-Fi 配置、质检方案及已连接的 iPhone 13',
+        },
+        {
+          id: 'label-printing',
+          tab: '批量自动打标',
+          windowTitle: 'Giggle Workstation · Label Printing',
+          caption:
+            'USB 直读设备参数并联动热敏打印机自动打标，支持自定义模板、203/300 DPI 切换以及自动抹机与关机流水线。',
+          alt: 'Giggle 桌面端本地打标工作台，展示实时设备参数、自动打标开关与条码标签预览',
+        },
+        {
+          id: 'activate-print-label',
+          tab: '激活页一键打标',
+          windowTitle: 'Giggle Workstation · Print Label',
+          caption:
+            '在激活窗口内即可直接调起打印，实时渲染 IMEI/S/N 条码、机型容量、颜色版本与电池健康循环次数标签。',
+          alt: 'Giggle 激活与重置窗口内的打印标签弹窗，展示 IMEI 与序列号条码预览',
+        },
+        {
+          id: 'idevice-inspect',
+          tab: '设备直读与快捷重置',
+          windowTitle: 'Giggle Workstation · iDevice',
+          caption:
+            '连接即读取 UDID、IMEI/IMEI2、序列号、电池健康度与循环次数等完整硬件信息，并支持一键激活与重置。',
+          alt: 'Giggle 桌面端 iDevice 设备直读界面，展示 iPhone 13 电池健康度、身份信息与快捷激活重置按钮',
+        },
+      ],
     },
     platforms: {
       macos_arm64: 'macOS (Apple Silicon)',
@@ -373,6 +449,44 @@ export const translations: Record<Locale, Translations> = {
       trustSigned: '官方簽章公證',
       trustSha256: 'SHA-256 完整性驗證',
       trustAutoUpdate: '內建自動更新',
+      showcasePrev: '上一張功能預覽',
+      showcaseNext: '下一張功能預覽',
+      showcasePause: '暫停輪播',
+      showcasePlay: '繼續輪播',
+      showcaseSlides: [
+        {
+          id: 'activate-reset',
+          tab: '自動啟用與重置',
+          windowTitle: 'Giggle Workstation · Activate & Reset',
+          caption:
+            '插線即自動批次啟用與重置裝置，支援自動下發 Wi-Fi、自動安裝質檢 App、指定質檢方案與啟用後自動關機。',
+          alt: 'Giggle 桌面端自動啟用與重置介面，展示自動啟用、Wi-Fi 設定、質檢方案及已連接的 iPhone 13',
+        },
+        {
+          id: 'label-printing',
+          tab: '批次自動打標',
+          windowTitle: 'Giggle Workstation · Label Printing',
+          caption:
+            'USB 直讀裝置參數並連動熱感應印表機自動打標，支援自訂範本、203/300 DPI 切換與自動抹機／關機流程。',
+          alt: 'Giggle 桌面端本機打標工作台，展示即時裝置參數、自動打標開關與條碼標籤預覽',
+        },
+        {
+          id: 'activate-print-label',
+          tab: '啟用頁一鍵打標',
+          windowTitle: 'Giggle Workstation · Print Label',
+          caption:
+            '在啟用視窗內即可直接列印標籤，即時預覽 IMEI／S/N 條碼、機型容量、顏色版本與電池健康循環次數。',
+          alt: 'Giggle 啟用與重置視窗內的列印標籤視窗，展示 IMEI 與序號條碼預覽',
+        },
+        {
+          id: 'idevice-inspect',
+          tab: '裝置直讀與快捷重置',
+          windowTitle: 'Giggle Workstation · iDevice',
+          caption:
+            '連接即讀取 UDID、IMEI/IMEI2、序號、電池健康度與循環次數等完整硬體資訊，並支援一鍵啟用與重置。',
+          alt: 'Giggle 桌面端 iDevice 裝置直讀介面，展示 iPhone 13 電池健康度、身分資訊與快捷啟用重置按鈕',
+        },
+      ],
     },
     platforms: {
       macos_arm64: 'macOS (Apple Silicon)',
@@ -523,6 +637,44 @@ export const translations: Record<Locale, Translations> = {
       trustSigned: '署名・公証済み',
       trustSha256: 'SHA-256 検証済み',
       trustAutoUpdate: '自動アップデート対応',
+      showcasePrev: '前の機能を表示',
+      showcaseNext: '次の機能を表示',
+      showcasePause: 'スライドショーを一時停止',
+      showcasePlay: 'スライドショーを再生',
+      showcaseSlides: [
+        {
+          id: 'activate-reset',
+          tab: '自動アクティベーション＆リセット',
+          windowTitle: 'Giggle Workstation · Activate & Reset',
+          caption:
+            '接続するだけで自動アクティベーション・一括リセットを実行。Wi-Fi 自動送信、アプリ自動導入、検査プラン指定、完了後シャットダウンに対応。',
+          alt: 'Giggle Desktop の Activate & Reset 画面。自動アクティベーション、Wi-Fi 設定、検査プラン、接続済み iPhone 13 を表示',
+        },
+        {
+          id: 'label-printing',
+          tab: '自動ラベル印刷',
+          windowTitle: 'Giggle Workstation · Label Printing',
+          caption:
+            'USB 端末情報のリアルタイム取得とサーマルラベル自動印刷を連携。カスタムテンプレート、203/300 DPI、自動消去・シャットダウンに対応。',
+          alt: 'Giggle Desktop のラベル印刷ワークスペース。端末情報、自動印刷オプション、バーコードラベルプレビューを表示',
+        },
+        {
+          id: 'activate-print-label',
+          tab: 'アクティベーション画面から即印刷',
+          windowTitle: 'Giggle Workstation · Print Label',
+          caption:
+            'アクティベーション画面から直接ラベル印刷を起動。IMEI・S/N バーコード、モデル、カラー、バッテリー健康度・充電回数を即時出力。',
+          alt: 'Activate & Reset 画面内のラベル印刷ダイアログ。IMEI とシリアル番号のバーコードプレビューを表示',
+        },
+        {
+          id: 'idevice-inspect',
+          tab: 'USB 直読＆クイックリセット',
+          windowTitle: 'Giggle Workstation · iDevice',
+          caption:
+            'UDID・IMEI/IMEI2・シリアル番号・バッテリー健康度・充電回数を即座に読み取り、ワンクリックでアクティベーションやリセットを実行。',
+          alt: 'Giggle Desktop の iDevice 画面。iPhone 13 のバッテリー健康度、端末情報、Activate/Reset ボタンを表示',
+        },
+      ],
     },
     platforms: {
       macos_arm64: 'macOS (Apple Silicon)',
@@ -673,6 +825,44 @@ export const translations: Record<Locale, Translations> = {
       trustSigned: 'Signé & Notarisé',
       trustSha256: 'Vérifié SHA-256',
       trustAutoUpdate: 'Mise à jour automatique',
+      showcasePrev: 'Fonctionnalité précédente',
+      showcaseNext: 'Fonctionnalité suivante',
+      showcasePause: 'Mettre le diaporama en pause',
+      showcasePlay: 'Lire le diaporama',
+      showcaseSlides: [
+        {
+          id: 'activate-reset',
+          tab: 'Activation & Reset auto',
+          windowTitle: 'Giggle Workstation · Activate & Reset',
+          caption:
+            'Activation et réinitialisation en lot dès le branchement : envoi Wi-Fi automatique, installation d’app, plan QC et arrêt après activation.',
+          alt: 'Interface Activate & Reset de Giggle Desktop affichant l’activation auto, le Wi-Fi, le plan QC et un iPhone 13 connecté',
+        },
+        {
+          id: 'label-printing',
+          tab: 'Étiquetage automatique',
+          windowTitle: 'Giggle Workstation · Label Printing',
+          caption:
+            'Lecture USB en direct couplée à l’impression thermique automatique, modèles personnalisés, 203/300 DPI et flux d’effacement/arrêt auto.',
+          alt: 'Espace d’impression d’étiquettes Giggle Desktop avec lecture USB, options automatiques et aperçu du code-barres',
+        },
+        {
+          id: 'activate-print-label',
+          tab: 'Impression directe',
+          windowTitle: 'Giggle Workstation · Print Label',
+          caption:
+            'Imprimez directement depuis l’écran d’activation les étiquettes avec codes-barres IMEI/S/N, modèle, couleur et santé batterie.',
+          alt: 'Fenêtre d’impression d’étiquette dans Activate & Reset avec aperçu des codes-barres IMEI et S/N',
+        },
+        {
+          id: 'idevice-inspect',
+          tab: 'Lecture USB & Reset rapide',
+          windowTitle: 'Giggle Workstation · iDevice',
+          caption:
+            'Diagnostic USB instantané — UDID, IMEI/IMEI2, numéro de série, santé et cycles batterie — avec boutons Activate et Reset en un clic.',
+          alt: 'Vue iDevice de Giggle Desktop affichant les infos matérielles de l’iPhone 13 et les boutons Activate et Reset',
+        },
+      ],
     },
     platforms: {
       macos_arm64: 'macOS (Apple Silicon)',
@@ -823,6 +1013,44 @@ export const translations: Record<Locale, Translations> = {
       trustSigned: 'Firmado y Notarizado',
       trustSha256: 'Verificado con SHA-256',
       trustAutoUpdate: 'Actualización automática',
+      showcasePrev: 'Función anterior',
+      showcaseNext: 'Función siguiente',
+      showcasePause: 'Pausar presentación',
+      showcasePlay: 'Reproducir presentación',
+      showcaseSlides: [
+        {
+          id: 'activate-reset',
+          tab: 'Auto-activación y Reset',
+          windowTitle: 'Giggle Workstation · Activate & Reset',
+          caption:
+            'Activación y restablecimiento por lotes al conectar: envío automático de Wi-Fi, instalación de app, plan QC y apagado tras activar.',
+          alt: 'Ventana Activate & Reset de Giggle Desktop mostrando auto-activación, Wi-Fi, plan de inspección y un iPhone 13 conectado',
+        },
+        {
+          id: 'label-printing',
+          tab: 'Etiquetado automático',
+          windowTitle: 'Giggle Workstation · Label Printing',
+          caption:
+            'Lectura USB en vivo integrada con impresión térmica automática, plantillas personalizadas, 203/300 DPI y flujo de borrado/apagado automático.',
+          alt: 'Espacio de impresión de etiquetas de Giggle Desktop con lectura USB, opciones automáticas y vista previa del código de barras',
+        },
+        {
+          id: 'activate-print-label',
+          tab: 'Impresión al activar',
+          windowTitle: 'Giggle Workstation · Print Label',
+          caption:
+            'Imprime etiquetas con códigos IMEI/S/N, modelo, color, región y salud de batería directamente desde el flujo de activación.',
+          alt: 'Diálogo de impresión de etiquetas dentro de Activate & Reset con vista previa de códigos IMEI y serie',
+        },
+        {
+          id: 'idevice-inspect',
+          tab: 'Lectura USB y Reset rápido',
+          windowTitle: 'Giggle Workstation · iDevice',
+          caption:
+            'Diagnóstico USB al instante — UDID, IMEI/IMEI2, serie, salud y ciclos de batería — con acciones rápidas de Activate y Reset.',
+          alt: 'Vista iDevice de Giggle Desktop mostrando diagnóstico del iPhone 13 y botones de Activate y Reset',
+        },
+      ],
     },
     platforms: {
       macos_arm64: 'macOS (Apple Silicon)',
@@ -973,6 +1201,44 @@ export const translations: Record<Locale, Translations> = {
       trustSigned: 'Firmato e Notarizzato',
       trustSha256: 'Verificato SHA-256',
       trustAutoUpdate: 'Aggiornamento automatico',
+      showcasePrev: 'Funzione precedente',
+      showcaseNext: 'Funzione successiva',
+      showcasePause: 'Metti in pausa',
+      showcasePlay: 'Avvia scorrimento',
+      showcaseSlides: [
+        {
+          id: 'activate-reset',
+          tab: 'Attivazione & Reset auto',
+          windowTitle: 'Giggle Workstation · Activate & Reset',
+          caption:
+            'Attivazione e reset in blocco al collegamento USB con invio Wi-Fi automatico, installazione app, piano QC e spegnimento automatico.',
+          alt: 'Finestra Activate & Reset di Giggle Desktop con attivazione automatica, Wi-Fi, piano QC e iPhone 13 connesso',
+        },
+        {
+          id: 'label-printing',
+          tab: 'Stampa etichette auto',
+          windowTitle: 'Giggle Workstation · Label Printing',
+          caption:
+            'Lettura USB in tempo reale abbinata alla stampa termica automatica, modelli personalizzati, 203/300 DPI e flussi di cancellazione/spegnimento.',
+          alt: 'Area stampa etichette di Giggle Desktop con lettura USB, opzioni automatiche e anteprima del codice a barre',
+        },
+        {
+          id: 'activate-print-label',
+          tab: 'Stampa in attivazione',
+          windowTitle: 'Giggle Workstation · Print Label',
+          caption:
+            'Stampa etichette con barcode IMEI/S/N, modello, colore, variante e salute batteria direttamente dalla finestra di attivazione.',
+          alt: 'Finestra di stampa etichetta in Activate & Reset con anteprima barcode IMEI e numero di serie',
+        },
+        {
+          id: 'idevice-inspect',
+          tab: 'Lettura USB & Reset rapido',
+          windowTitle: 'Giggle Workstation · iDevice',
+          caption:
+            'Diagnostica USB istantanea — UDID, IMEI/IMEI2, seriale, salute e cicli batteria — con pulsanti rapidi Activate e Reset.',
+          alt: 'Schermata iDevice di Giggle Desktop con diagnostica iPhone 13 e pulsanti Activate e Reset',
+        },
+      ],
     },
     platforms: {
       macos_arm64: 'macOS (Apple Silicon)',

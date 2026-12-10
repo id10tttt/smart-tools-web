@@ -17,6 +17,14 @@ export const LOCALES: LocaleMeta[] = [
   { code: 'it', label: 'Italiano', shortLabel: 'IT', htmlLang: 'it' },
 ]
 
+export interface HeroShowcaseSlide {
+  id: 'activate-reset' | 'label-printing' | 'activate-print-label' | 'idevice-inspect'
+  tab: string
+  windowTitle: string
+  caption: string
+  alt: string
+}
+
 export interface Translations {
   meta: {
     pageTitle: string
@@ -44,6 +52,11 @@ export interface Translations {
     trustSigned: string
     trustSha256: string
     trustAutoUpdate: string
+    showcasePrev: string
+    showcaseNext: string
+    showcasePause: string
+    showcasePlay: string
+    showcaseSlides: HeroShowcaseSlide[]
   }
   platforms: {
     macos_arm64: string

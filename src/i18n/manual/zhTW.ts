@@ -1,3 +1,9 @@
+import {
+  ACTIVATE_EXCEL_SAMPLE_COLUMNS,
+  ACTIVATE_EXCEL_SAMPLE_FILE,
+  ACTIVATE_EXCEL_SAMPLE_ROWS,
+  ACTIVATE_EXCEL_SAMPLE_SHEET,
+} from './samples'
 import type { ManualTranslation } from './types'
 
 export const zhTWManual: ManualTranslation = {
@@ -383,6 +389,44 @@ export const zhTWManual: ManualTranslation = {
               detail: '每張卡片可標等級、編號、備註並一鍵「列印標籤」；若手機已裝 Giggle Check，點底部「初始化」可直接下發最新方案與機身資訊，不用重裝。',
             },
           ],
+          directoryGuide: {
+            title: '自動啟用 Excel 歸檔目錄與各系統查找方式',
+            items: [
+              {
+                os: 'macos',
+                label: 'macOS',
+                path: '~/Library/Application Support/Giggle/auto_activate/',
+                shortcut: '⌘ + Shift + G',
+                howToOpen: '開啟 Finder → 選單列點「前往 → 前往檔案夾…」→ 貼上上方路徑按 Enter 即可直達。',
+              },
+              {
+                os: 'windows',
+                label: 'Windows',
+                path: '%LOCALAPPDATA%\\Giggle\\auto_activate\\',
+                altPath: '實際路徑：C:\\Users\\<使用者名稱>\\AppData\\Local\\Giggle\\auto_activate\\',
+                shortcut: 'Win + R',
+                howToOpen: '按 Win + R 開啟「執行」，貼上上方路徑按 Enter；或在檔案總管網址列直接貼上開啟。',
+              },
+              {
+                os: 'linux',
+                label: 'Linux',
+                path: '~/.local/share/Giggle/auto_activate/',
+                altPath: '若設定了 $XDG_DATA_HOME，則位於 $XDG_DATA_HOME/Giggle/auto_activate/',
+                shortcut: 'Ctrl + H',
+                howToOpen: '在檔案管理員按 Ctrl + H 顯示隱藏目錄後依序進入，或在終端機執行 xdg-open ~/.local/share/Giggle/auto_activate。',
+              },
+            ],
+            namingLabel: '檔案命名與自訂目錄',
+            namingDetail: '未填批次號產生「YYYY-MM-DD.xlsx」（如 2026-12-10.xlsx），有填批次號產生「YYYY-MM-DD-批次號.xlsx」。若曾在左側「設定 → 資料目錄」修改過路徑，前往該目錄下的 auto_activate 檔案夾即可。',
+          },
+          sampleTable: {
+            title: '自動產生 Excel 資料範例（左右滑動檢視全部 19 欄）',
+            subtitle: '每啟用或讀取一台裝置會自動寫入一列，包含基本參數、電池健康與循環次數、時間戳記及完整 DeviceInfo JSON（點最後一欄「JSON」可展開檢視與複製）。',
+            fileName: ACTIVATE_EXCEL_SAMPLE_FILE,
+            sheetName: ACTIVATE_EXCEL_SAMPLE_SHEET,
+            columns: ACTIVATE_EXCEL_SAMPLE_COLUMNS,
+            rows: ACTIVATE_EXCEL_SAMPLE_ROWS,
+          },
           callout: {
             tone: 'info',
             title: '連線說明',

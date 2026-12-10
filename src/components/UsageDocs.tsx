@@ -1,10 +1,15 @@
 import { useEffect, useState } from 'react'
 import {
   AlertTriangle,
+  Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   ClipboardList,
+  Code2,
+  Copy,
+  FileSpreadsheet,
+  FolderOpen,
   Image as ImageIcon,
   Info,
   ListChecks,
@@ -20,7 +25,7 @@ import {
   type ManualTabKey,
 } from '../i18n/manual'
 import type { Locale } from '../i18n/types'
-import { AndroidIcon, AppleIcon } from './PlatformIcons'
+import { AndroidIcon, AppleIcon, LinuxIcon, WindowsIcon } from './PlatformIcons'
 
 interface UsageDocsProps {
   locale: Locale
@@ -32,6 +37,28 @@ export function UsageDocs({ locale }: UsageDocsProps) {
   const [activeTab, setActiveTab] = useState<ManualTabKey>('desktop')
   const [chapterIndex, setChapterIndex] = useState<number>(0)
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
+  const [copiedKey, setCopiedKey] = useState<string | null>(null)
+  const [expandedJson, setExpandedJson] = useState<string | null>(null)
+
+  const handleCopyText = async (key: string, text: string) => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setCopiedKey(key)
+      window.setTimeout(() => {
+        setCopiedKey((prev) => (prev === key ? null : prev))
+      }, 1800)
+    } catch {
+      // ignore clipboard errors
+    }
+  }
+
+  const formatJsonPreview = (raw: string) => {
+    try {
+      return JSON.stringify(JSON.parse(raw), null, 2)
+    } catch {
+      return raw
+    }
+  }
 
   const manual = manualTranslations[locale]
   const screenshotLabels = SCREENSHOT_UI_LABELS[locale]
@@ -61,11 +88,13 @@ export function UsageDocs({ locale }: UsageDocsProps) {
     setActiveTab(next)
     setChapterIndex(0)
     setLightboxIndex(null)
+    setExpandedJson(null)
   }
 
   const handleChapterChange = (nextIndex: number) => {
     setChapterIndex(nextIndex)
     setLightboxIndex(null)
+    setExpandedJson(null)
   }
 
   const renderTabIcon = (key: ManualTabKey) => {
@@ -181,8 +210,8 @@ export function UsageDocs({ locale }: UsageDocsProps) {
             </aside>
 
             {/* Right Chapter Body */}
-            <div className="flex flex-col justify-between bg-white p-6 sm:p-8 dark:bg-[#1D1D1F]">
-              <div className="space-y-6">
+            <div className="min-w-0 flex flex-col justify-between bg-white p-6 sm:p-8 dark:bg-[#1D1D1F]">
+              <div className="min-w-0 space-y-6">
                 <div>
                   <p className="font-mono text-xs font-medium text-[#0066CC] dark:text-[#2997FF]">
                     {manual.chapterPrefix} {safeIndex + 1} / {book.chapters.length}
@@ -261,16 +290,206 @@ export function UsageDocs({ locale }: UsageDocsProps) {
                       {chapter.references.map((ref) => (
                         <div
                           key={ref.label}
-                          className="rounded-2xl bg-[#F5F5F7]/80 p-4 dark:bg-[#262629]/80"
+                          className="min-w-0 rounded-2xl bg-[#F5F5F7]/80 p-4 dark:bg-[#262629]/80"
                         >
                           <h5 className="text-xs font-semibold text-[#1D1D1F] sm:text-[13px] dark:text-[#F5F5F7]">
                             {ref.label}
                           </h5>
-                          <p className="mt-1.5 text-xs leading-[1.6] text-[#6E6E73] dark:text-[#A1A1A6]">
+                          <p className="mt-1.5 break-words [overflow-wrap:anywhere] text-xs leading-[1.6] text-[#6E6E73] dark:text-[#A1A1A6]">
                             {ref.detail}
                           </p>
                         </div>
                       ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* OS Directory Path Guide (Grouped Inset List) */}
+                {chapter.directoryGuide && (
+                  <div className="min-w-0">
+                    <div className="mb-3 flex items-center gap-2 text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                      <FolderOpen className="h-4 w-4 shrink-0 text-[#0071E3] dark:text-[#2997FF]" aria-hidden="true" />
+                      <span>{chapter.directoryGuide.title}</span>
+                    </div>
+
+                    <div className="overflow-hidden rounded-2xl bg-[#F5F5F7]/80 ring-1 ring-black/[0.06] dark:bg-[#262629]/80 dark:ring-white/[0.08]">
+                      <div className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
+                        {chapter.directoryGuide.items.map((item) => {
+                          const copyId = `dir-${item.os}`
+                          const isCopied = copiedKey === copyId
+                          return (
+                            <div key={item.os} className="min-w-0 p-4 sm:px-5 sm:py-4">
+                              <div className="flex flex-wrap items-center justify-between gap-2">
+                                <div className="flex items-center gap-2 text-xs font-semibold text-[#1D1D1F] sm:text-[13px] dark:text-[#F5F5F7]">
+                                  <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-lg bg-white text-[#1D1D1F] shadow-[0_1px_2px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.06] dark:bg-[#1D1D1F] dark:text-[#F5F5F7] dark:ring-white/[0.1]">
+                                    {item.os === 'macos' ? (
+                                      <AppleIcon className="h-3.5 w-3.5" />
+                                    ) : item.os === 'windows' ? (
+                                      <WindowsIcon className="h-3.5 w-3.5" />
+                                    ) : (
+                                      <LinuxIcon className="h-3.5 w-3.5" />
+                                    )}
+                                  </span>
+                                  <span>{item.label}</span>
+                                </div>
+                                <kbd className="inline-flex items-center rounded-md bg-white px-2 py-0.5 font-mono text-[11px] font-medium text-[#6E6E73] ring-1 ring-black/[0.08] dark:bg-[#1D1D1F] dark:text-[#A1A1A6] dark:ring-white/[0.1]">
+                                  {item.shortcut}
+                                </kbd>
+                              </div>
+
+                              {/* Copyable Path Pill */}
+                              <div className="mt-2.5 flex min-w-0 items-center gap-2 rounded-xl bg-white px-3 py-2 ring-1 ring-black/[0.06] dark:bg-[#19191B] dark:ring-white/[0.08]">
+                                <code className="min-w-0 flex-1 overflow-x-auto whitespace-nowrap font-mono text-[11.5px] text-[#1D1D1F] dark:text-[#F5F5F7]">
+                                  {item.path}
+                                </code>
+                                <button
+                                  type="button"
+                                  onClick={() => handleCopyText(copyId, item.path)}
+                                  aria-label={`Copy ${item.label} path`}
+                                  className="inline-flex h-7 w-7 shrink-0 cursor-pointer items-center justify-center rounded-lg bg-[#F5F5F7] text-[#6E6E73] transition-colors hover:bg-[#E8E8ED] hover:text-[#1D1D1F] focus-visible:outline-2 focus-visible:outline-[#0071E3] dark:bg-[#2C2C2E] dark:text-[#A1A1A6] dark:hover:bg-[#3A3A3C] dark:hover:text-[#F5F5F7]"
+                                >
+                                  {isCopied ? (
+                                    <Check className="h-3.5 w-3.5 text-[#28C840]" aria-hidden="true" />
+                                  ) : (
+                                    <Copy className="h-3.5 w-3.5" aria-hidden="true" />
+                                  )}
+                                </button>
+                              </div>
+
+                              {item.altPath && (
+                                <p className="mt-1.5 break-words [overflow-wrap:anywhere] font-mono text-[11px] text-[#86868B]">
+                                  {item.altPath}
+                                </p>
+                              )}
+
+                              <p className="mt-2 text-xs leading-[1.6] text-[#6E6E73] dark:text-[#A1A1A6]">
+                                {item.howToOpen}
+                              </p>
+                            </div>
+                          )
+                        })}
+                      </div>
+
+                      {/* File Naming & Custom Directory Footer */}
+                      <div className="border-t border-black/[0.06] bg-black/[0.02] px-4 py-3 text-xs leading-[1.6] text-[#6E6E73] sm:px-5 dark:border-white/[0.08] dark:bg-white/[0.02] dark:text-[#A1A1A6]">
+                        <span className="font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                          {chapter.directoryGuide.namingLabel}：
+                        </span>
+                        {chapter.directoryGuide.namingDetail}
+                      </div>
+                    </div>
+                  </div>
+                )}
+
+                {/* Sample Excel Table Preview */}
+                {chapter.sampleTable && (
+                  <div className="min-w-0">
+                    <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex items-center gap-2 text-xs font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                        <FileSpreadsheet className="h-4 w-4 shrink-0 text-[#0071E3] dark:text-[#2997FF]" aria-hidden="true" />
+                        <span>{chapter.sampleTable.title}</span>
+                      </div>
+                      <div className="flex flex-wrap items-center gap-1.5 font-mono text-[11px] text-[#6E6E73] dark:text-[#A1A1A6]">
+                        <span className="rounded-md bg-[#F5F5F7] px-2 py-0.5 ring-1 ring-black/[0.06] dark:bg-[#262629] dark:ring-white/[0.08]">
+                          {chapter.sampleTable.fileName}
+                        </span>
+                        <span className="rounded-md bg-[#0071E3]/10 px-2 py-0.5 text-[#0066CC] dark:bg-[#2997FF]/15 dark:text-[#2997FF]">
+                          {chapter.sampleTable.sheetName}
+                        </span>
+                        <span className="rounded-md bg-[#F5F5F7] px-2 py-0.5 text-[#86868B] dark:bg-[#262629]">
+                          {chapter.sampleTable.columns.length} cols
+                        </span>
+                      </div>
+                    </div>
+
+                    {chapter.sampleTable.subtitle && (
+                      <p className="mb-3 text-xs leading-relaxed text-[#6E6E73] dark:text-[#A1A1A6]">
+                        {chapter.sampleTable.subtitle}
+                      </p>
+                    )}
+
+                    <div className="min-w-0 overflow-hidden rounded-2xl ring-1 ring-black/[0.08] dark:ring-white/[0.1]">
+                      <div className="w-full max-w-full overflow-x-auto bg-white dark:bg-[#19191B]">
+                        <table className="w-max min-w-full border-collapse text-left text-xs">
+                          <thead>
+                            <tr className="border-b border-black/[0.08] bg-[#F5F5F7] dark:border-white/[0.08] dark:bg-[#262629]">
+                              {chapter.sampleTable.columns.map((col) => (
+                                <th
+                                  key={col}
+                                  scope="col"
+                                  className="whitespace-nowrap border-r border-black/[0.05] px-3 py-2.5 text-[11.5px] font-semibold text-[#1D1D1F] last:border-r-0 dark:border-white/[0.06] dark:text-[#F5F5F7]"
+                                >
+                                  {col}
+                                </th>
+                              ))}
+                            </tr>
+                          </thead>
+                          <tbody>
+                            {chapter.sampleTable.rows.map((row, rIdx) => (
+                              <tr
+                                key={rIdx}
+                                className="border-b border-black/[0.05] transition-colors hover:bg-[#F5F5F7]/50 last:border-b-0 dark:border-white/[0.06] dark:hover:bg-white/[0.03]"
+                              >
+                                {row.map((cell, cIdx) => {
+                                  const isJsonCell = cell.startsWith('{')
+                                  return (
+                                    <td
+                                      key={cIdx}
+                                      className="whitespace-nowrap border-r border-black/[0.05] px-3 py-2.5 font-mono text-[11px] tabular-nums text-[#3A3A3C] last:border-r-0 dark:border-white/[0.06] dark:text-[#D1D1D6]"
+                                    >
+                                      {isJsonCell ? (
+                                        <div className="flex items-center gap-2">
+                                          <span className="max-w-[200px] truncate text-[#6E6E73] dark:text-[#A1A1A6]">
+                                            {cell}
+                                          </span>
+                                          <button
+                                            type="button"
+                                            onClick={() =>
+                                              setExpandedJson((prev) => (prev === cell ? null : cell))
+                                            }
+                                            className="inline-flex shrink-0 cursor-pointer items-center gap-1 rounded-md bg-[#0071E3]/10 px-2 py-0.5 font-sans text-[11px] font-medium text-[#0066CC] transition-colors hover:bg-[#0071E3]/15 dark:bg-[#2997FF]/15 dark:text-[#2997FF] dark:hover:bg-[#2997FF]/25"
+                                          >
+                                            <Code2 className="h-3 w-3" aria-hidden="true" />
+                                            <span>{expandedJson === cell ? 'Hide JSON' : 'JSON'}</span>
+                                          </button>
+                                        </div>
+                                      ) : (
+                                        cell || <span className="text-[#86868B]/60">—</span>
+                                      )}
+                                    </td>
+                                  )
+                                })}
+                              </tr>
+                            ))}
+                          </tbody>
+                        </table>
+                      </div>
+
+                      {/* Expandable Formatted JSON Viewer */}
+                      {expandedJson && (
+                        <div className="border-t border-black/[0.08] bg-[#FAFAFC] p-4 dark:border-white/[0.08] dark:bg-[#141416]">
+                          <div className="mb-2 flex items-center justify-between gap-2">
+                            <span className="font-mono text-[11px] font-semibold text-[#6E6E73] dark:text-[#A1A1A6]">
+                              完整DeviceInfo(JSON)
+                            </span>
+                            <button
+                              type="button"
+                              onClick={() => handleCopyText('sample-json', formatJsonPreview(expandedJson))}
+                              className="inline-flex cursor-pointer items-center gap-1 rounded-md bg-white px-2 py-1 text-[11px] font-medium text-[#1D1D1F] ring-1 ring-black/[0.08] transition-colors hover:bg-[#F5F5F7] dark:bg-[#262629] dark:text-[#F5F5F7] dark:ring-white/[0.1] dark:hover:bg-[#2C2C2E]"
+                            >
+                              {copiedKey === 'sample-json' ? (
+                                <Check className="h-3 w-3 text-[#28C840]" aria-hidden="true" />
+                              ) : (
+                                <Copy className="h-3 w-3" aria-hidden="true" />
+                              )}
+                              <span>{copiedKey === 'sample-json' ? 'Copied' : 'Copy JSON'}</span>
+                            </button>
+                          </div>
+                          <pre className="max-h-64 overflow-auto rounded-xl bg-white p-3 font-mono text-[11px] leading-relaxed text-[#1D1D1F] ring-1 ring-black/[0.06] dark:bg-[#1D1D1F] dark:text-[#E5E5EA] dark:ring-white/[0.08]">
+                            {formatJsonPreview(expandedJson)}
+                          </pre>
+                        </div>
+                      )}
                     </div>
                   </div>
                 )}

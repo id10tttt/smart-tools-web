@@ -1,3 +1,9 @@
+import {
+  ACTIVATE_EXCEL_SAMPLE_COLUMNS,
+  ACTIVATE_EXCEL_SAMPLE_FILE,
+  ACTIVATE_EXCEL_SAMPLE_ROWS,
+  ACTIVATE_EXCEL_SAMPLE_SHEET,
+} from './samples'
 import type { ManualTranslation } from './types'
 
 export const enManual: ManualTranslation = {
@@ -383,6 +389,44 @@ export const enManual: ManualTranslation = {
               detail: 'Set Grade, Phone No, Remark, or click Print Label on each card. If Giggle Check is already installed, click Initialize at the bottom to push updated metadata and plan without reinstalling.',
             },
           ],
+          directoryGuide: {
+            title: 'Auto-Activation Excel Folder & How to Find It by OS',
+            items: [
+              {
+                os: 'macos',
+                label: 'macOS',
+                path: '~/Library/Application Support/Giggle/auto_activate/',
+                shortcut: '⌘ + Shift + G',
+                howToOpen: 'Open Finder → Go → Go to Folder…, paste the path above, and press Return.',
+              },
+              {
+                os: 'windows',
+                label: 'Windows',
+                path: '%LOCALAPPDATA%\\Giggle\\auto_activate\\',
+                altPath: 'Full path: C:\\Users\\<Username>\\AppData\\Local\\Giggle\\auto_activate\\',
+                shortcut: 'Win + R',
+                howToOpen: 'Press Win + R, paste the path above, and press Enter — or paste it directly into File Explorer’s address bar.',
+              },
+              {
+                os: 'linux',
+                label: 'Linux',
+                path: '~/.local/share/Giggle/auto_activate/',
+                altPath: 'Or $XDG_DATA_HOME/Giggle/auto_activate/ when $XDG_DATA_HOME is set',
+                shortcut: 'Ctrl + H',
+                howToOpen: 'Press Ctrl + H in your file manager to reveal hidden folders, or run xdg-open ~/.local/share/Giggle/auto_activate in Terminal.',
+              },
+            ],
+            namingLabel: 'File naming & custom directory',
+            namingDetail: 'Saved as YYYY-MM-DD.xlsx (e.g. 2026-12-10.xlsx) without a batch number, or YYYY-MM-DD-<batch>.xlsx when a batch number is set. If you changed the Data Directory in Settings, open the auto_activate subfolder inside that custom path.',
+          },
+          sampleTable: {
+            title: 'Auto-Generated Excel Sample (scroll horizontally for all 19 columns)',
+            subtitle: 'Each activated or read device appends one row to the Records sheet with hardware specs, battery health/cycles, timestamps, and full DeviceInfo JSON (click "JSON" in the last cell to expand & copy).',
+            fileName: ACTIVATE_EXCEL_SAMPLE_FILE,
+            sheetName: ACTIVATE_EXCEL_SAMPLE_SHEET,
+            columns: ACTIVATE_EXCEL_SAMPLE_COLUMNS,
+            rows: ACTIVATE_EXCEL_SAMPLE_ROWS,
+          },
           callout: {
             tone: 'info',
             title: 'Internet required',

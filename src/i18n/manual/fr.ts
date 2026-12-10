@@ -1,3 +1,9 @@
+import {
+  ACTIVATE_EXCEL_SAMPLE_COLUMNS,
+  ACTIVATE_EXCEL_SAMPLE_FILE,
+  ACTIVATE_EXCEL_SAMPLE_ROWS,
+  ACTIVATE_EXCEL_SAMPLE_SHEET,
+} from './samples'
 import type { ManualTranslation } from './types'
 
 export const frManual: ManualTranslation = {
@@ -383,6 +389,44 @@ export const frManual: ManualTranslation = {
               detail: 'Sur chaque carte : Grade, n° de téléphone, Remarque et bouton Imprimer étiquette. Si Giggle Check est déjà installé, cliquez sur Initialiser en bas pour pousser le plan et les infos sans réinstaller.',
             },
           ],
+          directoryGuide: {
+            title: 'Dossier Excel d’activation auto et comment le trouver selon l’OS',
+            items: [
+              {
+                os: 'macos',
+                label: 'macOS',
+                path: '~/Library/Application Support/Giggle/auto_activate/',
+                shortcut: '⌘ + Shift + G',
+                howToOpen: 'Ouvrez Finder → Aller → Aller au dossier…, collez le chemin ci-dessus et appuyez sur Entrée.',
+              },
+              {
+                os: 'windows',
+                label: 'Windows',
+                path: '%LOCALAPPDATA%\\Giggle\\auto_activate\\',
+                altPath: 'Chemin complet : C:\\Users\\<Utilisateur>\\AppData\\Local\\Giggle\\auto_activate\\',
+                shortcut: 'Win + R',
+                howToOpen: 'Appuyez sur Win + R, collez le chemin ci-dessus puis Entrée (ou collez-le dans la barre d’adresse de l’Explorateur).',
+              },
+              {
+                os: 'linux',
+                label: 'Linux',
+                path: '~/.local/share/Giggle/auto_activate/',
+                altPath: 'Ou $XDG_DATA_HOME/Giggle/auto_activate/ si $XDG_DATA_HOME est défini',
+                shortcut: 'Ctrl + H',
+                howToOpen: 'Appuyez sur Ctrl + H dans le gestionnaire de fichiers pour afficher les dossiers cachés, ou exécutez xdg-open ~/.local/share/Giggle/auto_activate.',
+              },
+            ],
+            namingLabel: 'Nommage et dossier personnalisé',
+            namingDetail: 'Enregistré en AAAA-MM-JJ.xlsx (ex. 2026-12-10.xlsx) sans lot, ou AAAA-MM-JJ-<lot>.xlsx avec numéro de lot. Si vous avez modifié le dossier de données dans Paramètres, ouvrez le sous-dossier auto_activate correspondant.',
+          },
+          sampleTable: {
+            title: 'Exemple de fichier Excel généré (faites défiler horizontalement pour les 19 colonnes)',
+            subtitle: 'Chaque appareil activé ou lu ajoute une ligne dans la feuille Records avec ses infos matérielles, santé/cycles batterie, horodatages et DeviceInfo JSON complet (cliquez sur « JSON » dans la dernière cellule pour afficher et copier).',
+            fileName: ACTIVATE_EXCEL_SAMPLE_FILE,
+            sheetName: ACTIVATE_EXCEL_SAMPLE_SHEET,
+            columns: ACTIVATE_EXCEL_SAMPLE_COLUMNS,
+            rows: ACTIVATE_EXCEL_SAMPLE_ROWS,
+          },
           callout: {
             tone: 'info',
             title: 'Internet requis',

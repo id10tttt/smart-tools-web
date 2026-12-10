@@ -1,9 +1,10 @@
 import { ChevronRight, Download, ExternalLink, RefreshCw, ShieldCheck } from 'lucide-react'
-import { DOCS_IMAGE_BASE_URL, type AppStoreResolution } from '../config/releases'
+import type { AppStoreResolution } from '../config/releases'
 import type { AndroidManifest, DesktopManifest } from '../hooks/useManifests'
 import type { DetectedPlatform } from '../hooks/usePlatformDetect'
 import type { Translations } from '../i18n/types'
-import { AndroidIcon, AppleIcon, GiggleLogo, LinuxIcon, WindowsIcon } from './PlatformIcons'
+import { HeroShowcase } from './HeroShowcase'
+import { AndroidIcon, AppleIcon, LinuxIcon, WindowsIcon } from './PlatformIcons'
 
 interface HeroProps {
   t: Translations
@@ -167,30 +168,8 @@ export function Hero({ t, platform, desktop, android, loading, iosStore }: HeroP
           </div>
         </div>
 
-        {/* Full-Width macOS Hardware/Software Showcase Stage */}
-        <div className="mx-auto mt-14 max-w-[960px] sm:mt-16">
-          <div className="overflow-hidden rounded-[20px] bg-white shadow-[0_24px_80px_-20px_rgba(0,0,0,0.14),0_2px_12px_rgba(0,0,0,0.04)] ring-1 ring-black/[0.08] sm:rounded-[24px] dark:bg-[#1D1D1F] dark:shadow-[0_32px_96px_-24px_rgba(0,0,0,0.85)] dark:ring-white/[0.12]">
-            <div className="flex items-center justify-between border-b border-black/[0.06] bg-[#F5F5F7]/90 px-4 py-3 dark:border-white/[0.08] dark:bg-[#2A2A2D]/90">
-              <div className="flex items-center gap-2" aria-hidden="true">
-                <span className="h-3 w-3 rounded-full bg-[#FF5F57] ring-1 ring-black/10" />
-                <span className="h-3 w-3 rounded-full bg-[#FEBC2E] ring-1 ring-black/10" />
-                <span className="h-3 w-3 rounded-full bg-[#28C840] ring-1 ring-black/10" />
-              </div>
-              <div className="flex items-center gap-1.5 text-xs font-medium text-[#6E6E73] dark:text-[#A1A1A6]">
-                <GiggleLogo className="h-4 w-4 rounded p-0 ring-0" />
-                <span>Giggle Workstation</span>
-              </div>
-              <span className="hidden text-[11px] font-medium text-[#86868B] sm:inline">
-                macOS · Windows · Linux
-              </span>
-            </div>
-            <img
-              src={`${DOCS_IMAGE_BASE_URL}/desktop/08-label-printing.jpg`}
-              alt="Giggle Desktop Workstation Preview"
-              className="block w-full object-cover"
-            />
-          </div>
-        </div>
+        {/* Interactive Feature Showcase Carousel */}
+        <HeroShowcase t={t} />
       </div>
     </section>
   )

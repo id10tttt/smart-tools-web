@@ -1,3 +1,9 @@
+import {
+  ACTIVATE_EXCEL_SAMPLE_COLUMNS,
+  ACTIVATE_EXCEL_SAMPLE_FILE,
+  ACTIVATE_EXCEL_SAMPLE_ROWS,
+  ACTIVATE_EXCEL_SAMPLE_SHEET,
+} from './samples'
 import type { ManualTranslation } from './types'
 
 export const esManual: ManualTranslation = {
@@ -383,6 +389,44 @@ export const esManual: ManualTranslation = {
               detail: 'En cada tarjeta puedes poner Grado, n.º de equipo, Nota e Imprimir etiqueta. Si Giggle Check ya está instalado, pulsa Inicializar abajo para sincronizar el plan y los datos sin reinstalar.',
             },
           ],
+          directoryGuide: {
+            title: 'Carpeta de Excel de auto-activación y cómo encontrarla por sistema',
+            items: [
+              {
+                os: 'macos',
+                label: 'macOS',
+                path: '~/Library/Application Support/Giggle/auto_activate/',
+                shortcut: '⌘ + Shift + G',
+                howToOpen: 'Abre Finder → Ir → Ir a la carpeta…, pega la ruta superior y pulsa Intro.',
+              },
+              {
+                os: 'windows',
+                label: 'Windows',
+                path: '%LOCALAPPDATA%\\Giggle\\auto_activate\\',
+                altPath: 'Ruta completa: C:\\Users\\<Usuario>\\AppData\\Local\\Giggle\\auto_activate\\',
+                shortcut: 'Win + R',
+                howToOpen: 'Pulsa Win + R, pega la ruta superior y pulsa Intro (o pégala en la barra de direcciones del Explorador).',
+              },
+              {
+                os: 'linux',
+                label: 'Linux',
+                path: '~/.local/share/Giggle/auto_activate/',
+                altPath: 'O $XDG_DATA_HOME/Giggle/auto_activate/ si $XDG_DATA_HOME está definido',
+                shortcut: 'Ctrl + H',
+                howToOpen: 'Pulsa Ctrl + H en el gestor de archivos para mostrar carpetas ocultas, o ejecuta xdg-open ~/.local/share/Giggle/auto_activate.',
+              },
+            ],
+            namingLabel: 'Nombre del archivo y carpeta personalizada',
+            namingDetail: 'Se guarda como AAAA-MM-DD.xlsx (p. ej. 2026-12-10.xlsx) sin lote, o AAAA-MM-DD-<lote>.xlsx si indicas lote. Si cambiaste el directorio de datos en Ajustes, busca la subcarpeta auto_activate dentro de esa ruta.',
+          },
+          sampleTable: {
+            title: 'Ejemplo de Excel generado automáticamente (desliza horizontalmente para ver las 19 columnas)',
+            subtitle: 'Cada equipo activado o leído añade una fila en la hoja Records con especificaciones, salud/ciclos de batería, marcas de tiempo y el DeviceInfo JSON completo (pulsa «JSON» en la última celda para desplegar y copiar).',
+            fileName: ACTIVATE_EXCEL_SAMPLE_FILE,
+            sheetName: ACTIVATE_EXCEL_SAMPLE_SHEET,
+            columns: ACTIVATE_EXCEL_SAMPLE_COLUMNS,
+            rows: ACTIVATE_EXCEL_SAMPLE_ROWS,
+          },
           callout: {
             tone: 'info',
             title: 'Internet necesario',
