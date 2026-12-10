@@ -11,8 +11,10 @@ import {
   Menu,
 } from 'lucide-react'
 import type { ApiPageCopy } from '../i18n/reportAndApi'
+import { apiActivationCopy } from '../i18n/apiActivation'
 import { apiMappingCopy } from '../i18n/apiMappings'
 import type { Locale } from '../i18n/types'
+import { ApiActivationSection, type ActivationSectionType } from '../components/ApiActivationSection'
 import { ApiMappingSection, type MappingSectionType } from '../components/ApiMappingSection'
 
 interface ApiDocsPageProps {
@@ -28,6 +30,7 @@ type ApiSectionId =
   | 'report-query'
   | 'python'
   | MappingSectionType
+  | ActivationSectionType
 
 interface NavItem {
   id: ApiSectionId
@@ -45,6 +48,7 @@ interface NavGroup {
 function getNavGroups(locale: Locale): NavGroup[] {
   const isZh = locale === 'zh-CN' || locale === 'zh-TW'
   const mCopy = apiMappingCopy[locale]
+  const aCopy = apiActivationCopy[locale]
   return [
     {
       key: 'guides',
@@ -79,6 +83,14 @@ function getNavGroups(locale: Locale): NavGroup[] {
         { id: 'region-mapping', label: mCopy.navRegion, badge: 'REG' },
       ],
     },
+    {
+      key: 'activation-reset',
+      title: aCopy.groupTitle,
+      items: [
+        { id: 'device-activation', label: aCopy.navActivation, badge: 'ACT' },
+        { id: 'device-reset', label: aCopy.navReset, badge: 'RST' },
+      ],
+    },
   ]
 }
 
@@ -88,16 +100,23 @@ const VALID_SECTION_IDS = new Set<string>([
   'errors',
   'rsa-public',
   'report-query',
+  'python',
   'device-mapping',
   'color-mapping',
   'region-mapping',
-  'python',
+  'device-activation',
+  'device-reset',
 ])
 
 const MAPPING_SECTION_IDS = new Set<string>([
   'device-mapping',
   'color-mapping',
   'region-mapping',
+])
+
+const ACTIVATION_SECTION_IDS = new Set<string>([
+  'device-activation',
+  'device-reset',
 ])
 
 const CURL_PUBLIC_KEY = `curl https://oms.gigglefone.com/api/v1/utils/rsa/public`
@@ -489,6 +508,7 @@ export function ApiDocsPage({ copy, locale }: ApiDocsPageProps) {
       ? (sectionParam as ApiSectionId)
       : 'quickstart'
   const isMappingSection = MAPPING_SECTION_IDS.has(activeSection)
+  const isActivationSection = ACTIVATION_SECTION_IDS.has(activeSection)
 
   useEffect(() => {
     setMobileMenuOpen(false)
@@ -1013,6 +1033,14 @@ export function ApiDocsPage({ copy, locale }: ApiDocsPageProps) {
             {isMappingSection && (
               <ApiMappingSection
                 section={activeSection as MappingSectionType}
+                locale={locale}
+              />
+            )}
+
+            {/* SECTION 7: Activation & Reset */}
+            {isActivationSection && (
+              <ApiActivationSection
+                section={activeSection as ActivationSectionType}
                 locale={locale}
               />
             )}
