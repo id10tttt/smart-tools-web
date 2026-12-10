@@ -12,9 +12,9 @@ export function InstallGuide({ t }: InstallGuideProps) {
   return (
     <section
       id="guide"
-      className="scroll-mt-12 bg-white py-20 sm:py-28 dark:bg-black"
+      className="scroll-mt-14 border-t border-black/[0.06] bg-white py-16 sm:py-24 dark:border-white/[0.08] dark:bg-black"
     >
-      <div className="mx-auto max-w-[1024px] px-4 sm:px-6">
+      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 2xl:max-w-[1440px]">
         <div className="mx-auto max-w-2xl text-center">
           <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#0066CC] dark:text-[#2997FF]">
             {t.guide.eyebrow}

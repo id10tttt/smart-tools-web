@@ -44,6 +44,8 @@
     background-color: var(--apple-bg);
     color: var(--apple-text);
     transition: background-color 200ms ease, color 200ms ease;
+    -webkit-tap-highlight-color: transparent;
+    padding-bottom: env(safe-area-inset-bottom);
   }
 
   code, pre, .font-mono {
@@ -72,6 +74,14 @@
 
 .apple-link {
   @apply inline-flex cursor-pointer items-center gap-1 text-[#0066CC] transition-colors hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0071E3] dark:text-[#2997FF];
+}
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
 }
 
 /* Respect user reduced-motion preference */

@@ -1,12 +1,56 @@
 import { DOCS_IMAGE_BASE_URL } from '../../config/releases'
+import { resolveCaptureUrl, type CaptureRef, type SiteTheme } from '../../config/screenshots'
 import type { Locale } from '../types'
 
 const docImg = (path: string) => `${DOCS_IMAGE_BASE_URL}/${path}`
+
+const DESKTOP_LEGACY_CAPTURE_MAP: Record<string, string> = {
+  '02-workspace-home.png': '01-workspace.jpg',
+  '09-tabs-menu.png': '02-language-menu.jpg',
+  '03-idevice.png': '05-idevice.jpg',
+  '04-activate-options.png': '04-batch-activation.jpg',
+  '05-activate-configured.png': '04-batch-activation.jpg',
+  '13-reset-devices.png': '07-batch-reset.jpg',
+  '06-settings-printer.png': '10-settings.jpg',
+  '07-template-editor.jpg': '03-template-editor.jpg',
+  '08-label-printing.jpg': '06-label-printing.jpg',
+  '10-model-mapping.jpg': '08-model-mapping.jpg',
+  '11-color-mapping.png': '09-color-mapping.jpg',
+  '12-logs.jpg': '11-logs.jpg',
+}
+
+export function resolveChapterCapture(shot: ChapterScreenshot): CaptureRef | null {
+  if (shot.capture) return shot.capture
+  const prefix = `${DOCS_IMAGE_BASE_URL}/`
+  if (!shot.src.startsWith(prefix)) return null
+  const rel = shot.src.slice(prefix.length)
+  if (rel.startsWith('ios/')) {
+    return { platform: 'ios', file: rel.slice('ios/'.length) }
+  }
+  if (rel.startsWith('desktop/')) {
+    const mapped = DESKTOP_LEGACY_CAPTURE_MAP[rel.slice('desktop/'.length)]
+    if (mapped) {
+      return { platform: 'desktop', file: mapped }
+    }
+  }
+  return null
+}
+
+export function resolveChapterScreenshotSrc(
+  shot: ChapterScreenshot,
+  locale: Locale,
+  theme: SiteTheme
+): string {
+  const capture = resolveChapterCapture(shot)
+  if (!capture) return shot.src
+  return resolveCaptureUrl(capture.platform, capture.file, locale, theme)
+}
 
 export type ScreenshotFrame = 'desktop' | 'mobile' | 'compact'
 
 export interface ChapterScreenshot {
   src: string
+  capture?: CaptureRef
   frame: ScreenshotFrame
   captions: Record<Locale, string>
 }

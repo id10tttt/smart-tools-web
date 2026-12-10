@@ -22,23 +22,51 @@ import {
   CHAPTER_SCREENSHOTS,
   SCREENSHOT_UI_LABELS,
   manualTranslations,
+  resolveChapterCapture,
   type ManualTabKey,
 } from '../i18n/manual'
+import type { SiteTheme } from '../config/screenshots'
+import type { ManualQuickJump } from '../i18n/productPage'
 import type { Locale } from '../i18n/types'
 import { AndroidIcon, AppleIcon, LinuxIcon, WindowsIcon } from './PlatformIcons'
+import { ThemedScreenshot } from './ThemedScreenshot'
 
 interface UsageDocsProps {
   locale: Locale
+  theme: SiteTheme
+  quickJumps: ManualQuickJump[]
+  requestedTab?: ManualTabKey | null
+  requestedChapterId?: string | null
+  requestNonce?: number
 }
 
-const MANUAL_TABS: ManualTabKey[] = ['ios', 'pda', 'desktop']
+const MANUAL_TABS: ManualTabKey[] = ['desktop', 'ios', 'pda']
 
-export function UsageDocs({ locale }: UsageDocsProps) {
+export function UsageDocs({
+  locale,
+  theme,
+  quickJumps,
+  requestedTab,
+  requestedChapterId,
+  requestNonce = 0,
+}: UsageDocsProps) {
   const [activeTab, setActiveTab] = useState<ManualTabKey>('desktop')
   const [chapterIndex, setChapterIndex] = useState<number>(0)
   const [lightboxIndex, setLightboxIndex] = useState<number | null>(null)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
   const [expandedJson, setExpandedJson] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!requestedTab || requestNonce === 0) return
+    setActiveTab(requestedTab)
+    const chapters = manualTranslations[locale].books[requestedTab].chapters
+    const foundIdx = requestedChapterId
+      ? chapters.findIndex((item) => item.id === requestedChapterId)
+      : 0
+    setChapterIndex(foundIdx >= 0 ? foundIdx : 0)
+    setLightboxIndex(null)
+    setExpandedJson(null)
+  }, [requestedTab, requestedChapterId, requestNonce, locale])
 
   const handleCopyText = async (key: string, text: string) => {
     try {
@@ -106,28 +134,55 @@ export function UsageDocs({ locale }: UsageDocsProps) {
   const activeLightboxItem =
     lightboxIndex !== null && screenshots[lightboxIndex] ? screenshots[lightboxIndex] : null
 
+  const handleQuickJump = (tab: ManualTabKey, chapterId: string) => {
+    setActiveTab(tab)
+    const chapters = manualTranslations[locale].books[tab].chapters
+    const foundIdx = chapters.findIndex((item) => item.id === chapterId)
+    setChapterIndex(foundIdx >= 0 ? foundIdx : 0)
+    setLightboxIndex(null)
+    setExpandedJson(null)
+  }
+
   return (
     <section
       id="docs"
-      className="scroll-mt-12 bg-[#F5F5F7] py-20 sm:py-28 dark:bg-[#161617]"
+      className="scroll-mt-14 bg-[#F5F5F7] py-16 sm:py-24 lg:py-32 dark:bg-[#161617]"
     >
-      <div className="mx-auto max-w-[1024px] px-4 sm:px-6">
-        {/* Centered Header + Apple Segmented Control */}
-        <div className="mx-auto max-w-2xl text-center">
+      <div className="mx-auto max-w-[1280px] px-4 sm:px-6 lg:px-8 2xl:max-w-[1440px]">
+        {/* Centered Header + Task Quick-Jumps + Apple Segmented Control */}
+        <div className="mx-auto max-w-3xl text-center">
           <p className="text-xs font-semibold uppercase tracking-[0.08em] text-[#0066CC] dark:text-[#2997FF]">
             {manual.eyebrow}
           </p>
-          <h2 className="mt-2.5 text-balance text-3xl font-semibold tracking-[-0.025em] text-[#1D1D1F] sm:text-5xl sm:leading-[1.08] dark:text-[#F5F5F7]">
+          <h2 className="mt-3 text-balance text-3xl font-semibold tracking-[-0.028em] text-[#1D1D1F] sm:text-5xl sm:leading-[1.08] dark:text-[#F5F5F7]">
             {manual.title}
           </h2>
-          <p className="mt-4 text-pretty text-base leading-[1.5] text-[#6E6E73] sm:text-lg dark:text-[#A1A1A6]">
-            {manual.subtitle}
-          </p>
+
+          {/* Direct Task Quick-Jump Chips */}
+          <div className="no-scrollbar -mx-4 mt-6 flex flex-nowrap items-center gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:mt-7 sm:flex-wrap sm:justify-center sm:overflow-visible sm:px-0 sm:pb-0">
+            {quickJumps.map((item) => {
+              const isCurrent = activeTab === item.tab && chapter.id === item.chapterId
+              return (
+                <button
+                  key={`${item.tab}-${item.chapterId}`}
+                  type="button"
+                  onClick={() => handleQuickJump(item.tab, item.chapterId)}
+                  className={`shrink-0 cursor-pointer whitespace-nowrap rounded-full px-3.5 py-2 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0071E3] sm:py-1.5 ${
+                    isCurrent
+                      ? 'bg-[#0071E3] text-white'
+                      : 'bg-white text-[#1D1D1F] ring-1 ring-black/[0.08] hover:bg-black/[0.04] dark:bg-[#1D1D1F] dark:text-[#F5F5F7] dark:ring-white/[0.1] dark:hover:bg-white/[0.08]'
+                  }`}
+                >
+                  {item.label}
+                </button>
+              )
+            })}
+          </div>
 
           <div
             role="tablist"
             aria-label={manual.title}
-            className="mt-8 inline-flex flex-wrap items-center justify-center gap-1 rounded-full bg-black/[0.06] p-1 dark:bg-white/[0.08]"
+            className="mt-5 grid w-full grid-cols-3 items-center gap-1 rounded-2xl bg-black/[0.06] p-1 sm:mt-6 sm:inline-flex sm:w-auto sm:rounded-full dark:bg-white/[0.08]"
           >
             {MANUAL_TABS.map((key) => {
               const selected = activeTab === key
@@ -138,14 +193,14 @@ export function UsageDocs({ locale }: UsageDocsProps) {
                   role="tab"
                   aria-selected={selected}
                   onClick={() => handleTabChange(key)}
-                  className={`flex cursor-pointer items-center gap-2 rounded-full px-4 py-2 text-xs font-medium transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0071E3] sm:px-5 ${
+                  className={`flex cursor-pointer items-center justify-center gap-1.5 rounded-xl px-2.5 py-2.5 text-xs font-medium transition-all duration-200 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0071E3] sm:gap-2 sm:rounded-full sm:px-5 sm:py-2 ${
                     selected
                       ? 'bg-white text-[#1D1D1F] shadow-[0_1px_4px_rgba(0,0,0,0.08)] dark:bg-[#2C2C2E] dark:text-[#F5F5F7]'
                       : 'text-[#6E6E73] hover:text-[#1D1D1F] dark:text-[#A1A1A6] dark:hover:text-[#F5F5F7]'
                   }`}
                 >
                   {renderTabIcon(key)}
-                  <span>{manual.books[key].tabLabel}</span>
+                  <span className="truncate">{manual.books[key].tabLabel}</span>
                 </button>
               )
             })}
@@ -153,9 +208,9 @@ export function UsageDocs({ locale }: UsageDocsProps) {
         </div>
 
         {/* Documentation Reader Card */}
-        <div role="tabpanel" className="apple-card mt-10 overflow-hidden rounded-[28px]">
+        <div role="tabpanel" className="apple-card mt-8 overflow-hidden rounded-[22px] sm:mt-10 sm:rounded-[28px]">
           {/* Book Header */}
-          <div className="border-b border-black/[0.06] bg-white px-6 py-6 sm:px-8 dark:border-white/[0.08] dark:bg-[#1D1D1F]">
+          <div className="border-b border-black/[0.06] bg-white px-4 py-5 sm:px-8 sm:py-6 dark:border-white/[0.08] dark:bg-[#1D1D1F]">
             <div className="flex flex-wrap items-center justify-between gap-3">
               <div className="inline-flex items-center gap-1.5 rounded-full bg-[#F5F5F7] px-3 py-1 text-xs font-medium text-[#1D1D1F] dark:bg-white/[0.08] dark:text-[#F5F5F7]">
                 {activeTab === 'desktop' ? (
@@ -182,7 +237,7 @@ export function UsageDocs({ locale }: UsageDocsProps) {
               <p className="mb-3 px-2.5 text-[11px] font-semibold uppercase tracking-[0.06em] text-[#86868B]">
                 {manual.tocTitle}
               </p>
-              <nav className="flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
+              <nav className="no-scrollbar flex gap-1.5 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
                 {book.chapters.map((item, idx) => {
                   const active = idx === safeIndex
                   return (
@@ -210,7 +265,7 @@ export function UsageDocs({ locale }: UsageDocsProps) {
             </aside>
 
             {/* Right Chapter Body */}
-            <div className="min-w-0 flex flex-col justify-between bg-white p-6 sm:p-8 dark:bg-[#1D1D1F]">
+            <div className="min-w-0 flex flex-col justify-between bg-white p-4 sm:p-8 dark:bg-[#1D1D1F]">
               <div className="min-w-0 space-y-6">
                 <div>
                   <p className="font-mono text-xs font-medium text-[#0066CC] dark:text-[#2997FF]">
@@ -524,52 +579,63 @@ export function UsageDocs({ locale }: UsageDocsProps) {
                         const caption = shot.captions[locale] || shot.captions.en
                         const isCompact = shot.frame === 'compact'
                         const isMobile = shot.frame === 'mobile'
+                        const capture = resolveChapterCapture(shot)
 
                         return (
                           <figure
                             key={shot.src}
-                            className={`group overflow-hidden rounded-2xl bg-[#F5F5F7] ring-1 ring-black/[0.06] transition-all hover:ring-[#0071E3]/40 dark:bg-[#262629] dark:ring-white/[0.08] dark:hover:ring-[#2997FF]/40 ${
+                            className={`group ${
                               isCompact && screenshots.length % 2 === 1 ? 'md:col-span-2' : ''
                             }`}
                           >
-                            {shot.frame === 'desktop' && (
-                              <div className="flex items-center justify-between border-b border-black/[0.06] bg-[#F5F5F7] px-3 py-2 dark:border-white/[0.08] dark:bg-[#2C2C2E]">
-                                <div className="flex items-center gap-1.5" aria-hidden="true">
-                                  <span className="h-2 w-2 rounded-full bg-[#FF5F57]" />
-                                  <span className="h-2 w-2 rounded-full bg-[#FEBC2E]" />
-                                  <span className="h-2 w-2 rounded-full bg-[#28C840]" />
-                                </div>
-                                <span className="font-mono text-[10px] text-[#86868B]">
-                                  {String(idx + 1).padStart(2, '0')}
-                                </span>
-                              </div>
-                            )}
-
                             <button
                               type="button"
                               onClick={() => setLightboxIndex(idx)}
-                              className={`relative block w-full cursor-zoom-in overflow-hidden bg-black/[0.03] focus-visible:outline-2 focus-visible:outline-[#0071E3] dark:bg-black/30 ${
-                                isCompact ? 'p-4' : isMobile ? 'flex justify-center p-4' : ''
+                              className={`relative block w-full cursor-zoom-in overflow-hidden rounded-xl focus-visible:outline-2 focus-visible:outline-[#0071E3] ${
+                                isCompact
+                                  ? 'bg-[#F5F5F7] p-4 dark:bg-[#262629]'
+                                  : isMobile
+                                    ? 'flex justify-center bg-[#F5F5F7] p-4 dark:bg-[#262629]'
+                                    : 'ring-1 ring-black/[0.06] shadow-[0_8px_30px_-12px_rgba(0,0,0,0.12)] dark:ring-white/[0.08] dark:shadow-[0_12px_36px_-12px_rgba(0,0,0,0.65)]'
                               }`}
                             >
-                              <img
-                                src={shot.src}
-                                alt={caption}
-                                loading="lazy"
-                                className={`transition-transform duration-300 group-hover:scale-[1.015] ${
-                                  isCompact
-                                    ? 'mx-auto max-h-36 w-auto rounded-xl shadow-sm'
-                                    : isMobile
-                                      ? 'max-h-96 w-auto rounded-2xl shadow-md ring-1 ring-black/10 dark:ring-white/15'
-                                      : 'w-full object-cover'
-                                }`}
-                              />
-                              <span className="pointer-events-none absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-full bg-black/70 text-white opacity-0 backdrop-blur-sm transition-opacity group-hover:opacity-100">
+                              {capture ? (
+                                <ThemedScreenshot
+                                  platform={capture.platform}
+                                  file={capture.file}
+                                  locale={locale}
+                                  theme={theme}
+                                  fallbackSrc={shot.src}
+                                  alt={caption}
+                                  loading="lazy"
+                                  className={`transition-transform duration-300 ${
+                                    isCompact
+                                      ? 'mx-auto max-h-36 w-auto rounded-lg group-hover:scale-[1.015]'
+                                      : isMobile
+                                        ? 'max-h-96 w-auto rounded-2xl shadow-md group-hover:scale-[1.015]'
+                                        : 'block w-full object-cover group-hover:scale-[1.02]'
+                                  }`}
+                                />
+                              ) : (
+                                <img
+                                  src={shot.src}
+                                  alt={caption}
+                                  loading="lazy"
+                                  className={`transition-transform duration-300 ${
+                                    isCompact
+                                      ? 'mx-auto max-h-36 w-auto rounded-lg group-hover:scale-[1.015]'
+                                      : isMobile
+                                        ? 'max-h-96 w-auto rounded-2xl shadow-md group-hover:scale-[1.015]'
+                                        : 'block w-full scale-[1.018] object-cover group-hover:scale-[1.03]'
+                                  }`}
+                                />
+                              )}
+                              <span className="pointer-events-none absolute right-2.5 top-2.5 flex h-7 w-7 items-center justify-center rounded-full bg-black/65 text-white opacity-80 backdrop-blur-sm transition-opacity sm:opacity-0 sm:group-hover:opacity-100">
                                 <ZoomIn className="h-3.5 w-3.5" aria-hidden="true" />
                               </span>
                             </button>
 
-                            <figcaption className="border-t border-black/[0.05] px-4 py-2.5 text-xs leading-relaxed text-[#6E6E73] dark:border-white/[0.06] dark:text-[#A1A1A6]">
+                            <figcaption className="mt-2.5 px-1 text-xs leading-relaxed text-[#6E6E73] dark:text-[#A1A1A6]">
                               {caption}
                             </figcaption>
                           </figure>
@@ -602,18 +668,18 @@ export function UsageDocs({ locale }: UsageDocsProps) {
               </div>
 
               {/* Chapter Pagination Footer */}
-              <div className="mt-8 flex items-center justify-between border-t border-black/[0.06] pt-5 dark:border-white/[0.08]">
+              <div className="mt-8 flex items-center justify-between gap-2 border-t border-black/[0.06] pt-5 dark:border-white/[0.08]">
                 <button
                   type="button"
                   disabled={safeIndex === 0}
                   onClick={() => handleChapterChange(Math.max(0, safeIndex - 1))}
-                  className="apple-btn-secondary px-4 py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-35"
+                  className="apple-btn-secondary px-3 py-2 text-xs disabled:cursor-not-allowed disabled:opacity-35 sm:px-4 sm:py-1.5"
                 >
-                  <ChevronLeft className="h-3.5 w-3.5" aria-hidden="true" />
+                  <ChevronLeft className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                   <span>{manual.prevChapter}</span>
                 </button>
 
-                <span className="font-mono text-xs text-[#86868B]">
+                <span className="shrink-0 font-mono text-xs text-[#86868B]">
                   {safeIndex + 1} / {book.chapters.length}
                 </span>
 
@@ -621,10 +687,10 @@ export function UsageDocs({ locale }: UsageDocsProps) {
                   type="button"
                   disabled={safeIndex === book.chapters.length - 1}
                   onClick={() => handleChapterChange(Math.min(book.chapters.length - 1, safeIndex + 1))}
-                  className="apple-btn-primary px-4 py-1.5 text-xs disabled:cursor-not-allowed disabled:opacity-35"
+                  className="apple-btn-primary px-3 py-2 text-xs disabled:cursor-not-allowed disabled:opacity-35 sm:px-4 sm:py-1.5"
                 >
                   <span>{manual.nextChapter}</span>
-                  <ChevronRight className="h-3.5 w-3.5" aria-hidden="true" />
+                  <ChevronRight className="h-3.5 w-3.5 shrink-0" aria-hidden="true" />
                 </button>
               </div>
             </div>
@@ -633,69 +699,111 @@ export function UsageDocs({ locale }: UsageDocsProps) {
       </div>
 
       {/* Lightbox Modal */}
-      {activeLightboxItem && lightboxIndex !== null && (
-        <div
-          role="dialog"
-          aria-modal="true"
-          onClick={() => setLightboxIndex(null)}
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-xl sm:p-8"
-        >
+      {activeLightboxItem && lightboxIndex !== null && (() => {
+        const lightboxCapture = resolveChapterCapture(activeLightboxItem)
+        const lightboxCaption = activeLightboxItem.captions[locale] || activeLightboxItem.captions.en
+        return (
           <div
-            onClick={(e) => e.stopPropagation()}
-            className="relative flex max-h-[92vh] w-full max-w-5xl flex-col overflow-hidden rounded-[24px] bg-[#1D1D1F] shadow-2xl ring-1 ring-white/15"
+            role="dialog"
+            aria-modal="true"
+            onClick={() => setLightboxIndex(null)}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/85 p-2.5 backdrop-blur-xl sm:p-8"
           >
-            <div className="flex items-center justify-between border-b border-white/10 px-5 py-3.5 text-xs text-[#A1A1A6]">
-              <span className="font-mono">
-                {lightboxIndex + 1} / {screenshots.length}
-              </span>
-              <button
-                type="button"
-                aria-label={screenshotLabels.closePreview}
-                onClick={() => setLightboxIndex(null)}
-                className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-[#2997FF]"
-              >
-                <X className="h-4 w-4" aria-hidden="true" />
-              </button>
-            </div>
-
-            <div className="relative flex flex-1 items-center justify-center overflow-auto bg-black/40 p-4 sm:p-6">
-              {screenshots.length > 1 && (
+            <div
+              onClick={(e) => e.stopPropagation()}
+              className="relative flex max-h-[94dvh] w-full max-w-5xl flex-col overflow-hidden rounded-[20px] bg-[#1D1D1F] shadow-2xl ring-1 ring-white/15 sm:rounded-[24px]"
+            >
+              <div className="flex items-center justify-between border-b border-white/10 px-4 py-3 text-xs text-[#A1A1A6] sm:px-5 sm:py-3.5">
+                <span className="font-mono">
+                  {lightboxIndex + 1} / {screenshots.length}
+                </span>
                 <button
                   type="button"
-                  aria-label={manual.prevChapter}
-                  onClick={() =>
-                    setLightboxIndex((lightboxIndex - 1 + screenshots.length) % screenshots.length)
-                  }
-                  className="absolute left-3 z-10 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-md transition-colors hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-[#2997FF]"
+                  aria-label={screenshotLabels.closePreview}
+                  onClick={() => setLightboxIndex(null)}
+                  className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full bg-white/10 text-white transition-colors hover:bg-white/20 focus-visible:outline-2 focus-visible:outline-[#2997FF] sm:h-8 sm:w-8"
                 >
-                  <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+                  <X className="h-4 w-4" aria-hidden="true" />
                 </button>
-              )}
+              </div>
 
-              <img
-                src={activeLightboxItem.src}
-                alt={activeLightboxItem.captions[locale] || activeLightboxItem.captions.en}
-                className="max-h-[72vh] w-auto rounded-xl object-contain shadow-xl"
-              />
+              <div className="relative flex flex-1 items-center justify-center overflow-auto bg-black/40 p-3 sm:p-6">
+                {screenshots.length > 1 && (
+                  <button
+                    type="button"
+                    aria-label={manual.prevChapter}
+                    onClick={() =>
+                      setLightboxIndex((lightboxIndex - 1 + screenshots.length) % screenshots.length)
+                    }
+                    className="hidden sm:flex sm:absolute sm:left-3 z-10 h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-md transition-colors hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-[#2997FF]"
+                  >
+                    <ChevronLeft className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                )}
 
-              {screenshots.length > 1 && (
-                <button
-                  type="button"
-                  aria-label={manual.nextChapter}
-                  onClick={() => setLightboxIndex((lightboxIndex + 1) % screenshots.length)}
-                  className="absolute right-3 z-10 flex h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-md transition-colors hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-[#2997FF]"
-                >
-                  <ChevronRight className="h-5 w-5" aria-hidden="true" />
-                </button>
-              )}
+                {lightboxCapture ? (
+                  <ThemedScreenshot
+                    platform={lightboxCapture.platform}
+                    file={lightboxCapture.file}
+                    locale={locale}
+                    theme={theme}
+                    fallbackSrc={activeLightboxItem.src}
+                    alt={lightboxCaption}
+                    className="max-h-[68dvh] w-auto max-w-full rounded-xl object-contain shadow-xl sm:max-h-[72vh]"
+                  />
+                ) : (
+                  <img
+                    src={activeLightboxItem.src}
+                    alt={lightboxCaption}
+                    className="max-h-[68dvh] w-auto max-w-full rounded-xl object-contain shadow-xl sm:max-h-[72vh]"
+                  />
+                )}
+
+                {screenshots.length > 1 && (
+                  <button
+                    type="button"
+                    aria-label={manual.nextChapter}
+                    onClick={() => setLightboxIndex((lightboxIndex + 1) % screenshots.length)}
+                    className="hidden sm:flex sm:absolute sm:right-3 z-10 h-10 w-10 cursor-pointer items-center justify-center rounded-full bg-white/15 text-white backdrop-blur-md transition-colors hover:bg-white/25 focus-visible:outline-2 focus-visible:outline-[#2997FF]"
+                  >
+                    <ChevronRight className="h-5 w-5" aria-hidden="true" />
+                  </button>
+                )}
+              </div>
+
+              <div className="border-t border-white/10 px-4 py-3 sm:px-6 sm:py-4">
+                <p className="text-center text-xs leading-relaxed text-[#F5F5F7] sm:text-sm">
+                  {lightboxCaption}
+                </p>
+                {screenshots.length > 1 && (
+                  <div className="mt-3 flex items-center justify-center gap-3 sm:hidden">
+                    <button
+                      type="button"
+                      aria-label={manual.prevChapter}
+                      onClick={() =>
+                        setLightboxIndex((lightboxIndex - 1 + screenshots.length) % screenshots.length)
+                      }
+                      className="flex h-10 flex-1 cursor-pointer items-center justify-center gap-1 rounded-full bg-white/10 text-xs font-medium text-white active:bg-white/20"
+                    >
+                      <ChevronLeft className="h-4 w-4" aria-hidden="true" />
+                      <span>{manual.prevChapter}</span>
+                    </button>
+                    <button
+                      type="button"
+                      aria-label={manual.nextChapter}
+                      onClick={() => setLightboxIndex((lightboxIndex + 1) % screenshots.length)}
+                      className="flex h-10 flex-1 cursor-pointer items-center justify-center gap-1 rounded-full bg-white/10 text-xs font-medium text-white active:bg-white/20"
+                    >
+                      <span>{manual.nextChapter}</span>
+                      <ChevronRight className="h-4 w-4" aria-hidden="true" />
+                    </button>
+                  </div>
+                )}
+              </div>
             </div>
-
-            <p className="border-t border-white/10 px-6 py-4 text-center text-xs leading-relaxed text-[#F5F5F7] sm:text-sm">
-              {activeLightboxItem.captions[locale] || activeLightboxItem.captions.en}
-            </p>
           </div>
-        </div>
-      )}
+        )
+      })()}
     </section>
   )
 }

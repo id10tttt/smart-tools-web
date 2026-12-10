@@ -8,7 +8,9 @@ export const ANDROID_MANIFEST_URL =
 
 export const DOCS_IMAGE_BASE_URL = (
   import.meta.env.VITE_DOCS_IMAGE_BASE_URL ||
-  'https://giggletrade-1257877234.cos.ap-hongkong.myqcloud.com/docs'
+  (import.meta.env.DEV
+    ? '/docs-assets'
+    : 'https://giggletrade-1257877234.cos.ap-hongkong.myqcloud.com/docs')
 ).replace(/\/$/, '')
 
 export const IOS_APP_ID = '6825666335'

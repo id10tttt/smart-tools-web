@@ -18,7 +18,12 @@ export type {
   ManualTranslation,
 } from './types'
 
-export { CHAPTER_SCREENSHOTS, SCREENSHOT_UI_LABELS } from './screenshots'
+export {
+  CHAPTER_SCREENSHOTS,
+  SCREENSHOT_UI_LABELS,
+  resolveChapterCapture,
+  resolveChapterScreenshotSrc,
+} from './screenshots'
 export type { ChapterScreenshot, ScreenshotFrame } from './screenshots'
 
 export const manualTranslations: Record<Locale, ManualTranslation> = {
