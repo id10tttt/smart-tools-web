@@ -12,9 +12,11 @@ import {
 } from 'lucide-react'
 import type { ApiPageCopy } from '../i18n/reportAndApi'
 import { apiActivationCopy } from '../i18n/apiActivation'
+import { apiDetectionCopy } from '../i18n/apiDetection'
 import { apiMappingCopy } from '../i18n/apiMappings'
 import type { Locale } from '../i18n/types'
 import { ApiActivationSection, type ActivationSectionType } from '../components/ApiActivationSection'
+import { ApiDetectionSection, type DetectionSectionType } from '../components/ApiDetectionSection'
 import { ApiMappingSection, type MappingSectionType } from '../components/ApiMappingSection'
 
 interface ApiDocsPageProps {
@@ -31,6 +33,7 @@ type ApiSectionId =
   | 'python'
   | MappingSectionType
   | ActivationSectionType
+  | DetectionSectionType
 
 interface NavItem {
   id: ApiSectionId
@@ -49,6 +52,7 @@ function getNavGroups(locale: Locale): NavGroup[] {
   const isZh = locale === 'zh-CN' || locale === 'zh-TW'
   const mCopy = apiMappingCopy[locale]
   const aCopy = apiActivationCopy[locale]
+  const dCopy = apiDetectionCopy[locale]
   return [
     {
       key: 'guides',
@@ -91,6 +95,15 @@ function getNavGroups(locale: Locale): NavGroup[] {
         { id: 'device-reset', label: aCopy.navReset, badge: 'RST' },
       ],
     },
+    {
+      key: 'device-detection',
+      title: dCopy.groupTitle,
+      items: [
+        { id: 'icloud-detection', label: dCopy.navIcloud, badge: 'FMI' },
+        { id: 'mdm-detection', label: dCopy.navMdm, badge: 'MDM' },
+        { id: 'oem-detection', label: dCopy.navOem, badge: 'OEM' },
+      ],
+    },
   ]
 }
 
@@ -106,6 +119,9 @@ const VALID_SECTION_IDS = new Set<string>([
   'region-mapping',
   'device-activation',
   'device-reset',
+  'icloud-detection',
+  'mdm-detection',
+  'oem-detection',
 ])
 
 const MAPPING_SECTION_IDS = new Set<string>([
@@ -117,6 +133,12 @@ const MAPPING_SECTION_IDS = new Set<string>([
 const ACTIVATION_SECTION_IDS = new Set<string>([
   'device-activation',
   'device-reset',
+])
+
+const DETECTION_SECTION_IDS = new Set<string>([
+  'icloud-detection',
+  'mdm-detection',
+  'oem-detection',
 ])
 
 const CURL_PUBLIC_KEY = `curl https://oms.gigglefone.com/api/v1/utils/rsa/public`
@@ -509,6 +531,7 @@ export function ApiDocsPage({ copy, locale }: ApiDocsPageProps) {
       : 'quickstart'
   const isMappingSection = MAPPING_SECTION_IDS.has(activeSection)
   const isActivationSection = ACTIVATION_SECTION_IDS.has(activeSection)
+  const isDetectionSection = DETECTION_SECTION_IDS.has(activeSection)
 
   useEffect(() => {
     setMobileMenuOpen(false)
@@ -1041,6 +1064,14 @@ export function ApiDocsPage({ copy, locale }: ApiDocsPageProps) {
             {isActivationSection && (
               <ApiActivationSection
                 section={activeSection as ActivationSectionType}
+                locale={locale}
+              />
+            )}
+
+            {/* SECTION 8: Lock & OEM Detection */}
+            {isDetectionSection && (
+              <ApiDetectionSection
+                section={activeSection as DetectionSectionType}
                 locale={locale}
               />
             )}
