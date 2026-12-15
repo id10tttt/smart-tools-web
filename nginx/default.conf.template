@@ -62,14 +62,13 @@ server {
         add_header Cache-Control "public, immutable";
     }
 
-    # 截图与品牌资源缓存
-    location ~* ^/(screenshots|brand)/ {
-        expires 7d;
-        add_header Cache-Control "public";
+    # 截图与品牌资源协商缓存（ETag 校验：未变返回 304，更新后刷新即生效）
+    location ~* ^/(screenshots|showcase|brand)/ {
+        add_header Cache-Control "public, no-cache, must-revalidate";
     }
 
     location / {
         try_files $uri $uri/ /index.html;
-        add_header Cache-Control "no-cache";
+        add_header Cache-Control "no-cache, must-revalidate";
     }
 }

@@ -82,7 +82,7 @@ aws s3 cp "${DOCS_ASSETS_DIR%/}/" "${DEST_URI}" \
   --include "*.SVG" \
   --include "*.MP4" \
   --include "*.WEBM" \
-  --cache-control "public, max-age=604800" \
+  --cache-control "public, no-cache, must-revalidate" \
   --endpoint-url "${COS_ENDPOINT_URL}" \
   --only-show-errors
 
