@@ -16,11 +16,131 @@ interface ApiDetectionSectionProps {
 
 function getInstallDepsCmd(s: DetectionScriptComments): string {
   return `# ${s.depsTitle}
-pip install pymobiledevice3 requests
+brew install libimobiledevice libideviceactivation   # macOS
+# sudo apt install libimobiledevice-utils libideviceactivation-utils  # Debian/Ubuntu
 
 # ${s.depsOptional}
-brew install libimobiledevice jq   # macOS
-# sudo apt install libimobiledevice-utils jq  # Debian/Ubuntu`
+pip install pymobiledevice3 requests`
+}
+
+function getIcloudLibimobileScript(s: DetectionScriptComments): string {
+  return `#!/usr/bin/env bash
+set -euo pipefail
+
+# ${s.libListUdid}
+UDID="\${1:?Usage: $0 <UDID>}"
+
+# ${s.icReadBasic}
+ACT_STATE="$(ideviceactivation state -u "$UDID" 2>/dev/null || ideviceinfo -u "$UDID" -k ActivationState)"
+SN="$(ideviceinfo -u "$UDID" -k SerialNumber 2>/dev/null || true)"
+IMEI="$(ideviceinfo -u "$UDID" -k InternationalMobileEquipmentIdentity 2>/dev/null || true)"
+echo "[*] UDID=$UDID  SN=$SN  IMEI=$IMEI  ActivationState=$ACT_STATE"
+
+# ${s.icActivatedPath}
+if [[ "$ACT_STATE" == *"Activated"* ]]; then
+  FMI_ASSOC="$(ideviceinfo -u "$UDID" -q com.apple.fmip -k IsAssociated 2>/dev/null || true)"
+  if [ "$FMI_ASSOC" = "true" ] || [ "$FMI_ASSOC" = "1" ]; then
+    echo "[!] iCloud / FMI: ON (com.apple.fmip IsAssociated=true)"
+  elif [ "$FMI_ASSOC" = "false" ] || [ "$FMI_ASSOC" = "0" ]; then
+    echo "[+] iCloud / FMI: OFF (com.apple.fmip IsAssociated=false)"
+  else
+    echo "[?] iCloud / FMI: UNKNOWN (pair/trust device first or query GSX by SN=$SN)"
+  fi
+  exit 0
+fi
+
+# ${s.libIcAlbertProbe}
+ACT_PLIST="$(mktemp /tmp/activation-info.XXXXXX.plist)"
+HDR_FILE="$(mktemp /tmp/albert-headers.XXXXXX.txt)"
+BODY_FILE="$(mktemp /tmp/albert-body.XXXXXX.xml)"
+trap 'rm -f "$ACT_PLIST" "$HDR_FILE" "$BODY_FILE"' EXIT
+
+ideviceinfo -u "$UDID" -x -k ActivationInfo > "$ACT_PLIST"
+curl -sS -D "$HDR_FILE" -o "$BODY_FILE" \\
+  -H "Accept: application/xml" \\
+  -H "User-Agent: iOS Device Activator (MobileActivation-20 built on Jan 15 2012 at 19:07:28)" \\
+  -F "InStoreActivation=false" \\
+  -F "AppleSerialNumber=$SN" \\
+  -F "activation-info=<$ACT_PLIST" \\
+  "https://albert.apple.com/deviceservices/deviceActivation"
+
+CTYPE="$(grep -i '^content-type:' "$HDR_FILE" | tail -n1 | tr -d '\\r')"
+echo "[*] Albert $CTYPE"
+if echo "$CTYPE" | grep -qi "application/x-buddyml"; then
+  echo "[!] iCloud Activation Lock: ON (BuddyML)"
+elif echo "$CTYPE" | grep -qi "text/xml"; then
+  echo "[+] iCloud Activation Lock: OFF (XML ticket returned, not applied)"
+else
+  echo "[?] Unexpected response; modern Tunnel1 devices require pymobiledevice3 / Python probe"
+fi`
+}
+
+function getMdmLibimobileScript(s: DetectionScriptComments): string {
+  return `#!/usr/bin/env bash
+set -euo pipefail
+
+# ${s.libListUdid}
+UDID="\${1:?Usage: $0 <UDID>}"
+
+# ${s.libMdmChaperone}
+IS_SUPERVISED="$(ideviceinfo -u "$UDID" -k IsSupervised 2>/dev/null || echo "false")"
+CHAPERONED="$(ideviceinfo -u "$UDID" -q com.apple.mobile.chaperone -k DeviceIsChaperoned 2>/dev/null || echo "false")"
+RESTRICTIONS="$(ideviceinfo -u "$UDID" -q com.apple.mobile.restriction 2>/dev/null || true)"
+
+echo "[*] UDID=$UDID  IsSupervised=$IS_SUPERVISED  DeviceIsChaperoned=$CHAPERONED"
+if [ -n "$RESTRICTIONS" ]; then
+  echo "=== com.apple.mobile.restriction ==="
+  echo "$RESTRICTIONS"
+fi
+
+# ${s.libMdmCfgutil}
+if command -v cfgutil >/dev/null 2>&1; then
+  ECID="$(ideviceinfo -u "$UDID" -k UniqueChipID)"
+  echo "=== cfgutil supervision & profiles (ECID=$ECID) ==="
+  cfgutil --ecid "$ECID" get isSupervised || true
+  cfgutil --ecid "$ECID" list-profiles || true
+fi
+
+if [ "$IS_SUPERVISED" = "true" ] || [ "$CHAPERONED" = "true" ]; then
+  echo "[!] MDM / Supervision: DETECTED"
+else
+  echo "[+] Lockdown Supervision: NONE (check MCInstall CloudConfiguration via pymobiledevice3 for DEP)"
+fi`
+}
+
+function getOemLibimobileScript(s: DetectionScriptComments): string {
+  return `#!/usr/bin/env bash
+set -euo pipefail
+
+# ${s.libListUdid}
+UDID="\${1:?Usage: $0 <UDID>}"
+
+# ${s.oemReadLockdown}
+echo "=== Lockdown Identifiers ==="
+for KEY in ProductType SerialNumber MLBSerialNumber UniqueChipID WiFiAddress BluetoothAddress; do
+  VAL="$(ideviceinfo -u "$UDID" -k "$KEY" 2>/dev/null || echo "-")"
+  printf "%-20s %s\\n" "$KEY:" "$VAL"
+done
+
+# ${s.libOemBattery}
+echo "=== DiagnosticsRelay: GasGauge ==="
+idevicediagnostics -u "$UDID" diagnostics GasGauge || true
+
+# ${s.libOemIoreg}
+echo "=== IORegistry: AppleSmartBattery ==="
+idevicediagnostics -u "$UDID" ioregentry AppleSmartBattery || true
+
+# ${s.libOemGestalt}
+echo "=== MobileGestalt Component Serials ==="
+idevicediagnostics -u "$UDID" mobilegestalt \\
+  BatterySerialNumber \\
+  MLBSerialNumber \\
+  CoverglassSerialNumber \\
+  PanelSerialNumber \\
+  FrontFacingCameraModuleSerialNumber \\
+  RearFacingCameraModuleSerialNumber \\
+  SavageSerialNumber \\
+  MesaSerialNumber || true`
 }
 
 function getIcloudBashScript(s: DetectionScriptComments): string {
@@ -434,7 +554,7 @@ if __name__ == "__main__":
 export function ApiDetectionSection({ section, locale }: ApiDetectionSectionProps) {
   const c = apiDetectionCopy[locale]
   const sc = detectionScriptComments[locale]
-  const [langTab, setLangTab] = useState<'bash' | 'python'>('bash')
+  const [langTab, setLangTab] = useState<'libimobile' | 'bash' | 'python'>('libimobile')
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
 
   const handleCopy = async (key: string, text: string) => {
@@ -460,29 +580,41 @@ export function ApiDetectionSection({ section, locale }: ApiDetectionSectionProp
 
   const activeCode =
     section === 'icloud-detection'
-      ? langTab === 'bash'
-        ? getIcloudBashScript(sc)
-        : getIcloudPythonScript(sc)
-      : section === 'mdm-detection'
-        ? langTab === 'bash'
-          ? getMdmBashScript(sc)
-          : getMdmPythonScript(sc)
+      ? langTab === 'libimobile'
+        ? getIcloudLibimobileScript(sc)
         : langTab === 'bash'
-          ? getOemBashScript(sc)
-          : getOemPythonScript(sc)
+          ? getIcloudBashScript(sc)
+          : getIcloudPythonScript(sc)
+      : section === 'mdm-detection'
+        ? langTab === 'libimobile'
+          ? getMdmLibimobileScript(sc)
+          : langTab === 'bash'
+            ? getMdmBashScript(sc)
+            : getMdmPythonScript(sc)
+        : langTab === 'libimobile'
+          ? getOemLibimobileScript(sc)
+          : langTab === 'bash'
+            ? getOemBashScript(sc)
+            : getOemPythonScript(sc)
 
   const activeFilename =
     section === 'icloud-detection'
-      ? langTab === 'bash'
-        ? 'check_icloud.sh'
-        : 'check_icloud.py'
-      : section === 'mdm-detection'
-        ? langTab === 'bash'
-          ? 'check_mdm.sh'
-          : 'check_mdm.py'
+      ? langTab === 'libimobile'
+        ? 'check_icloud_libimobile.sh'
         : langTab === 'bash'
-          ? 'check_oem.sh'
-          : 'check_oem.py'
+          ? 'check_icloud_pmd3.sh'
+          : 'check_icloud.py'
+      : section === 'mdm-detection'
+        ? langTab === 'libimobile'
+          ? 'check_mdm_libimobile.sh'
+          : langTab === 'bash'
+            ? 'check_mdm_pmd3.sh'
+            : 'check_mdm.py'
+        : langTab === 'libimobile'
+          ? 'check_oem_libimobile.sh'
+          : langTab === 'bash'
+            ? 'check_oem_pmd3.sh'
+            : 'check_oem.py'
 
   const CalloutIcon =
     section === 'icloud-detection'
@@ -581,29 +713,37 @@ export function ApiDetectionSection({ section, locale }: ApiDetectionSectionProp
         <h2 className="text-base font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
           {topic.signalsTitle}
         </h2>
-        <div className="overflow-x-auto rounded-2xl border border-black/[0.08] dark:border-white/[0.1]">
-          <table className="w-full border-collapse text-left text-xs sm:text-[13px]">
+        <div className="overflow-hidden rounded-2xl border border-black/[0.08] dark:border-white/[0.1]">
+          <table className="w-full table-fixed border-collapse text-left text-xs sm:text-[13px]">
+            <colgroup>
+              <col className="w-[27%]" />
+              <col className="w-[18%]" />
+              <col className="w-[18%]" />
+              <col className="w-[37%]" />
+            </colgroup>
             <thead className="bg-[#FAFAFC] text-[#6E6E73] dark:bg-[#161617] dark:text-[#A1A1A6]">
               <tr>
-                <th className="whitespace-nowrap px-4 py-2.5 font-semibold">{c.colSignal}</th>
-                <th className="whitespace-nowrap px-4 py-2.5 font-semibold">{c.colSource}</th>
-                <th className="whitespace-nowrap px-4 py-2.5 font-semibold">{c.colNormal}</th>
-                <th className="px-4 py-2.5 font-semibold">{c.colMeaning}</th>
+                <th className="break-words px-3 py-2.5 font-semibold sm:px-4">{c.colSignal}</th>
+                <th className="break-words px-3 py-2.5 font-semibold sm:px-4">{c.colSource}</th>
+                <th className="break-words px-3 py-2.5 font-semibold sm:px-4">{c.colNormal}</th>
+                <th className="break-words px-3 py-2.5 font-semibold sm:px-4">{c.colMeaning}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-black/[0.06] dark:divide-white/[0.08]">
               {topic.signals.map((row) => (
                 <tr key={row.signal}>
-                  <td className="whitespace-nowrap px-4 py-2.5 font-mono font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
+                  <td className="break-words align-top px-3 py-2.5 font-mono font-medium text-[#1D1D1F] sm:px-4 dark:text-[#F5F5F7]">
                     {row.signal}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-2.5 font-mono text-[#6E6E73] dark:text-[#A1A1A6]">
+                  <td className="break-words align-top px-3 py-2.5 font-mono text-[#6E6E73] sm:px-4 dark:text-[#A1A1A6]">
                     {row.source}
                   </td>
-                  <td className="whitespace-nowrap px-4 py-2.5 font-mono text-[#0066CC] dark:text-[#2997FF]">
+                  <td className="break-words align-top px-3 py-2.5 font-mono text-[#0066CC] sm:px-4 dark:text-[#2997FF]">
                     {row.normal}
                   </td>
-                  <td className="px-4 py-2.5 text-[#6E6E73] dark:text-[#A1A1A6]">{row.meaning}</td>
+                  <td className="break-words align-top px-3 py-2.5 leading-relaxed text-[#6E6E73] sm:px-4 dark:text-[#A1A1A6]">
+                    {row.meaning}
+                  </td>
                 </tr>
               ))}
             </tbody>
@@ -611,7 +751,7 @@ export function ApiDetectionSection({ section, locale }: ApiDetectionSectionProp
         </div>
       </div>
 
-      {/* Bash / Python Code Tabs */}
+      {/* libimobiledevice / pymobiledevice3 / Python Code Tabs */}
       <div className="space-y-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="text-base font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
@@ -621,6 +761,20 @@ export function ApiDetectionSection({ section, locale }: ApiDetectionSectionProp
             role="tablist"
             className="inline-flex flex-wrap rounded-xl border border-black/[0.08] bg-[#FAFAFC] p-1 dark:border-white/[0.1] dark:bg-[#161617]"
           >
+            <button
+              type="button"
+              role="tab"
+              aria-selected={langTab === 'libimobile'}
+              onClick={() => setLangTab('libimobile')}
+              className={`inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition-colors ${
+                langTab === 'libimobile'
+                  ? 'bg-white text-[#1D1D1F] shadow-xs dark:bg-[#2C2C2E] dark:text-[#F5F5F7]'
+                  : 'text-[#6E6E73] hover:text-[#1D1D1F] dark:text-[#A1A1A6] dark:hover:text-[#F5F5F7]'
+              }`}
+            >
+              <Terminal className="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{c.tabLibimobile}</span>
+            </button>
             <button
               type="button"
               role="tab"

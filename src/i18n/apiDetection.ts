@@ -34,6 +34,7 @@ export interface ApiDetectionCopy {
   navOem: string
 
   // Common UI
+  tabLibimobile: string
   tabBash: string
   tabPython: string
   copyCode: string
@@ -56,7 +57,8 @@ const zhCN: ApiDetectionCopy = {
   navMdm: 'MDM 监管锁检测',
   navOem: 'OEM 原装部件检测',
 
-  tabBash: 'Bash (CLI)',
+  tabLibimobile: 'libimobiledevice (Bash)',
+  tabBash: 'pymobiledevice3 (Bash)',
   tabPython: 'Python 实现',
   copyCode: '复制代码',
   copied: '已复制',
@@ -286,7 +288,8 @@ const zhTW: ApiDetectionCopy = {
   navMdm: 'MDM 監管鎖檢測',
   navOem: 'OEM 原廠零件檢測',
 
-  tabBash: 'Bash (CLI)',
+  tabLibimobile: 'libimobiledevice (Bash)',
+  tabBash: 'pymobiledevice3 (Bash)',
   tabPython: 'Python 實作',
   copyCode: '複製程式碼',
   copied: '已複製',
@@ -515,7 +518,8 @@ const en: ApiDetectionCopy = {
   navMdm: 'MDM & Supervision',
   navOem: 'OEM Parts Verification',
 
-  tabBash: 'Bash (CLI)',
+  tabLibimobile: 'libimobiledevice (Bash)',
+  tabBash: 'pymobiledevice3 (Bash)',
   tabPython: 'Python',
   copyCode: 'Copy code',
   copied: 'Copied',
@@ -744,7 +748,8 @@ const ja: ApiDetectionCopy = {
   navMdm: 'MDM・監視モード検知',
   navOem: 'OEM 純正部品照合',
 
-  tabBash: 'Bash (CLI)',
+  tabLibimobile: 'libimobiledevice (Bash)',
+  tabBash: 'pymobiledevice3 (Bash)',
   tabPython: 'Python',
   copyCode: 'コードをコピー',
   copied: 'コピー済み',
@@ -973,7 +978,8 @@ const fr: ApiDetectionCopy = {
   navMdm: 'MDM et Supervision',
   navOem: 'Vérification pièces OEM',
 
-  tabBash: 'Bash (CLI)',
+  tabLibimobile: 'libimobiledevice (Bash)',
+  tabBash: 'pymobiledevice3 (Bash)',
   tabPython: 'Python',
   copyCode: 'Copier le code',
   copied: 'Copié',
@@ -1202,7 +1208,8 @@ const es: ApiDetectionCopy = {
   navMdm: 'MDM y Supervisión',
   navOem: 'Verificación de piezas OEM',
 
-  tabBash: 'Bash (CLI)',
+  tabLibimobile: 'libimobiledevice (Bash)',
+  tabBash: 'pymobiledevice3 (Bash)',
   tabPython: 'Python',
   copyCode: 'Copiar código',
   copied: 'Copiado',
@@ -1431,7 +1438,8 @@ const it: ApiDetectionCopy = {
   navMdm: 'MDM e Supervisione',
   navOem: 'Verifica componenti OEM',
 
-  tabBash: 'Bash (CLI)',
+  tabLibimobile: 'libimobiledevice (Bash)',
+  tabBash: 'pymobiledevice3 (Bash)',
   tabPython: 'Python',
   copyCode: 'Copia codice',
   copied: 'Copiato',
@@ -1668,6 +1676,15 @@ export interface DetectionScriptComments {
   depsTitle: string
   depsOptional: string
 
+  // Pure libimobiledevice Bash
+  libListUdid: string
+  libIcAlbertProbe: string
+  libMdmChaperone: string
+  libMdmCfgutil: string
+  libOemBattery: string
+  libOemIoreg: string
+  libOemGestalt: string
+
   // iCloud Bash & Python
   icListUdid: string
   icReadBasic: string
@@ -1697,8 +1714,15 @@ export interface DetectionScriptComments {
 
 export const detectionScriptComments: Record<Locale, DetectionScriptComments> = {
   'zh-CN': {
-    depsTitle: '安装 pymobiledevice3（含 CLI 与 Python SDK）',
-    depsOptional: '可选：原生 libimobiledevice 与 jq（便于 Bash 解析 JSON）',
+    depsTitle: '方式 A：原生 C 工具链 (libimobiledevice + libideviceactivation)',
+    depsOptional: '方式 B：Python 工具链 (pymobiledevice3，支持 MCInstall / Tunnel1 完整检测)',
+    libListUdid: '列出已连接设备 UDID：idevice_id -l',
+    libIcAlbertProbe: '3. 未激活设备：提取 ActivationInfo plist 并用 curl 向 Apple Albert 发起只读探测',
+    libMdmChaperone: '1. 通过 ideviceinfo 读取 lockdown 监管与限制域',
+    libMdmCfgutil: '2. 可选（macOS 安装 Apple Configurator 时）：通过 cfgutil 读取监管状态与描述文件列表',
+    libOemBattery: '2. 通过 idevicediagnostics 读取电池 GasGauge 信息',
+    libOemIoreg: '3. 通过 idevicediagnostics 查询 IORegistry AppleSmartBattery 节点',
+    libOemGestalt: '4. 通过 idevicediagnostics mobilegestalt 查询各核心部件序列号',
     icListUdid: '列出已连接设备 UDID：pymobiledevice3 usbmux list',
     icReadBasic: '1. 读取基础激活状态、序列号与 IMEI',
     icActivatedPath: '2. 已激活设备：检查本地 com.apple.fmip / IsAssociated',
@@ -1721,8 +1745,15 @@ export const detectionScriptComments: Record<Locale, DetectionScriptComments> = 
     oemPyCompareNote: '如已有出厂 SysCfg 基线字典，可将 live_serials 逐项比对定位具体更换部件',
   },
   'zh-TW': {
-    depsTitle: '安裝 pymobiledevice3（含 CLI 與 Python SDK）',
-    depsOptional: '選用：原生 libimobiledevice 與 jq（方便 Bash 解析 JSON）',
+    depsTitle: '方式 A：原生 C 工具鏈 (libimobiledevice + libideviceactivation)',
+    depsOptional: '方式 B：Python 工具鏈 (pymobiledevice3，支援 MCInstall / Tunnel1 完整檢測)',
+    libListUdid: '列出已連接裝置 UDID：idevice_id -l',
+    libIcAlbertProbe: '3. 未啟用裝置：擷取 ActivationInfo plist 並以 curl 向 Apple Albert 發起唯讀探測',
+    libMdmChaperone: '1. 透過 ideviceinfo 讀取 lockdown 監管與限制域',
+    libMdmCfgutil: '2. 選用（macOS 安裝 Apple Configurator 時）：透過 cfgutil 讀取監管狀態與描述檔清單',
+    libOemBattery: '2. 透過 idevicediagnostics 讀取電池 GasGauge 資訊',
+    libOemIoreg: '3. 透過 idevicediagnostics 查詢 IORegistry AppleSmartBattery 節點',
+    libOemGestalt: '4. 透過 idevicediagnostics mobilegestalt 查詢各核心零件序號',
     icListUdid: '列出已連接裝置 UDID：pymobiledevice3 usbmux list',
     icReadBasic: '1. 讀取基礎啟用狀態、序號與 IMEI',
     icActivatedPath: '2. 已啟用裝置：檢查本機 com.apple.fmip / IsAssociated',
@@ -1745,8 +1776,15 @@ export const detectionScriptComments: Record<Locale, DetectionScriptComments> = 
     oemPyCompareNote: '若已有出廠 SysCfg 基線字典，可與 live_serials 逐項比對定位更換部件',
   },
   en: {
-    depsTitle: 'Install pymobiledevice3 (CLI + Python SDK)',
-    depsOptional: 'Optional: native libimobiledevice and jq for JSON parsing in Bash',
+    depsTitle: 'Option A: Native C toolchain (libimobiledevice + libideviceactivation)',
+    depsOptional: 'Option B: Python toolchain (pymobiledevice3, full MCInstall / Tunnel1 support)',
+    libListUdid: 'List connected USB devices: idevice_id -l',
+    libIcAlbertProbe: '3. Unactivated device: export ActivationInfo plist and send a read-only curl probe to Apple Albert',
+    libMdmChaperone: '1. Read lockdown supervision and restriction domains via ideviceinfo',
+    libMdmCfgutil: '2. Optional (macOS with Apple Configurator): query supervision and profiles via cfgutil',
+    libOemBattery: '2. Read battery GasGauge telemetry via idevicediagnostics',
+    libOemIoreg: '3. Query IORegistry AppleSmartBattery node via idevicediagnostics',
+    libOemGestalt: '4. Query component serials via idevicediagnostics mobilegestalt',
     icListUdid: 'List connected USB devices: pymobiledevice3 usbmux list',
     icReadBasic: '1. Read ActivationState, SerialNumber, and IMEI',
     icActivatedPath: '2. Activated device: inspect local com.apple.fmip / IsAssociated',
@@ -1769,8 +1807,15 @@ export const detectionScriptComments: Record<Locale, DetectionScriptComments> = 
     oemPyCompareNote: 'Pass an optional factory_baseline dict (SysCfg) to diff every live serial against factory records',
   },
   ja: {
-    depsTitle: 'pymobiledevice3 をインストール（CLI と Python SDK）',
-    depsOptional: '任意：Bash での JSON 解析用に libimobiledevice と jq を導入',
+    depsTitle: '方法 A：ネイティブ C ツールチェーン (libimobiledevice + libideviceactivation)',
+    depsOptional: '方法 B：Python ツールチェーン (pymobiledevice3、MCInstall / Tunnel1 対応)',
+    libListUdid: '接続端末の UDID 一覧：idevice_id -l',
+    libIcAlbertProbe: '3. 未アクティベート端末：ActivationInfo plist を取得し curl で Apple Albert へ読み取り専用プローブ送信',
+    libMdmChaperone: '1. ideviceinfo で lockdown の監視・制限ドメインを取得',
+    libMdmCfgutil: '2. 任意（macOS に Apple Configurator 導入時）：cfgutil で監視状態とプロファイル一覧を取得',
+    libOemBattery: '2. idevicediagnostics でバッテリー GasGauge 情報を取得',
+    libOemIoreg: '3. idevicediagnostics で IORegistry AppleSmartBattery ノードを照会',
+    libOemGestalt: '4. idevicediagnostics mobilegestalt で主要部品のシリアルを取得',
     icListUdid: '接続端末の UDID 一覧：pymobiledevice3 usbmux list',
     icReadBasic: '1. ActivationState・シリアル番号・IMEI を取得',
     icActivatedPath: '2. アクティベート済み端末：ローカル com.apple.fmip / IsAssociated を確認',
@@ -1793,8 +1838,15 @@ export const detectionScriptComments: Record<Locale, DetectionScriptComments> = 
     oemPyCompareNote: '出荷時 SysCfg 基準辞書を渡すと実機シリアルとの差分部品を自動抽出',
   },
   fr: {
-    depsTitle: 'Installer pymobiledevice3 (CLI + SDK Python)',
-    depsOptional: 'Optionnel : libimobiledevice et jq pour analyser le JSON en Bash',
+    depsTitle: 'Option A : Chaîne C native (libimobiledevice + libideviceactivation)',
+    depsOptional: 'Option B : Chaîne Python (pymobiledevice3, support complet MCInstall / Tunnel1)',
+    libListUdid: 'Lister les UDID connectés : idevice_id -l',
+    libIcAlbertProbe: '3. Appareil non activé : extraire ActivationInfo plist et lancer une sonde curl en lecture seule vers Apple Albert',
+    libMdmChaperone: '1. Lire les domaines de supervision et de restriction lockdown via ideviceinfo',
+    libMdmCfgutil: '2. Optionnel (macOS avec Apple Configurator) : lire la supervision et les profils via cfgutil',
+    libOemBattery: '2. Lire la télémétrie batterie GasGauge via idevicediagnostics',
+    libOemIoreg: '3. Interroger le nœud IORegistry AppleSmartBattery via idevicediagnostics',
+    libOemGestalt: '4. Interroger les séries des composants via idevicediagnostics mobilegestalt',
     icListUdid: 'Lister les UDID connectés : pymobiledevice3 usbmux list',
     icReadBasic: '1. Lire ActivationState, SerialNumber et IMEI',
     icActivatedPath: '2. Appareil activé : lire com.apple.fmip / IsAssociated',
@@ -1817,8 +1869,15 @@ export const detectionScriptComments: Record<Locale, DetectionScriptComments> = 
     oemPyCompareNote: 'Fournir un dict factory_baseline (SysCfg) optionnel pour comparer chaque pièce',
   },
   es: {
-    depsTitle: 'Instalar pymobiledevice3 (CLI + SDK Python)',
-    depsOptional: 'Opcional: libimobiledevice y jq para analizar JSON en Bash',
+    depsTitle: 'Opción A: Herramientas C nativas (libimobiledevice + libideviceactivation)',
+    depsOptional: 'Opción B: Herramientas Python (pymobiledevice3, soporte completo MCInstall / Tunnel1)',
+    libListUdid: 'Listar UDID conectados: idevice_id -l',
+    libIcAlbertProbe: '3. Equipo sin activar: extraer ActivationInfo plist y lanzar una sonda curl de solo lectura a Apple Albert',
+    libMdmChaperone: '1. Leer dominios de supervisión y restricciones de lockdown con ideviceinfo',
+    libMdmCfgutil: '2. Opcional (macOS con Apple Configurator): consultar supervisión y perfiles con cfgutil',
+    libOemBattery: '2. Leer telemetría de batería GasGauge con idevicediagnostics',
+    libOemIoreg: '3. Consultar el nodo IORegistry AppleSmartBattery con idevicediagnostics',
+    libOemGestalt: '4. Consultar series de componentes con idevicediagnostics mobilegestalt',
     icListUdid: 'Listar UDID conectados: pymobiledevice3 usbmux list',
     icReadBasic: '1. Leer ActivationState, SerialNumber e IMEI',
     icActivatedPath: '2. Equipo activado: consultar com.apple.fmip / IsAssociated',
@@ -1841,8 +1900,15 @@ export const detectionScriptComments: Record<Locale, DetectionScriptComments> = 
     oemPyCompareNote: 'Pasa un dict factory_baseline (SysCfg) opcional para detectar piezas reemplazadas',
   },
   it: {
-    depsTitle: 'Installa pymobiledevice3 (CLI + SDK Python)',
-    depsOptional: 'Opzionale: libimobiledevice e jq per il parsing JSON in Bash',
+    depsTitle: 'Opzione A: Toolchain C nativa (libimobiledevice + libideviceactivation)',
+    depsOptional: 'Opzione B: Toolchain Python (pymobiledevice3, supporto completo MCInstall / Tunnel1)',
+    libListUdid: 'Elenca UDID connessi: idevice_id -l',
+    libIcAlbertProbe: '3. Dispositivo non attivato: esporta ActivationInfo plist e invia una sonda curl in sola lettura ad Apple Albert',
+    libMdmChaperone: '1. Leggi i domini di supervisione e restrizione lockdown tramite ideviceinfo',
+    libMdmCfgutil: '2. Opzionale (macOS con Apple Configurator): verifica supervisione e profili tramite cfgutil',
+    libOemBattery: '2. Leggi la telemetria batteria GasGauge tramite idevicediagnostics',
+    libOemIoreg: '3. Interroga il nodo IORegistry AppleSmartBattery tramite idevicediagnostics',
+    libOemGestalt: '4. Interroga i seriali dei componenti tramite idevicediagnostics mobilegestalt',
     icListUdid: 'Elenca UDID connessi: pymobiledevice3 usbmux list',
     icReadBasic: '1. Leggi ActivationState, SerialNumber e IMEI',
     icActivatedPath: '2. Dispositivo attivato: controlla com.apple.fmip / IsAssociated',
