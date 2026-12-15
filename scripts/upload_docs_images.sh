@@ -47,70 +47,43 @@ export AWS_DEFAULT_REGION="${COS_REGION}"
 COS_ENDPOINT_URL="${COS_ENDPOINT_URL:-https://cos.${COS_REGION}.myqcloud.com}"
 COS_PUBLIC_BASE_URL="${COS_PUBLIC_BASE_URL:-https://${COS_BUCKET}.cos.${COS_REGION}.myqcloud.com}"
 
+COS_UPLOAD_WORKERS="${COS_UPLOAD_WORKERS:-24}"
+
 TEMP_DIR="$(mktemp -d)"
 trap 'rm -rf -- "${TEMP_DIR}"' EXIT
 export AWS_CONFIG_FILE="${TEMP_DIR}/aws-config"
 aws configure set default.s3.addressing_style virtual
+aws configure set default.s3.max_concurrent_requests "${COS_UPLOAD_WORKERS}"
 
-content_type_for() {
-  case "${1##*.}" in
-    jpg|jpeg|JPG|JPEG) echo "image/jpeg" ;;
-    png|PNG) echo "image/png" ;;
-    webp|WEBP) echo "image/webp" ;;
-    svg|SVG) echo "image/svg+xml" ;;
-    mp4|MP4) echo "video/mp4" ;;
-    webm|WEBM) echo "video/webm" ;;
-    *) echo "application/octet-stream" ;;
-  esac
-}
+FILE_COUNT="$(find "${DOCS_ASSETS_DIR}" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.svg' -o -iname '*.mp4' -o -iname '*.webm' \) | wc -l | tr -d '[:space:]')"
 
-FILES=()
-while IFS= read -r -d '' file_path; do
-  FILES+=("${file_path}")
-done < <(find "${DOCS_ASSETS_DIR}" -type f \( -iname '*.jpg' -o -iname '*.jpeg' -o -iname '*.png' -o -iname '*.webp' -o -iname '*.svg' -o -iname '*.mp4' -o -iname '*.webm' \) -print0 | sort -z)
-
-if [[ ${#FILES[@]} -eq 0 ]]; then
-  echo "未在 ${DOCS_ASSETS_DIR} 中找到可上传的图片" >&2
+if [[ "${FILE_COUNT}" -eq 0 ]]; then
+  echo "未在 ${DOCS_ASSETS_DIR} 中找到可上传的资源" >&2
   exit 1
 fi
 
-echo "正在上传 ${#FILES[@]} 张文档图片到 COS (${COS_BUCKET}/${COS_PREFIX}/) ..."
+DEST_URI="s3://${COS_BUCKET}/${COS_PREFIX%/}/"
+echo "正在并发批量上传 ${FILE_COUNT} 个文档资源到 COS (${DEST_URI}, max_concurrent_requests=${COS_UPLOAD_WORKERS}) ..."
 
-FAILED=0
-for file_path in "${FILES[@]}"; do
-  rel_path="${file_path#${DOCS_ASSETS_DIR}/}"
-  object_key="${COS_PREFIX%/}/${rel_path}"
-  ctype="$(content_type_for "${file_path}")"
-  local_size="$(wc -c < "${file_path}")"
-  local_size="${local_size//[[:space:]]/}"
+aws s3 cp "${DOCS_ASSETS_DIR%/}/" "${DEST_URI}" \
+  --recursive \
+  --exclude "*" \
+  --include "*.jpg" \
+  --include "*.jpeg" \
+  --include "*.png" \
+  --include "*.webp" \
+  --include "*.svg" \
+  --include "*.mp4" \
+  --include "*.webm" \
+  --include "*.JPG" \
+  --include "*.JPEG" \
+  --include "*.PNG" \
+  --include "*.WEBP" \
+  --include "*.SVG" \
+  --include "*.MP4" \
+  --include "*.WEBM" \
+  --cache-control "public, max-age=604800" \
+  --endpoint-url "${COS_ENDPOINT_URL}" \
+  --only-show-errors
 
-  aws s3api put-object \
-    --bucket "${COS_BUCKET}" \
-    --key "${object_key}" \
-    --body "${file_path}" \
-    --content-type "${ctype}" \
-    --cache-control "public, max-age=604800" \
-    --endpoint-url "${COS_ENDPOINT_URL}" >/dev/null
-
-  remote_size="$(aws s3api head-object \
-    --bucket "${COS_BUCKET}" \
-    --key "${object_key}" \
-    --endpoint-url "${COS_ENDPOINT_URL}" \
-    --query ContentLength \
-    --output text)"
-  remote_size="${remote_size//[[:space:]]/}"
-
-  if [[ "${local_size}" != "${remote_size}" ]]; then
-    echo "校验失败: ${object_key} (local=${local_size}, remote=${remote_size})" >&2
-    FAILED=1
-  else
-    echo "  ✓ ${COS_PUBLIC_BASE_URL%/}/${object_key}"
-  fi
-done
-
-if [[ "${FAILED}" -ne 0 ]]; then
-  echo "错误: 部分图片上传校验失败" >&2
-  exit 1
-fi
-
-echo "全部 ${#FILES[@]} 张文档图片上传并校验通过！"
+echo "全部 ${FILE_COUNT} 个文档资源批量上传完成！公网前缀: ${COS_PUBLIC_BASE_URL%/}/${COS_PREFIX%/}/"
