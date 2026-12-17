@@ -9,6 +9,45 @@ export interface InspectionReportItem {
   details: string[]
 }
 
+export interface OemPart {
+  Name?: string
+  CurrentSerial?: string | null
+  FactorySerial?: string | null
+  Status?: string
+  Reason?: string | null
+  RepairNotice?: boolean
+  Unsealed?: boolean
+}
+
+export interface OemCheck {
+  Status?: string
+  Parts?: OemPart[]
+  RepairReport?: Record<string, unknown>
+  Syslog?: {
+    FactoryData?: Record<string, string[]>
+    RepairNotices?: string[]
+  }
+}
+
+export interface MdmCheck {
+  Status?: string
+  StatusText?: string
+  Supervision?: string
+  SupervisionText?: string
+  Chaperoned?: boolean | null
+  IsSupervised?: boolean | null
+  IsMDMUnremovable?: boolean | null
+  HasMDMProfile?: boolean | null
+  States?: Record<string, string | null>
+}
+
+export interface IcloudCheck {
+  Status?: string
+  StatusText?: string
+  IsAssociated?: boolean | null
+  State?: string | null
+}
+
 export interface InspectionReport {
   grade: string
   remark: string
@@ -16,6 +55,9 @@ export interface InspectionReport {
   items: InspectionReportItem[]
   report_json: Record<string, unknown>
   content: Record<string, unknown>
+  oem?: OemCheck | null
+  mdm?: MdmCheck | null
+  icloud?: IcloudCheck | null
 }
 
 interface ApiEnvelope<T> {

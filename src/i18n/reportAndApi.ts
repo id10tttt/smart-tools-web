@@ -40,6 +40,69 @@ export interface ReportPageCopy {
   statusLabels: Record<string, string>
   itemsTitle: string
   noFilteredItems: string
+  exportPdf: string
+  statsSkipped: string
+  filterSkipped: string
+  basicInfoTitle: string
+  deviceFields: {
+    model: string
+    modelNumber: string
+    storage: string
+    color: string
+    battery: string
+    cycles: string
+    iosVersion: string
+  }
+  securityTitle: string
+  securityDisclaimer: string
+  icloudLabel: string
+  mdmLabel: string
+  oemLabel: string
+  securityStatus: {
+    ok: string
+    icloudAssociated: string
+    icloudNotAssociated: string
+    mdmDetected: string
+    mdmNotFound: string
+    mdmIncomplete: string
+    mdmFailed: string
+    oemMatch: string
+    oemMismatch: string
+    oemAbnormal: string
+    oemRepaired: string
+    oemWarning: string
+  }
+  securitySub: {
+    icloudOk: string
+    icloudAssociated: string
+    mdmOk: string
+    mdmDetected: string
+    mdmIncomplete: string
+    mdmFailed: string
+    oemOk: string
+    oemIssueCount: string
+  }
+  mdmDetailsTitle: string
+  mdmFields: {
+    supervised: string
+    profile: string
+    unremovable: string
+  }
+  oemDetailsTitle: string
+  oemColumns: {
+    part: string
+    status: string
+    reason: string
+    currentSerial: string
+    factorySerial: string
+  }
+  yes: string
+  no: string
+  unknown: string
+  pdfTitle: string
+  pdfGeneratedAt: string
+  pdfScanToVerify: string
+  pdfSource: string
 }
 
 export interface ApiPageCopy {
@@ -119,6 +182,69 @@ const zhCnReport: ReportPageCopy = {
   },
   itemsTitle: '逐项检测明细',
   noFilteredItems: '当前筛选条件下没有检测项。',
+  exportPdf: '导出 PDF',
+  statsSkipped: '跳过',
+  filterSkipped: '已跳过',
+  basicInfoTitle: '手机基本信息',
+  deviceFields: {
+    model: '机型',
+    modelNumber: '型号',
+    storage: '容量',
+    color: '颜色',
+    battery: '电池健康',
+    cycles: '循环次数',
+    iosVersion: 'iOS 版本',
+  },
+  securityTitle: '安全与原装校验',
+  securityDisclaimer: '以上状态基于本次已提交的检测记录；无异常或未上报记录默认显示为 OK。',
+  icloudLabel: 'iCloud / 查找',
+  mdmLabel: 'MDM 监管',
+  oemLabel: 'OEM 原装零件',
+  securityStatus: {
+    ok: 'OK',
+    icloudAssociated: '已关联',
+    icloudNotAssociated: 'OK',
+    mdmDetected: '检测到',
+    mdmNotFound: 'OK',
+    mdmIncomplete: '检测不完整',
+    mdmFailed: '检测失败',
+    oemMatch: 'OK',
+    oemMismatch: '不一致',
+    oemAbnormal: '异常',
+    oemRepaired: '已维修',
+    oemWarning: '待复核',
+  },
+  securitySub: {
+    icloudOk: '无激活锁或关联记录',
+    icloudAssociated: '检测到已关联 Apple 账户（查找）',
+    mdmOk: '未发现监管或描述文件',
+    mdmDetected: '检测到企业监管或 MDM 描述文件',
+    mdmIncomplete: '部分 MDM 检测项未返回结果',
+    mdmFailed: 'MDM 检测未能完成',
+    oemOk: '全部原装 / 无异常零件记录',
+    oemIssueCount: '发现 {count} 项异常或维修记录',
+  },
+  mdmDetailsTitle: 'MDM 检测详情',
+  mdmFields: {
+    supervised: '设备监管',
+    profile: 'MDM 描述文件',
+    unremovable: '不可移除 MDM',
+  },
+  oemDetailsTitle: 'OEM 零件明细',
+  oemColumns: {
+    part: '零件',
+    status: '状态',
+    reason: '说明',
+    currentSerial: '当前序列号',
+    factorySerial: '出厂序列号',
+  },
+  yes: '是',
+  no: '否',
+  unknown: '未知',
+  pdfTitle: '设备质检报告',
+  pdfGeneratedAt: '导出时间',
+  pdfScanToVerify: '扫码在线核验',
+  pdfSource: '数据来源',
 }
 
 const zhTwReport: ReportPageCopy = {
@@ -167,6 +293,69 @@ const zhTwReport: ReportPageCopy = {
   },
   itemsTitle: '逐項檢測明細',
   noFilteredItems: '目前篩選條件下沒有檢測項目。',
+  exportPdf: '匯出 PDF',
+  statsSkipped: '略過',
+  filterSkipped: '已略過',
+  basicInfoTitle: '手機基本資訊',
+  deviceFields: {
+    model: '機型',
+    modelNumber: '型號',
+    storage: '容量',
+    color: '顏色',
+    battery: '電池健康度',
+    cycles: '循環次數',
+    iosVersion: 'iOS 版本',
+  },
+  securityTitle: '安全與原廠零件驗證',
+  securityDisclaimer: '以上狀態依據本次已提交的檢測記錄；無異常或未回報記錄預設顯示為 OK。',
+  icloudLabel: 'iCloud / 尋找',
+  mdmLabel: 'MDM 監管',
+  oemLabel: 'OEM 原廠零件',
+  securityStatus: {
+    ok: 'OK',
+    icloudAssociated: '已關聯',
+    icloudNotAssociated: 'OK',
+    mdmDetected: '已偵測',
+    mdmNotFound: 'OK',
+    mdmIncomplete: '檢測不完整',
+    mdmFailed: '檢測失敗',
+    oemMatch: 'OK',
+    oemMismatch: '不一致',
+    oemAbnormal: '異常',
+    oemRepaired: '已維修',
+    oemWarning: '待覆核',
+  },
+  securitySub: {
+    icloudOk: '無啟用鎖定或關聯記錄',
+    icloudAssociated: '偵測到已關聯 Apple 帳號（尋找）',
+    mdmOk: '未發現監管或描述檔',
+    mdmDetected: '偵測到企業監管或 MDM 描述檔',
+    mdmIncomplete: '部分 MDM 檢測項目未回傳結果',
+    mdmFailed: 'MDM 檢測未能完成',
+    oemOk: '全部原廠 / 無異常零件記錄',
+    oemIssueCount: '發現 {count} 項異常或維修記錄',
+  },
+  mdmDetailsTitle: 'MDM 檢測詳情',
+  mdmFields: {
+    supervised: '裝置監管',
+    profile: 'MDM 描述檔',
+    unremovable: '不可移除 MDM',
+  },
+  oemDetailsTitle: 'OEM 零件明細',
+  oemColumns: {
+    part: '零件',
+    status: '狀態',
+    reason: '說明',
+    currentSerial: '目前序號',
+    factorySerial: '出廠序號',
+  },
+  yes: '是',
+  no: '否',
+  unknown: '未知',
+  pdfTitle: '裝置質檢報告',
+  pdfGeneratedAt: '匯出時間',
+  pdfScanToVerify: '掃碼線上核驗',
+  pdfSource: '資料來源',
 }
 
 const enReport: ReportPageCopy = {
@@ -219,6 +408,70 @@ const enReport: ReportPageCopy = {
   },
   itemsTitle: 'Inspection Details',
   noFilteredItems: 'No items match the current filter.',
+  exportPdf: 'Export PDF',
+  statsSkipped: 'Skipped',
+  filterSkipped: 'Skipped',
+  basicInfoTitle: 'Device Information',
+  deviceFields: {
+    model: 'Model',
+    modelNumber: 'Model Number',
+    storage: 'Storage',
+    color: 'Color',
+    battery: 'Battery Health',
+    cycles: 'Cycle Count',
+    iosVersion: 'iOS Version',
+  },
+  securityTitle: 'Security & Parts Verification',
+  securityDisclaimer:
+    'Statuses reflect the submitted inspection record. Items without reported flags are shown as OK.',
+  icloudLabel: 'iCloud / Find My',
+  mdmLabel: 'MDM Lock',
+  oemLabel: 'OEM Parts',
+  securityStatus: {
+    ok: 'OK',
+    icloudAssociated: 'ON',
+    icloudNotAssociated: 'OK',
+    mdmDetected: 'Detected',
+    mdmNotFound: 'OK',
+    mdmIncomplete: 'Incomplete',
+    mdmFailed: 'Check Failed',
+    oemMatch: 'OK',
+    oemMismatch: 'Mismatch',
+    oemAbnormal: 'Abnormal',
+    oemRepaired: 'Repaired',
+    oemWarning: 'Review',
+  },
+  securitySub: {
+    icloudOk: 'No Find My or Activation Lock found',
+    icloudAssociated: 'Associated with an Apple Account (Find My)',
+    mdmOk: 'No supervision or MDM profile found',
+    mdmDetected: 'Remote management or MDM profile detected',
+    mdmIncomplete: 'Some MDM checks did not return a result',
+    mdmFailed: 'MDM check could not be completed',
+    oemOk: 'All parts original / no issues reported',
+    oemIssueCount: '{count} part(s) flagged or repaired',
+  },
+  mdmDetailsTitle: 'MDM Details',
+  mdmFields: {
+    supervised: 'Supervised',
+    profile: 'MDM Profile',
+    unremovable: 'Unremovable MDM',
+  },
+  oemDetailsTitle: 'OEM Parts Breakdown',
+  oemColumns: {
+    part: 'Part',
+    status: 'Status',
+    reason: 'Notes',
+    currentSerial: 'Current Serial',
+    factorySerial: 'Factory Serial',
+  },
+  yes: 'Yes',
+  no: 'No',
+  unknown: 'Unknown',
+  pdfTitle: 'Device Inspection Report',
+  pdfGeneratedAt: 'Generated',
+  pdfScanToVerify: 'Scan to verify',
+  pdfSource: 'Source',
 }
 
 const zhCnApi: ApiPageCopy = {
@@ -379,6 +632,70 @@ const jaReport: ReportPageCopy = {
   },
   itemsTitle: '項目別の検査結果',
   noFilteredItems: '現在の絞り込み条件に一致する項目はありません。',
+  exportPdf: 'PDF を出力',
+  statsSkipped: 'スキップ',
+  filterSkipped: 'スキップ',
+  basicInfoTitle: '端末の基本情報',
+  deviceFields: {
+    model: '機種',
+    modelNumber: 'モデル番号',
+    storage: '容量',
+    color: 'カラー',
+    battery: 'バッテリー最大容量',
+    cycles: '充放電回数',
+    iosVersion: 'iOS バージョン',
+  },
+  securityTitle: 'セキュリティ・純正パーツ確認',
+  securityDisclaimer:
+    '上記は提出済みの検査記録に基づきます。異常や報告がない項目は OK と表示されます。',
+  icloudLabel: 'iCloud / 探す',
+  mdmLabel: 'MDM 管理',
+  oemLabel: 'OEM 純正パーツ',
+  securityStatus: {
+    ok: 'OK',
+    icloudAssociated: 'オン',
+    icloudNotAssociated: 'OK',
+    mdmDetected: '検出あり',
+    mdmNotFound: 'OK',
+    mdmIncomplete: '確認未完了',
+    mdmFailed: '確認失敗',
+    oemMatch: 'OK',
+    oemMismatch: '不一致',
+    oemAbnormal: '異常',
+    oemRepaired: '修理履歴',
+    oemWarning: '要確認',
+  },
+  securitySub: {
+    icloudOk: 'アクティベーションロックの記録なし',
+    icloudAssociated: 'Apple Account（「探す」）に紐付け済み',
+    mdmOk: '監視・MDM プロファイルなし',
+    mdmDetected: 'リモート管理または MDM プロファイルを検出',
+    mdmIncomplete: '一部の MDM 確認結果が未取得です',
+    mdmFailed: 'MDM の確認を完了できませんでした',
+    oemOk: '純正パーツ・異常の記録なし',
+    oemIssueCount: '{count} 件の異常または修理履歴あり',
+  },
+  mdmDetailsTitle: 'MDM 確認の詳細',
+  mdmFields: {
+    supervised: '監視状態',
+    profile: 'MDM プロファイル',
+    unremovable: '削除不可 MDM',
+  },
+  oemDetailsTitle: 'OEM パーツ明細',
+  oemColumns: {
+    part: 'パーツ',
+    status: '状態',
+    reason: '備考',
+    currentSerial: '現在のシリアル',
+    factorySerial: '出荷時シリアル',
+  },
+  yes: 'はい',
+  no: 'いいえ',
+  unknown: '不明',
+  pdfTitle: '端末品質検査レポート',
+  pdfGeneratedAt: '出力日時',
+  pdfScanToVerify: 'QR でオンライン確認',
+  pdfSource: '参照元',
 }
 
 const frReport: ReportPageCopy = {
@@ -431,6 +748,70 @@ const frReport: ReportPageCopy = {
   },
   itemsTitle: 'Détail des points de contrôle',
   noFilteredItems: 'Aucun élément ne correspond au filtre actuel.',
+  exportPdf: 'Exporter en PDF',
+  statsSkipped: 'Ignorés',
+  filterSkipped: 'Ignorés',
+  basicInfoTitle: 'Informations de l’appareil',
+  deviceFields: {
+    model: 'Modèle',
+    modelNumber: 'Référence',
+    storage: 'Stockage',
+    color: 'Couleur',
+    battery: 'État batterie',
+    cycles: 'Cycles',
+    iosVersion: 'Version iOS',
+  },
+  securityTitle: 'Sécurité et pièces d’origine',
+  securityDisclaimer:
+    'Les statuts reflètent le rapport soumis. Sans anomalie signalée, l’élément est affiché comme OK.',
+  icloudLabel: 'iCloud / Localiser',
+  mdmLabel: 'Verrouillage MDM',
+  oemLabel: 'Pièces OEM',
+  securityStatus: {
+    ok: 'OK',
+    icloudAssociated: 'Activé',
+    icloudNotAssociated: 'OK',
+    mdmDetected: 'Détecté',
+    mdmNotFound: 'OK',
+    mdmIncomplete: 'Incomplet',
+    mdmFailed: 'Échec',
+    oemMatch: 'OK',
+    oemMismatch: 'Différent',
+    oemAbnormal: 'Anomalie',
+    oemRepaired: 'Réparé',
+    oemWarning: 'À vérifier',
+  },
+  securitySub: {
+    icloudOk: 'Aucun verrouillage d’activation détecté',
+    icloudAssociated: 'Associé à un compte Apple (Localiser)',
+    mdmOk: 'Aucune supervision ni profil MDM détecté',
+    mdmDetected: 'Gestion à distance ou profil MDM détecté',
+    mdmIncomplete: 'Certaines vérifications MDM sont incomplètes',
+    mdmFailed: 'Impossible de terminer la vérification MDM',
+    oemOk: 'Pièces d’origine / aucune anomalie signalée',
+    oemIssueCount: '{count} pièce(s) signalée(s) ou réparée(s)',
+  },
+  mdmDetailsTitle: 'Détails MDM',
+  mdmFields: {
+    supervised: 'Supervisé',
+    profile: 'Profil MDM',
+    unremovable: 'MDM non supprimable',
+  },
+  oemDetailsTitle: 'Détail des pièces OEM',
+  oemColumns: {
+    part: 'Pièce',
+    status: 'Statut',
+    reason: 'Remarque',
+    currentSerial: 'N° série actuel',
+    factorySerial: 'N° série d’usine',
+  },
+  yes: 'Oui',
+  no: 'Non',
+  unknown: 'Inconnu',
+  pdfTitle: 'Rapport d’inspection',
+  pdfGeneratedAt: 'Généré le',
+  pdfScanToVerify: 'Scanner pour vérifier',
+  pdfSource: 'Source',
 }
 
 const esReport: ReportPageCopy = {
@@ -483,6 +864,70 @@ const esReport: ReportPageCopy = {
   },
   itemsTitle: 'Detalle de la inspección',
   noFilteredItems: 'Ningún elemento coincide con el filtro actual.',
+  exportPdf: 'Exportar PDF',
+  statsSkipped: 'Omitidos',
+  filterSkipped: 'Omitidos',
+  basicInfoTitle: 'Información del dispositivo',
+  deviceFields: {
+    model: 'Modelo',
+    modelNumber: 'Número de modelo',
+    storage: 'Almacenamiento',
+    color: 'Color',
+    battery: 'Salud de batería',
+    cycles: 'Ciclos',
+    iosVersion: 'Versión iOS',
+  },
+  securityTitle: 'Seguridad y piezas originales',
+  securityDisclaimer:
+    'Los estados reflejan el informe enviado. Si no hay incidencias registradas, se muestran como OK.',
+  icloudLabel: 'iCloud / Buscar',
+  mdmLabel: 'Bloqueo MDM',
+  oemLabel: 'Piezas OEM',
+  securityStatus: {
+    ok: 'OK',
+    icloudAssociated: 'Activado',
+    icloudNotAssociated: 'OK',
+    mdmDetected: 'Detectado',
+    mdmNotFound: 'OK',
+    mdmIncomplete: 'Incompleto',
+    mdmFailed: 'Error',
+    oemMatch: 'OK',
+    oemMismatch: 'No coincide',
+    oemAbnormal: 'Anomalía',
+    oemRepaired: 'Reparado',
+    oemWarning: 'Revisar',
+  },
+  securitySub: {
+    icloudOk: 'Sin bloqueo de activación registrado',
+    icloudAssociated: 'Asociado a una cuenta de Apple (Buscar)',
+    mdmOk: 'Sin supervisión ni perfil MDM detectado',
+    mdmDetected: 'Se detectó gestión remota o perfil MDM',
+    mdmIncomplete: 'Algunas comprobaciones MDM quedaron incompletas',
+    mdmFailed: 'No se pudo completar la comprobación MDM',
+    oemOk: 'Piezas originales / sin anomalías registradas',
+    oemIssueCount: '{count} pieza(s) con alerta o reparación',
+  },
+  mdmDetailsTitle: 'Detalles de MDM',
+  mdmFields: {
+    supervised: 'Supervisado',
+    profile: 'Perfil MDM',
+    unremovable: 'MDM no extraíble',
+  },
+  oemDetailsTitle: 'Desglose de piezas OEM',
+  oemColumns: {
+    part: 'Pieza',
+    status: 'Estado',
+    reason: 'Notas',
+    currentSerial: 'Serie actual',
+    factorySerial: 'Serie de fábrica',
+  },
+  yes: 'Sí',
+  no: 'No',
+  unknown: 'Desconocido',
+  pdfTitle: 'Informe de inspección',
+  pdfGeneratedAt: 'Generado',
+  pdfScanToVerify: 'Escanear para verificar',
+  pdfSource: 'Fuente',
 }
 
 const itReport: ReportPageCopy = {
@@ -535,6 +980,70 @@ const itReport: ReportPageCopy = {
   },
   itemsTitle: 'Dettaglio controlli',
   noFilteredItems: 'Nessun elemento corrisponde al filtro selezionato.',
+  exportPdf: 'Esporta PDF',
+  statsSkipped: 'Saltati',
+  filterSkipped: 'Saltati',
+  basicInfoTitle: 'Informazioni dispositivo',
+  deviceFields: {
+    model: 'Modello',
+    modelNumber: 'Codice modello',
+    storage: 'Memoria',
+    color: 'Colore',
+    battery: 'Stato batteria',
+    cycles: 'Cicli',
+    iosVersion: 'Versione iOS',
+  },
+  securityTitle: 'Sicurezza e ricambi originali',
+  securityDisclaimer:
+    'Gli stati riflettono il rapporto inviato. In assenza di segnalazioni, la voce risulta OK.',
+  icloudLabel: 'iCloud / Dov’è',
+  mdmLabel: 'Blocco MDM',
+  oemLabel: 'Componenti OEM',
+  securityStatus: {
+    ok: 'OK',
+    icloudAssociated: 'Attivo',
+    icloudNotAssociated: 'OK',
+    mdmDetected: 'Rilevato',
+    mdmNotFound: 'OK',
+    mdmIncomplete: 'Incompleto',
+    mdmFailed: 'Errore',
+    oemMatch: 'OK',
+    oemMismatch: 'Difforme',
+    oemAbnormal: 'Anomalia',
+    oemRepaired: 'Riparato',
+    oemWarning: 'Da verificare',
+  },
+  securitySub: {
+    icloudOk: 'Nessun blocco attivazione rilevato',
+    icloudAssociated: 'Associato a un account Apple (Dov’è)',
+    mdmOk: 'Nessuna supervisione o profilo MDM rilevato',
+    mdmDetected: 'Rilevata gestione remota o profilo MDM',
+    mdmIncomplete: 'Alcuni controlli MDM sono incompleti',
+    mdmFailed: 'Impossibile completare il controllo MDM',
+    oemOk: 'Componenti originali / nessuna anomalia',
+    oemIssueCount: '{count} componente/i segnalato/i o riparato/i',
+  },
+  mdmDetailsTitle: 'Dettagli MDM',
+  mdmFields: {
+    supervised: 'Supervisionato',
+    profile: 'Profilo MDM',
+    unremovable: 'MDM non rimovibile',
+  },
+  oemDetailsTitle: 'Dettaglio componenti OEM',
+  oemColumns: {
+    part: 'Componente',
+    status: 'Stato',
+    reason: 'Note',
+    currentSerial: 'Seriale attuale',
+    factorySerial: 'Seriale di fabbrica',
+  },
+  yes: 'Sì',
+  no: 'No',
+  unknown: 'Sconosciuto',
+  pdfTitle: 'Rapporto di ispezione',
+  pdfGeneratedAt: 'Generato il',
+  pdfScanToVerify: 'Scansiona per verificare',
+  pdfSource: 'Fonte',
 }
 
 const jaApi: ApiPageCopy = {

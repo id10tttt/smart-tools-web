@@ -101,3 +101,26 @@
     transition-duration: 0.01ms !important;
   }
 }
+
+/* Dedicated A4 print / PDF export layout */
+@media print {
+  @page {
+    size: A4 portrait;
+    margin: 12mm 14mm;
+  }
+
+  html,
+  body {
+    background: #FFFFFF !important;
+    color: #1D1D1F !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+
+  header,
+  footer:not(.print-report-footer) {
+    display: none !important;
+  }
+}

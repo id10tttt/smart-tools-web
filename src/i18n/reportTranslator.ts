@@ -58,7 +58,7 @@ const ITEM_TITLE_ENTRIES: Array<{ aliases: string[]; labels: MultiLang }> = [
   { aliases: ['sim 识别', 'sim 識別', 'sim reader', 'connectivity test'], labels: { 'zh-CN': 'SIM 识别', 'zh-TW': 'SIM 識別', en: 'SIM Reader', ja: 'SIM 認識', fr: 'Lecteur SIM', es: 'Lector SIM', it: 'Lettore SIM' } },
   { aliases: ['网络连接', '網路連線', 'network'], labels: { 'zh-CN': '网络连接', 'zh-TW': '網路連線', en: 'Cellular Network', ja: 'モバイル通信', fr: 'Réseau cellulaire', es: 'Red móvil', it: 'Rete cellulare' } },
   { aliases: ['sim 移除', 'sim remove'], labels: { 'zh-CN': 'SIM 移除', 'zh-TW': 'SIM 移除', en: 'SIM Remove', ja: 'SIM 取出', fr: 'Retrait SIM', es: 'Retirar SIM', it: 'Rimozione SIM' } },
-  { aliases: ['nfc 检测', 'nfc 檢測', 'nfc', 'nfc test'], labels: { 'zh-CN': 'NFC 检测', 'zh-TW': 'NFC 檢測', en: 'NFC', ja: 'NFC', fr: 'NFC', es: 'NFC', it: 'NFC' } },
+  { aliases: ['nfc 检测', 'nfc检测', 'nfc 檢測', 'nfc檢測', 'nfc', 'nfc test'], labels: { 'zh-CN': 'NFC 检测', 'zh-TW': 'NFC 檢測', en: 'NFC', ja: 'NFC', fr: 'NFC', es: 'NFC', it: 'NFC' } },
   { aliases: ['屏幕', '螢幕', '屏幕外观', '螢幕外觀', 'screen', 'screen appearance'], labels: { 'zh-CN': '屏幕', 'zh-TW': '螢幕', en: 'Screen', ja: '画面外観', fr: 'Écran', es: 'Pantalla', it: 'Schermo' } },
   { aliases: ['边框与背板', '邊框與背板', 'frame and back', 'frame & back'], labels: { 'zh-CN': '边框与背板', 'zh-TW': '邊框與背板', en: 'Frame & Back', ja: 'フレームと背面', fr: 'Châssis et dos', es: 'Marco y trasera', it: 'Scocca e retro' } },
   { aliases: ['镜头', '鏡頭', '镜头外观', '鏡頭外觀', 'camera lenses', 'lenses'], labels: { 'zh-CN': '镜头', 'zh-TW': '鏡頭', en: 'Camera Lenses', ja: 'カメラレンズ', fr: 'Lentilles caméra', es: 'Lentes de cámara', it: 'Lenti fotocamera' } },
@@ -92,6 +92,18 @@ const EXACT_DETAIL_ENTRIES: Array<{ aliases: string[]; labels: MultiLang }> = [
   { aliases: ['无线充异常'], labels: { 'zh-CN': '无线充异常', 'zh-TW': '無線充異常', en: 'Wireless charging fault' } },
   { aliases: ['电池鼓包', '鼓包'], labels: { 'zh-CN': '电池鼓包', 'zh-TW': '電池鼓包', en: 'Swollen battery' } },
   { aliases: ['掉电发热'], labels: { 'zh-CN': '掉电发热', 'zh-TW': '掉電發熱', en: 'Rapid battery drain / overheating' } },
+  { aliases: ['电池低于要求', '電池低於要求'], labels: { 'zh-CN': '电池低于要求', 'zh-TW': '電池低於要求', en: 'Battery health below threshold', ja: 'バッテリー最大容量が基準未満', fr: 'Batterie sous le seuil requis', es: 'Batería por debajo del mínimo', it: 'Batteria sotto la soglia richiesta' } },
+  { aliases: ['人工确认', '人工確認'], labels: { 'zh-CN': '人工确认', 'zh-TW': '人工確認', en: 'Confirmed manually', ja: '目視確認済み', fr: 'Confirmé manuellement', es: 'Confirmado manualmente', it: 'Confermato manualmente' } },
+  { aliases: ['已识别 nfc 标签', '已識別 nfc 標籤'], labels: { 'zh-CN': '已识别 NFC 标签', 'zh-TW': '已識別 NFC 標籤', en: 'NFC tag detected', ja: 'NFC タグを検出済み', fr: 'Étiquette NFC détectée', es: 'Etiqueta NFC detectada', it: 'Tag NFC rilevato' } },
+  { aliases: ['内置输出路由确认；测试音频完整播放', '内置输出路由确认;测试音频完整播放'], labels: { 'zh-CN': '内置输出路由确认；测试音频完整播放', 'zh-TW': '內建輸出路由確認；測試音訊完整播放', en: 'Built-in output verified; test audio played in full', ja: '内蔵出力を確認・テスト音声を最後まで再生', fr: 'Sortie interne vérifiée ; audio de test lu en entier', es: 'Salida integrada verificada; audio de prueba reproducido completo', it: 'Uscita integrata verificata; audio di test riprodotto interamente' } },
+  { aliases: ['已录制并回放超过1秒；人工确认录像', '已录制并回放超过1秒;人工确认录像'], labels: { 'zh-CN': '已录制并回放超过1秒；人工确认录像', 'zh-TW': '已錄製並回放超過 1 秒；人工確認錄影', en: 'Recorded and replayed >1s; video confirmed manually', ja: '1 秒以上録画再生済み・映像を目視確認済み', fr: 'Vidéo enregistrée et relue (>1 s) ; confirmée manuellement', es: 'Video grabado y reproducido (>1 s); confirmado manualmente', it: 'Video registrato e riprodotto (>1 s); confermato manualmente' } },
+  { aliases: ['人工确认 sim 识别或通话连接', '人工確認 sim 識別或通話連線'], labels: { 'zh-CN': '人工确认 SIM 识别或通话连接', 'zh-TW': '人工確認 SIM 識別或通話連線', en: 'SIM detection or call connection confirmed manually', ja: 'SIM 認識または通話接続を確認済み', fr: 'Détection SIM ou appel confirmé manuellement', es: 'Detección SIM o llamada confirmada manualmente', it: 'Rilevamento SIM o chiamata confermati manualmente' } },
+  { aliases: ['已确认取卡提醒', '已確認取卡提醒'], labels: { 'zh-CN': '已确认取卡提醒', 'zh-TW': '已確認取卡提醒', en: 'SIM removal prompt confirmed', ja: 'SIM 取り出し確認済み', fr: 'Rappel de retrait SIM confirmé', es: 'Aviso de retirada de SIM confirmado', it: 'Avviso rimozione SIM confermato' } },
+  { aliases: ['wi-fi · 互联网访问正常', 'wi-fi · 網際網路存取正常'], labels: { 'zh-CN': 'Wi-Fi · 互联网访问正常', 'zh-TW': 'Wi-Fi · 網際網路存取正常', en: 'Wi-Fi · Internet access verified', ja: 'Wi-Fi・インターネット接続正常', fr: 'Wi-Fi · Accès Internet vérifié', es: 'Wi-Fi · Acceso a Internet verificado', it: 'Wi-Fi · Accesso Internet verificato' } },
+  { aliases: ['后置相机：已采集照片；人工确认成像', '后置相机:已采集照片;人工确认成像'], labels: { 'zh-CN': '后置相机：已采集照片；人工确认成像', 'zh-TW': '後置相機：已拍攝照片；人工確認成像', en: 'Rear camera: photo captured; image confirmed manually', ja: '背面カメラ：撮影済み・画質確認済み', fr: 'Caméra arrière : photo prise ; image confirmée', es: 'Cámara trasera: foto capturada; imagen confirmada', it: 'Fotocamera posteriore: foto scattata; immagine confermata' } },
+  { aliases: ['超广角相机：已采集照片；人工确认成像', '超广角相机:已采集照片;人工确认成像'], labels: { 'zh-CN': '超广角相机：已采集照片；人工确认成像', 'zh-TW': '超廣角相機：已拍攝照片；人工確認成像', en: 'Ultra wide camera: photo captured; image confirmed manually', ja: '超広角カメラ：撮影済み・画質確認済み', fr: 'Ultra grand-angle : photo prise ; image confirmée', es: 'Ultra gran angular: foto capturada; imagen confirmada', it: 'Ultra-grandangolo: foto scattata; immagine confermata' } },
+  { aliases: ['front photo captured. check clarity and colors.'], labels: { 'zh-CN': '前置照片已采集，请确认清晰度与色彩。', 'zh-TW': '前置照片已拍攝，請確認清晰度與色彩。', en: 'Front photo captured. Check clarity and colors.', ja: '前面写真を撮影済み。鮮明さと色味を確認。', fr: 'Photo avant prise. Vérifiez la netteté et les couleurs.', es: 'Foto frontal capturada. Verifica claridad y colores.', it: 'Foto anteriore scattata. Verifica nitidezza e colori.' } },
+  { aliases: ['rear photo captured. check clarity and colors.'], labels: { 'zh-CN': '后置照片已采集，请确认清晰度与色彩。', 'zh-TW': '後置照片已拍攝，請確認清晰度與色彩。', en: 'Rear photo captured. Check clarity and colors.', ja: '背面写真を撮影済み。鮮明さと色味を確認。', fr: 'Photo arrière prise. Vérifiez la netteté et les couleurs.', es: 'Foto trasera capturada. Verifica claridad y colores.', it: 'Foto posteriore scattata. Verifica nitidezza e colori.' } },
   { aliases: ['异常重启'], labels: { 'zh-CN': '异常重启', 'zh-TW': '異常重啟', en: 'Unexpected reboots' } },
 ]
 
@@ -154,6 +166,32 @@ function translateSinglePhrase(raw: string, locale: Locale): string {
     return `Sensor sampled ${samples} times`
   }
 
+  // Pattern: "有效读数 7 次；旋转响应人工确认"
+  const compassMatch = trimmed.match(/^有效读数\s*(\d+)\s*次[；;]\s*旋转响应人工确认$/)
+  if (compassMatch) {
+    const [, count] = compassMatch
+    if (locale === 'zh-CN') return trimmed
+    if (locale === 'zh-TW') return `有效讀數 ${count} 次；旋轉回應人工確認`
+    if (locale === 'ja') return `有効値 ${count} 回・回転応答を確認済み`
+    if (locale === 'fr') return `${count} relevés valides ; rotation confirmée manuellement`
+    if (locale === 'es') return `${count} lecturas válidas; rotación confirmada manualmente`
+    if (locale === 'it') return `${count} letture valide; rotazione confermata manualmente`
+    return `${count} valid readings; rotation response confirmed manually`
+  }
+
+  // Pattern: "触屏小球：115/115"
+  const touchMatch = trimmed.match(/^触屏小球\s*[:：]\s*(\d+\s*\/\s*\d+)$/)
+  if (touchMatch) {
+    const ratio = touchMatch[1].replace(/\s+/g, '')
+    if (locale === 'zh-CN') return trimmed
+    if (locale === 'zh-TW') return `觸控小點：${ratio}`
+    if (locale === 'ja') return `タッチ判定ポイント: ${ratio}`
+    if (locale === 'fr') return `Points tactiles : ${ratio}`
+    if (locale === 'es') return `Puntos táctiles: ${ratio}`
+    if (locale === 'it') return `Punti touch: ${ratio}`
+    return `Touch targets: ${ratio}`
+  }
+
   return trimmed
 }
 
@@ -176,4 +214,80 @@ export function translateReportDetail(rawDetail: string, locale: Locale): string
   }
 
   return trimmed
+}
+
+const OEM_PART_LABELS: Record<string, MultiLang> = {
+  Battery: { 'zh-CN': '电池', 'zh-TW': '電池', en: 'Battery', ja: 'バッテリー', fr: 'Batterie', es: 'Batería', it: 'Batteria' },
+  Display: { 'zh-CN': '屏幕', 'zh-TW': '螢幕', en: 'Display', ja: 'ディスプレイ', fr: 'Écran', es: 'Pantalla', it: 'Display' },
+  FrontCamera: { 'zh-CN': '前置摄像头', 'zh-TW': '前置鏡頭', en: 'Front Camera', ja: '前面カメラ', fr: 'Caméra avant', es: 'Cámara frontal', it: 'Fotocamera anteriore' },
+  BackCamera: { 'zh-CN': '后置摄像头', 'zh-TW': '後置鏡頭', en: 'Rear Camera', ja: '背面カメラ', fr: 'Caméra arrière', es: 'Cámara trasera', it: 'Fotocamera posteriore' },
+  AmbientLight: { 'zh-CN': '环境光传感器', 'zh-TW': '環境光感測器', en: 'Ambient Light Sensor', ja: '環境光センサー', fr: 'Capteur de luminosité', es: 'Sensor de luz ambiental', it: 'Sensore luce ambientale' },
+}
+
+const OEM_STATUS_LABELS: Record<string, MultiLang> = {
+  Match: { 'zh-CN': '一致', 'zh-TW': '一致', en: 'Match', ja: '一致', fr: 'Conforme', es: 'Coincide', it: 'Conforme' },
+  Mismatch: { 'zh-CN': '不一致', 'zh-TW': '不一致', en: 'Mismatch', ja: '不一致', fr: 'Différent', es: 'No coincide', it: 'Difforme' },
+  Abnormal: { 'zh-CN': '异常', 'zh-TW': '異常', en: 'Abnormal', ja: '異常', fr: 'Anomalie', es: 'Anomalía', it: 'Anomalia' },
+  Repaired: { 'zh-CN': '已维修', 'zh-TW': '已維修', en: 'Repaired', ja: '修理済み', fr: 'Réparé', es: 'Reparado', it: 'Riparato' },
+  Warning: { 'zh-CN': '待复核', 'zh-TW': '待覆核', en: 'Review', ja: '要確認', fr: 'À vérifier', es: 'Revisar', it: 'Da verificare' },
+  Unknown: { 'zh-CN': '未知', 'zh-TW': '未知', en: 'Unknown', ja: '不明', fr: 'Inconnu', es: 'Desconocido', it: 'Sconosciuto' },
+}
+
+const OEM_REASON_LABELS: Record<string, MultiLang> = {
+  IssueComponent: { 'zh-CN': '系统维修报告标记异常', 'zh-TW': '系統維修報告標記異常', en: 'Flagged in system repair report', ja: 'システム修理レポートで異常検出', fr: 'Signalé dans le rapport de réparation', es: 'Marcado en el informe de reparación', it: 'Segnalato nel rapporto di riparazione' },
+  RepairedComponent: { 'zh-CN': '存在维修记录', 'zh-TW': '存在維修記錄', en: 'Repair record found', ja: '修理履歴あり', fr: 'Historique de réparation trouvé', es: 'Registro de reparación encontrado', it: 'Trovata cronologia riparazione' },
+  RepairNotice: { 'zh-CN': '检测到维修提示', 'zh-TW': '偵測到維修提示', en: 'Repair notice detected', ja: '修理通知を検出', fr: 'Avis de réparation détecté', es: 'Aviso de reparación detectado', it: 'Avviso di riparazione rilevato' },
+  Unsealed: { 'zh-CN': '存在解封记录', 'zh-TW': '存在解封記錄', en: 'Unsealed record found', ja: '開封・未封印記録あり', fr: 'Enregistrement de descellement trouvé', es: 'Registro sin sellar encontrado', it: 'Record di apertura trovato' },
+  MissingCurrent: { 'zh-CN': '未读取到当前序列号', 'zh-TW': '未讀取到目前序號', en: 'Current serial not read', ja: '現在のシリアル未取得', fr: 'N° de série actuel non lu', es: 'Serie actual no leída', it: 'Seriale attuale non letto' },
+  InvalidCurrent: { 'zh-CN': '当前序列号无效', 'zh-TW': '目前序號無效', en: 'Invalid current serial', ja: '現在のシリアルが無効', fr: 'N° de série actuel invalide', es: 'Serie actual no válida', it: 'Seriale attuale non valido' },
+  MissingFactory: { 'zh-CN': '缺少可比对的出厂序列号', 'zh-TW': '缺少可比對的出廠序號', en: 'Missing factory serial', ja: '出荷時シリアルなし', fr: 'N° de série d’usine manquant', es: 'Falta serie de fábrica', it: 'Seriale di fabbrica mancante' },
+  AmbiguousFactory: { 'zh-CN': '存在多个候选出厂序列号', 'zh-TW': '存在多個候選出廠序號', en: 'Multiple factory serial candidates', ja: '出荷時シリアル候補が複数あり', fr: 'Plusieurs n° de série d’usine possibles', es: 'Múltiples series de fábrica candidatas', it: 'Più seriali di fabbrica candidati' },
+  ModelNoFactoryData: { 'zh-CN': '机型无出厂码，未检测到维修或异常', 'zh-TW': '機型無出廠碼，未檢測到維修或異常', en: 'No factory serial on this model; no issues found', ja: '出荷時シリアル非対応機種（異常なし）', fr: 'Pas de n° d’usine sur ce modèle ; aucune anomalie', es: 'Sin serie de fábrica en este modelo; sin anomalías', it: 'Nessun seriale di fabbrica; nessuna anomalia' },
+  SerialMismatch: { 'zh-CN': '当前与出厂序列号不一致', 'zh-TW': '目前與出廠序號不一致', en: 'Current and factory serials do not match', ja: '現在と出荷時のシリアルが不一致', fr: 'N° de série actuel différent de l’usine', es: 'La serie actual no coincide con la de fábrica', it: 'Seriale attuale diverso da quello di fabbrica' },
+}
+
+const COLOR_LABELS: Record<string, MultiLang> = {
+  黑色: { 'zh-CN': '黑色', 'zh-TW': '黑色', en: 'Black', ja: 'ブラック', fr: 'Noir', es: 'Negro', it: 'Nero' },
+  白色: { 'zh-CN': '白色', 'zh-TW': '白色', en: 'White', ja: 'ホワイト', fr: 'Blanc', es: 'Blanco', it: 'Bianco' },
+  红色: { 'zh-CN': '红色', 'zh-TW': '紅色', en: 'Red', ja: 'レッド', fr: 'Rouge', es: 'Rojo', it: 'Rosso' },
+  蓝色: { 'zh-CN': '蓝色', 'zh-TW': '藍色', en: 'Blue', ja: 'ブルー', fr: 'Bleu', es: 'Azul', it: 'Blu' },
+  绿色: { 'zh-CN': '绿色', 'zh-TW': '綠色', en: 'Green', ja: 'グリーン', fr: 'Vert', es: 'Verde', it: 'Verde' },
+  黄色: { 'zh-CN': '黄色', 'zh-TW': '黃色', en: 'Yellow', ja: 'イエロー', fr: 'Jaune', es: 'Amarillo', it: 'Giallo' },
+  紫色: { 'zh-CN': '紫色', 'zh-TW': '紫色', en: 'Purple', ja: 'パープル', fr: 'Violet', es: 'Morado', it: 'Viola' },
+  粉色: { 'zh-CN': '粉色', 'zh-TW': '粉色', en: 'Pink', ja: 'ピンク', fr: 'Rose', es: 'Rosa', it: 'Rosa' },
+  金色: { 'zh-CN': '金色', 'zh-TW': '金色', en: 'Gold', ja: 'ゴールド', fr: 'Or', es: 'Oro', it: 'Oro' },
+  银色: { 'zh-CN': '银色', 'zh-TW': '銀色', en: 'Silver', ja: 'シルバー', fr: 'Argent', es: 'Plata', it: 'Argento' },
+  灰色: { 'zh-CN': '灰色', 'zh-TW': '灰色', en: 'Gray', ja: 'グレー', fr: 'Gris', es: 'Gris', it: 'Grigio' },
+  深空灰: { 'zh-CN': '深空灰', 'zh-TW': '太空灰', en: 'Space Gray', ja: 'スペースグレイ', fr: 'Gris sidéral', es: 'Gris espacial', it: 'Grigio siderale' },
+  深空黑: { 'zh-CN': '深空黑', 'zh-TW': '太空黑', en: 'Space Black', ja: 'スペースブラック', fr: 'Noir sidéral', es: 'Negro espacial', it: 'Nero siderale' },
+  午夜色: { 'zh-CN': '午夜色', 'zh-TW': '午夜色', en: 'Midnight', ja: 'ミッドナイト', fr: 'Minuit', es: 'Medianoche', it: 'Mezzanotte' },
+  星光色: { 'zh-CN': '星光色', 'zh-TW': '星光色', en: 'Starlight', ja: 'スターライト', fr: 'Lumière stellaire', es: 'Blanco estrella', it: 'Galassia' },
+  石墨色: { 'zh-CN': '石墨色', 'zh-TW': '石墨色', en: 'Graphite', ja: 'グラファイト', fr: 'Graphite', es: 'Grafito', it: 'Grafite' },
+  原色钛金属: { 'zh-CN': '原色钛金属', 'zh-TW': '原色鈦金屬', en: 'Natural Titanium', ja: 'ナチュラルチタニウム', fr: 'Titane naturel', es: 'Titanio natural', it: 'Titanio naturale' },
+  蓝色钛金属: { 'zh-CN': '蓝色钛金属', 'zh-TW': '藍色鈦金屬', en: 'Blue Titanium', ja: 'ブルーチタニウム', fr: 'Titane bleu', es: 'Titanio azul', it: 'Titanio blu' },
+  白色钛金属: { 'zh-CN': '白色钛金属', 'zh-TW': '白色鈦金屬', en: 'White Titanium', ja: 'ホワイトチタニウム', fr: 'Titane blanc', es: 'Titanio blanco', it: 'Titanio bianco' },
+  黑色钛金属: { 'zh-CN': '黑色钛金属', 'zh-TW': '黑色鈦金屬', en: 'Black Titanium', ja: 'ブラックチタニウム', fr: 'Titane noir', es: 'Titanio negro', it: 'Titanio nero' },
+  沙漠色钛金属: { 'zh-CN': '沙漠色钛金属', 'zh-TW': '沙漠色鈦金屬', en: 'Desert Titanium', ja: 'デザートチタニウム', fr: 'Titane sable', es: 'Titanio desierto', it: 'Titanio sabbia' },
+  暗紫色: { 'zh-CN': '暗紫色', 'zh-TW': '深紫色', en: 'Deep Purple', ja: 'ディープパープル', fr: 'Violet intense', es: 'Morado oscuro', it: 'Viola scuro' },
+}
+
+export function translateOemPart(name: string, locale: Locale): string {
+  const entry = OEM_PART_LABELS[name]
+  return entry ? pick(entry, locale) : name
+}
+
+export function translateOemStatus(status: string, locale: Locale): string {
+  const entry = OEM_STATUS_LABELS[status]
+  return entry ? pick(entry, locale) : status
+}
+
+export function translateOemReason(reason: string | null | undefined, locale: Locale): string {
+  if (!reason) return '—'
+  const entry = OEM_REASON_LABELS[reason]
+  return entry ? pick(entry, locale) : reason
+}
+
+export function translateColorName(color: string, locale: Locale): string {
+  const entry = COLOR_LABELS[color.trim()]
+  return entry ? pick(entry, locale) : color
 }

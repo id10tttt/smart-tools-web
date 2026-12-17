@@ -9,6 +9,7 @@ import {
   ChevronUp,
   Code2,
   Copy,
+  FileDown,
   FileSearch,
   Info,
   Loader2,
@@ -17,6 +18,8 @@ import {
   X,
   XCircle,
 } from 'lucide-react'
+import { PrintableInspectionReport } from '../components/PrintableInspectionReport'
+import { SecurityCheckSection } from '../components/SecurityCheckSection'
 import type { ReportPageCopy } from '../i18n/reportAndApi'
 import { translateReportDetail, translateReportItemTitle } from '../i18n/reportTranslator'
 import type { Locale } from '../i18n/types'
@@ -27,13 +30,17 @@ import {
   type InspectionReport,
   type InspectionReportItem,
 } from '../services/inspectionReportApi'
+import {
+  extractDeviceBasicInfo,
+  normalizeSecurityChecks,
+} from '../utils/inspectionReportHelpers'
 
 interface ReportLookupPageProps {
   copy: ReportPageCopy
   locale: Locale
 }
 
-type ItemFilter = 'all' | 'fail' | 'pass' | 'inspected'
+type ItemFilter = 'all' | 'fail' | 'pass' | 'inspected' | 'skip'
 
 const STATUS_PRIORITY: Record<string, number> = {
   fail: 0,
@@ -63,11 +70,35 @@ function formatSummaryText(
   copy: ReportPageCopy,
   locale: Locale
 ): string {
+  const checks = normalizeSecurityChecks(report)
+  const icloudText =
+    checks.icloud.code === 'associated'
+      ? copy.securityStatus.icloudAssociated
+      : copy.securityStatus.ok
+  const mdmText =
+    checks.mdm.code === 'detected'
+      ? copy.securityStatus.mdmDetected
+      : checks.mdm.code === 'incomplete'
+        ? copy.securityStatus.mdmIncomplete
+        : checks.mdm.code === 'failed'
+          ? copy.securityStatus.mdmFailed
+          : copy.securityStatus.ok
+  const oemText =
+    checks.oem.code === 'abnormal'
+      ? copy.securityStatus.oemAbnormal
+      : checks.oem.code === 'mismatch'
+        ? copy.securityStatus.oemMismatch
+        : checks.oem.code === 'repaired'
+          ? copy.securityStatus.oemRepaired
+          : checks.oem.code === 'warning'
+            ? copy.securityStatus.oemWarning
+            : copy.securityStatus.ok
   const header = [
     `IMEI: ${imei}`,
     `SN: ${sn}`,
     `${copy.gradeLabel}: ${report.grade || '-'}`,
     `${copy.completedAtLabel}: ${report.completed_at || '-'}`,
+    `${copy.icloudLabel}: ${icloudText} | ${copy.mdmLabel}: ${mdmText} | ${copy.oemLabel}: ${oemText}`,
     `${copy.remarkLabel}: ${report.remark ? translateReportDetail(report.remark, locale) : copy.noRemark}`,
   ]
   const itemLines = report.items.map((item) => {
@@ -177,46 +208,55 @@ export function ReportLookupPage({ copy, locale }: ReportLookupPageProps) {
     let pass = 0
     let fail = 0
     let inspected = 0
+    let skipped = 0
     for (const item of items) {
       if (item.status === 'pass') pass++
       else if (item.status === 'fail') fail++
       else if (item.status === 'inspected') inspected++
+      else if (item.status === 'skip') skipped++
     }
-    return { total: items.length, pass, fail, inspected }
+    return { total: items.length, pass, fail, inspected, skipped }
+  }, [report])
+
+  const sortedItems: InspectionReportItem[] = useMemo(() => {
+    if (!report) return []
+    return [...report.items].sort(
+      (a, b) => (STATUS_PRIORITY[a.status] ?? 9) - (STATUS_PRIORITY[b.status] ?? 9)
+    )
   }, [report])
 
   const filteredItems: InspectionReportItem[] = useMemo(() => {
-    if (!report) return []
-    const sorted = [...report.items].sort(
-      (a, b) => (STATUS_PRIORITY[a.status] ?? 9) - (STATUS_PRIORITY[b.status] ?? 9)
-    )
-    if (filter === 'all') return sorted
-    return sorted.filter((item) => item.status === filter)
-  }, [report, filter])
+    if (filter === 'all') return sortedItems
+    return sortedItems.filter((item) => item.status === filter)
+  }, [sortedItems, filter])
 
-  const deviceMeta = useMemo(() => {
-    const content = report?.content
-    if (!content || typeof content !== 'object') return []
-    const entries: Array<{ label: string; value: string }> = []
-    const model =
-      (typeof content.ProductType === 'string' && content.ProductType) ||
-      (typeof content.DeviceName === 'string' && content.DeviceName) ||
-      (typeof content.ModelNumber === 'string' && content.ModelNumber)
-    if (model) entries.push({ label: 'Model', value: model })
-    if (typeof content.BatteryCapacity === 'number') {
-      entries.push({ label: 'Battery', value: `${content.BatteryCapacity}%` })
-    }
-    if (typeof content.CycleCount === 'number') {
-      entries.push({ label: 'Cycles', value: String(content.CycleCount) })
-    }
-    if (typeof content.ProductVersion === 'string' && content.ProductVersion) {
-      entries.push({ label: 'iOS', value: content.ProductVersion })
-    }
-    return entries
+  const deviceInfo = useMemo(() => {
+    if (!report || !queriedPair) return null
+    return extractDeviceBasicInfo(queriedPair.imei, queriedPair.sn, report, copy, locale)
+  }, [report, queriedPair, copy, locale])
+
+  const securityChecks = useMemo(() => {
+    if (!report) return null
+    return normalizeSecurityChecks(report)
   }, [report])
 
+  const handleExportPdf = useCallback(() => {
+    if (!queriedPair) return
+    const previousTitle = document.title
+    document.title = `GiggleCheck-Report-${queriedPair.imei}-${queriedPair.sn}-${locale}`
+    const restore = () => {
+      document.title = previousTitle
+      window.removeEventListener('afterprint', restore)
+    }
+    window.addEventListener('afterprint', restore)
+    window.print()
+    // Fallback for browsers that do not reliably fire afterprint
+    window.setTimeout(restore, 2000)
+  }, [queriedPair, locale])
+
   return (
-    <section className="min-h-[calc(100dvh-10rem)] bg-[#F5F5F7] py-10 sm:py-16 dark:bg-[#161617]">
+    <>
+      <section className="min-h-[calc(100dvh-10rem)] bg-[#F5F5F7] py-10 sm:py-16 dark:bg-[#161617] print:hidden">
       <div className="mx-auto max-w-[1040px] px-4 sm:px-6 lg:px-8">
         {/* Page Header */}
         <div className="mx-auto max-w-2xl text-center">
@@ -384,7 +424,7 @@ export function ReportLookupPage({ copy, locale }: ReportLookupPageProps) {
         )}
 
         {/* Report Result */}
-        {report && queriedPair && (
+        {report && queriedPair && deviceInfo && securityChecks && (
           <div className="mt-6 space-y-6">
             {/* Summary Card */}
             <div className="apple-card p-5 sm:p-8">
@@ -394,20 +434,30 @@ export function ReportLookupPage({ copy, locale }: ReportLookupPageProps) {
                     {report.grade || '-'}
                   </div>
                   <div>
-                    <p className="text-xs font-medium text-[#6E6E73] dark:text-[#A1A1A6]">
-                      {copy.gradeLabel}
+                    <p className="text-base font-semibold text-[#1D1D1F] sm:text-lg dark:text-[#F5F5F7]">
+                      {deviceInfo.headline}
                     </p>
-                    <p className="mt-0.5 font-mono text-sm font-semibold text-[#1D1D1F] sm:text-base dark:text-[#F5F5F7]">
-                      IMEI {queriedPair.imei}
+                    <p className="mt-0.5 font-mono text-xs font-medium text-[#1D1D1F] sm:text-sm dark:text-[#F5F5F7]">
+                      IMEI {queriedPair.imei} · SN {queriedPair.sn}
                     </p>
-                    <p className="font-mono text-xs text-[#6E6E73] dark:text-[#A1A1A6]">
-                      SN {queriedPair.sn}
-                      {report.completed_at ? ` · ${copy.completedAtLabel}: ${report.completed_at}` : ''}
-                    </p>
+                    {deviceInfo.completedAtText && (
+                      <p className="mt-0.5 text-xs text-[#6E6E73] dark:text-[#A1A1A6]">
+                        {copy.completedAtLabel}: {deviceInfo.completedAtText}
+                      </p>
+                    )}
                   </div>
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={handleExportPdf}
+                    className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#0071E3] px-4 py-1.5 text-xs font-medium text-white transition-colors hover:bg-[#0077ED] focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#0071E3]"
+                  >
+                    <FileDown className="h-3.5 w-3.5" aria-hidden="true" />
+                    <span>{copy.exportPdf}</span>
+                  </button>
+
                   <button
                     type="button"
                     onClick={() =>
@@ -454,56 +504,72 @@ export function ReportLookupPage({ copy, locale }: ReportLookupPageProps) {
                   </p>
                 </div>
 
-                <div className="grid grid-cols-4 gap-2 sm:col-span-5">
-                  <div className="rounded-2xl bg-[#F5F5F7] p-3 text-center dark:bg-[#262629]">
-                    <p className="font-mono text-lg font-semibold text-[#1D1D1F] dark:text-[#F5F5F7]">
+                <div className="grid grid-cols-3 gap-2 sm:col-span-5 sm:grid-cols-5">
+                  <div className="rounded-2xl bg-[#F5F5F7] p-2.5 text-center dark:bg-[#262629]">
+                    <p className="font-mono text-base font-semibold text-[#1D1D1F] sm:text-lg dark:text-[#F5F5F7]">
                       {stats.total}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-[#6E6E73] dark:text-[#A1A1A6]">
+                    <p className="mt-0.5 text-[10px] text-[#6E6E73] sm:text-[11px] dark:text-[#A1A1A6]">
                       {copy.statsTotal}
                     </p>
                   </div>
-                  <div className="rounded-2xl bg-[#34C759]/10 p-3 text-center dark:bg-[#30D158]/12">
-                    <p className="font-mono text-lg font-semibold text-[#1E8E3E] dark:text-[#30D158]">
+                  <div className="rounded-2xl bg-[#34C759]/10 p-2.5 text-center dark:bg-[#30D158]/12">
+                    <p className="font-mono text-base font-semibold text-[#1E8E3E] sm:text-lg dark:text-[#30D158]">
                       {stats.pass}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-[#1E8E3E]/80 dark:text-[#30D158]/80">
+                    <p className="mt-0.5 text-[10px] text-[#1E8E3E]/80 sm:text-[11px] dark:text-[#30D158]/80">
                       {copy.statsPass}
                     </p>
                   </div>
-                  <div className="rounded-2xl bg-[#FF3B30]/10 p-3 text-center dark:bg-[#FF453A]/12">
-                    <p className="font-mono text-lg font-semibold text-[#D70015] dark:text-[#FF6961]">
+                  <div className="rounded-2xl bg-[#FF3B30]/10 p-2.5 text-center dark:bg-[#FF453A]/12">
+                    <p className="font-mono text-base font-semibold text-[#D70015] sm:text-lg dark:text-[#FF6961]">
                       {stats.fail}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-[#D70015]/80 dark:text-[#FF6961]/80">
+                    <p className="mt-0.5 text-[10px] text-[#D70015]/80 sm:text-[11px] dark:text-[#FF6961]/80">
                       {copy.statsFail}
                     </p>
                   </div>
-                  <div className="rounded-2xl bg-[#0071E3]/10 p-3 text-center dark:bg-[#2997FF]/12">
-                    <p className="font-mono text-lg font-semibold text-[#0066CC] dark:text-[#2997FF]">
+                  <div className="rounded-2xl bg-[#0071E3]/10 p-2.5 text-center dark:bg-[#2997FF]/12">
+                    <p className="font-mono text-base font-semibold text-[#0066CC] sm:text-lg dark:text-[#2997FF]">
                       {stats.inspected}
                     </p>
-                    <p className="mt-0.5 text-[11px] text-[#0066CC]/80 dark:text-[#2997FF]/80">
+                    <p className="mt-0.5 text-[10px] text-[#0066CC]/80 sm:text-[11px] dark:text-[#2997FF]/80">
                       {copy.statsInspected}
+                    </p>
+                  </div>
+                  <div className="rounded-2xl bg-black/[0.04] p-2.5 text-center dark:bg-white/[0.06]">
+                    <p className="font-mono text-base font-semibold text-[#6E6E73] sm:text-lg dark:text-[#A1A1A6]">
+                      {stats.skipped}
+                    </p>
+                    <p className="mt-0.5 text-[10px] text-[#6E6E73] sm:text-[11px] dark:text-[#A1A1A6]">
+                      {copy.statsSkipped}
                     </p>
                   </div>
                 </div>
               </div>
 
-              {deviceMeta.length > 0 && (
-                <div className="mt-4 flex flex-wrap items-center gap-2">
-                  <span className="text-xs font-medium text-[#86868B]">{copy.deviceInfoLabel}:</span>
-                  {deviceMeta.map((entry) => (
-                    <span
-                      key={entry.label}
-                      className="rounded-lg bg-[#F5F5F7] px-2.5 py-1 font-mono text-xs text-[#1D1D1F] dark:bg-[#262629] dark:text-[#F5F5F7]"
-                    >
-                      {entry.label}: {entry.value}
-                    </span>
+              {deviceInfo.fields.length > 0 && (
+                <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl border border-black/[0.06] bg-[#FAFAFC] p-4 sm:grid-cols-4 dark:border-white/[0.08] dark:bg-[#262629]/60">
+                  {deviceInfo.fields.map((entry) => (
+                    <div key={entry.key}>
+                      <p className="text-[11px] font-medium text-[#86868B] dark:text-[#A1A1A6]">
+                        {entry.label}
+                      </p>
+                      <p
+                        className={`mt-0.5 text-xs font-medium text-[#1D1D1F] sm:text-sm dark:text-[#F5F5F7] ${
+                          entry.mono ? 'font-mono' : ''
+                        }`}
+                      >
+                        {entry.value}
+                      </p>
+                    </div>
                   ))}
                 </div>
               )}
             </div>
+
+            {/* Security & OEM Verification */}
+            <SecurityCheckSection checks={securityChecks} copy={copy} locale={locale} />
 
             {/* Inspection Items List */}
             <div className="apple-card p-5 sm:p-8">
@@ -518,6 +584,11 @@ export function ReportLookupPage({ copy, locale }: ReportLookupPageProps) {
                       ['fail', `${copy.filterFail} (${stats.fail})`],
                       ['pass', `${copy.filterPass} (${stats.pass})`],
                       ['inspected', `${copy.filterInspected} (${stats.inspected})`],
+                      ...(stats.skipped > 0
+                        ? ([['skip', `${copy.filterSkipped} (${stats.skipped})`]] as Array<
+                            [ItemFilter, string]
+                          >)
+                        : []),
                     ] as Array<[ItemFilter, string]>
                   ).map(([key, label]) => (
                     <button
@@ -612,5 +683,20 @@ export function ReportLookupPage({ copy, locale }: ReportLookupPageProps) {
         )}
       </div>
     </section>
+
+      {report && queriedPair && deviceInfo && securityChecks && (
+        <PrintableInspectionReport
+          imei={queriedPair.imei}
+          sn={queriedPair.sn}
+          report={report}
+          deviceInfo={deviceInfo}
+          checks={securityChecks}
+          sortedItems={sortedItems}
+          stats={stats}
+          copy={copy}
+          locale={locale}
+        />
+      )}
+    </>
   )
 }
