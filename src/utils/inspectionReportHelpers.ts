@@ -107,6 +107,32 @@ export function formatLocalizedDateTime(raw: string | undefined, locale: Locale)
   }
 }
 
+function extractRegulatoryModel(
+  report: InspectionReport,
+  content: Record<string, unknown>
+): string {
+  const reportJson = asRecord(report.report_json)
+  const sources = [
+    content,
+    asRecord(content.DeviceReadSnapshot),
+    asRecord(content.DeviceSnapshot),
+    asRecord(content.device_info),
+    asRecord(reportJson?.device),
+    asRecord(reportJson?.device_info),
+    reportJson,
+  ]
+  for (const source of sources) {
+    if (!source) continue
+    const candidate =
+      asString(source.RegulatoryModelNumber) ||
+      asString(source.regulatory_model_number) ||
+      asString(source.regulatoryModelNumber) ||
+      asString(source.regulatory_model)
+    if (candidate) return candidate.toUpperCase()
+  }
+  return ''
+}
+
 export function extractDeviceBasicInfo(
   imei: string,
   sn: string,
@@ -121,14 +147,16 @@ export function extractDeviceBasicInfo(
   const fallbackModel =
     productType || asString(content.DeviceName) || asString(content.ModelNumber)
 
-  const modelNumber = asString(content.ModelNumber)
-  const regionInfo = asString(content.RegionInfo)
-  const fullModelNumber = modelNumber
-    ? regionInfo
-      ? `${modelNumber}${regionInfo}`
-      : modelNumber
-    : ''
-  const regulatoryModel = asString(content.RegulatoryModelNumber)
+  let modelNumber = asString(content.ModelNumber)
+  let regionInfo = asString(content.RegionInfo)
+  if (!regionInfo && modelNumber) {
+    const combinedMatch = modelNumber.match(/^([A-Z0-9]{5})([A-Z]{1,2}\/[A-Z])$/i)
+    if (combinedMatch) {
+      modelNumber = combinedMatch[1].toUpperCase()
+      regionInfo = combinedMatch[2].toUpperCase()
+    }
+  }
+  const regulatoryModel = extractRegulatoryModel(report, content)
   const storageText = formatStorage(content.TotalDiskCapacity) || null
 
   const enclosureColor = asString(content.DeviceEnclosureColor)
@@ -164,18 +192,27 @@ export function extractDeviceBasicInfo(
   if (displayModel) {
     fields.push({ key: 'model', label: copy.deviceFields.model, value: displayModel })
   }
-  if (fullModelNumber) {
+  if (modelNumber) {
     fields.push({
       key: 'modelNumber',
       label: copy.deviceFields.modelNumber,
-      value: regulatoryModel ? `${fullModelNumber} (${regulatoryModel})` : fullModelNumber,
+      value: modelNumber,
       mono: true,
     })
-  } else if (regulatoryModel) {
+  }
+  if (regionInfo) {
+    fields.push({
+      key: 'region',
+      label: copy.deviceFields.region,
+      value: regionInfo,
+      mono: true,
+    })
+  }
+  if (regulatoryModel || modelNumber || productType) {
     fields.push({
       key: 'regulatoryModel',
-      label: copy.deviceFields.modelNumber,
-      value: regulatoryModel,
+      label: copy.deviceFields.regulatoryModel,
+      value: regulatoryModel || '—',
       mono: true,
     })
   }

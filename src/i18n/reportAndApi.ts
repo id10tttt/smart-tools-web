@@ -47,6 +47,8 @@ export interface ReportPageCopy {
   deviceFields: {
     model: string
     modelNumber: string
+    region: string
+    regulatoryModel: string
     storage: string
     color: string
     battery: string
@@ -189,6 +191,8 @@ const zhCnReport: ReportPageCopy = {
   deviceFields: {
     model: '机型',
     modelNumber: '型号',
+    region: '版本',
+    regulatoryModel: '监管型号',
     storage: '容量',
     color: '颜色',
     battery: '电池健康',
@@ -300,6 +304,8 @@ const zhTwReport: ReportPageCopy = {
   deviceFields: {
     model: '機型',
     modelNumber: '型號',
+    region: '版本',
+    regulatoryModel: '監管型號',
     storage: '容量',
     color: '顏色',
     battery: '電池健康度',
@@ -415,6 +421,8 @@ const enReport: ReportPageCopy = {
   deviceFields: {
     model: 'Model',
     modelNumber: 'Model Number',
+    region: 'Region',
+    regulatoryModel: 'Regulatory Model',
     storage: 'Storage',
     color: 'Color',
     battery: 'Battery Health',
@@ -639,6 +647,8 @@ const jaReport: ReportPageCopy = {
   deviceFields: {
     model: '機種',
     modelNumber: 'モデル番号',
+    region: '販売地域',
+    regulatoryModel: '規制上のモデル',
     storage: '容量',
     color: 'カラー',
     battery: 'バッテリー最大容量',
@@ -755,6 +765,8 @@ const frReport: ReportPageCopy = {
   deviceFields: {
     model: 'Modèle',
     modelNumber: 'Référence',
+    region: 'Région',
+    regulatoryModel: 'Modèle réglementaire',
     storage: 'Stockage',
     color: 'Couleur',
     battery: 'État batterie',
@@ -871,6 +883,8 @@ const esReport: ReportPageCopy = {
   deviceFields: {
     model: 'Modelo',
     modelNumber: 'Número de modelo',
+    region: 'Región',
+    regulatoryModel: 'Modelo regulatorio',
     storage: 'Almacenamiento',
     color: 'Color',
     battery: 'Salud de batería',
@@ -987,6 +1001,8 @@ const itReport: ReportPageCopy = {
   deviceFields: {
     model: 'Modello',
     modelNumber: 'Codice modello',
+    region: 'Regione',
+    regulatoryModel: 'Modello normativo',
     storage: 'Memoria',
     color: 'Colore',
     battery: 'Stato batteria',

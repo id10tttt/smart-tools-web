@@ -139,7 +139,7 @@ export function PrintableInspectionReport({
           </div>
 
           {deviceInfo.fields.length > 0 && (
-            <div className="mt-3 grid grid-cols-4 gap-x-4 gap-y-2">
+            <div className="mt-3 grid grid-cols-3 gap-x-4 gap-y-2">
               {deviceInfo.fields.map((field) => (
                 <div key={field.key}>
                   <p className="text-[9px] font-medium text-[#6E6E73]">{field.label}</p>

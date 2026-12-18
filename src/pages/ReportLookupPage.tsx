@@ -549,7 +549,7 @@ export function ReportLookupPage({ copy, locale }: ReportLookupPageProps) {
               </div>
 
               {deviceInfo.fields.length > 0 && (
-                <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl border border-black/[0.06] bg-[#FAFAFC] p-4 sm:grid-cols-4 dark:border-white/[0.08] dark:bg-[#262629]/60">
+                <div className="mt-4 grid grid-cols-2 gap-x-4 gap-y-3 rounded-2xl border border-black/[0.06] bg-[#FAFAFC] p-4 sm:grid-cols-3 dark:border-white/[0.08] dark:bg-[#262629]/60">
                   {deviceInfo.fields.map((entry) => (
                     <div key={entry.key}>
                       <p className="text-[11px] font-medium text-[#86868B] dark:text-[#A1A1A6]">
