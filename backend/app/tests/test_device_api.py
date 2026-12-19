@@ -61,6 +61,18 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(response.status_code, status, response.text)
         return response.json()
 
+    async def test_route_permissions(self):
+        """只读令牌不能写入，采集方也不能读取原始快照。"""
+        event = snapshot(self.sn)
+        await self.post("device-snapshots", event, "reader", 403)
+        self.assertIsNone(await self.post("devices/resolve", {"serial_number": self.sn}, "reader", 200))
+        saved = await self.post("device-snapshots", event)
+        path = "device-snapshots/" + saved["snapshot_id"]
+        denied = await self.client.get(path, headers={"Authorization": "Bearer " + TOKENS["desktop"]})
+        self.assertEqual(denied.status_code, 403)
+        unauthenticated = await self.client.get(path, headers={"Authorization": ""})
+        self.assertEqual(unauthenticated.status_code, 401)
+
     async def test_partial_and_late(self):
         """先有 SN 后补 IMEI，局部读数按字段时间更新，历史映射不漂移。"""
         first = snapshot(self.sn, ProductType="demo", ModelNumber="ABC12JA/A",

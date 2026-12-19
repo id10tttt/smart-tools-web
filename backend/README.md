@@ -12,7 +12,7 @@
 | SMART_TOKENS | JSON 对象，键为稳定的来源名称，值为互不相同的随机令牌，每个至少 32 个字符。保留 reader 作为内部读取角色 |
 | SMART_CATALOG | 可选的版本化商品字典 JSON。缺省时仅保存原始机型、颜色代码和容量，映射状态为 unmapped |
 
-服务启动不会自动建表。数据库结构由项目既有流程按 [模型](app/models.py) 单独处理。配置与数据库就绪后，在隔离 Python 环境运行：
+服务启动不会自动建表。数据库结构由项目既有流程按 [SQLModel 模型](app/models/) 单独处理。配置与数据库就绪后，在隔离 Python 环境运行：
 
 ```sh
 python -m pip install -r requirements.txt
@@ -44,6 +44,13 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 键依次对应 ProductType、原始颜色代码和 TotalDiskCapacity 字节数。字典加载于启动时，当前主档在下一次实际读取时按新字典重新计算。历史快照保留原映射。未接入生产商品字典。
 
+## 代码结构
+
+- `app/main.py` 管理应用生命周期和异常处理，`app/api/main.py` 注册业务路由。
+- `app/api/routes/` 按设备、采集和质检划分接口，`app/api/deps.py` 提供会话与读写身份依赖。
+- `app/core/` 使用 pydantic-settings 加载环境配置，维护异步连接池和令牌校验。
+- `app/models/` 按业务实体组织 SQLModel 表和请求模型，`app/services/` 处理设备识别、合并、批量写入与查询。
+
 ## 接入约定
 
 - 设计稿 4.1 和 4.2 的 JSON 分别提交到 POST /api/v1/device-snapshots 和 POST /api/v1/inspections。双卡设备支持任一 IMEI 反查。默认厂商和类别为 Apple 与 iPhone，其他设备需在读取和查询时一致提供 Manufacturer、DeviceClass 或查询字段 manufacturer、device_class。
@@ -59,7 +66,7 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 ```sh
 python -m pip install -r requirements-test.txt
-python -m unittest discover -s tests -v
+python -m unittest discover -s app/tests -v
 ```
 
 测试通过 ASGI 请求调用真实接口并读写 PostgreSQL，覆盖重复与乱序上报、跨设备冲突、历史关联、主档映射和授权。上线前仍需使用脱敏客户端样本确认契约，并按真实并发和报文大小压测。

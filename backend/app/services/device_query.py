@@ -1,6 +1,7 @@
 """仅内部授权访问的设备查询，历史列表不加载原始 JSON。"""
 
 from datetime import datetime
+from typing import Optional
 from uuid import UUID
 
 from fastapi import HTTPException
@@ -8,9 +9,9 @@ from sqlalchemy import select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer
 
-from .ingest import find_identifiers
-from .models import Device, Inspection, Snapshot
-from .schemas import Identity
+from app.models import Device, Inspection, Snapshot
+from app.models.device_identifier import Identity
+from app.services.device_identity import find_identifiers
 
 
 def profile(device: Device, sources: bool = False) -> dict:
@@ -22,6 +23,14 @@ def profile(device: Device, sources: bool = False) -> dict:
     if device.battery_capacity is not None:
         data["battery_capacity"] = float(device.battery_capacity)
     return data
+
+
+async def get_profile(session: AsyncSession, uuid: UUID, sources: bool = False) -> dict:
+    """按公开编号读取主档，并按需返回各字段来源。"""
+    row = await session.scalar(select(Device).where(Device.uuid == uuid))
+    if not row:
+        raise HTTPException(404, "设备不存在")
+    return profile(row, sources)
 
 
 async def resolve(session: AsyncSession, entries: list[Identity]) -> list:
@@ -52,7 +61,7 @@ async def detail(session: AsyncSession, model, uuid: UUID) -> dict:
     return data
 
 
-async def history(session: AsyncSession, model, uuid: UUID, limit: int, cursor: str | None) -> dict:
+async def history(session: AsyncSession, model, uuid: UUID, limit: int, cursor: Optional[str]) -> dict:
     """用时间和行号共同翻页，同一时刻的多条事件不会漏读。"""
     device_id = await session.scalar(select(Device.id).where(Device.uuid == uuid))
     if device_id is None:

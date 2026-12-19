@@ -3,9 +3,12 @@
 import re
 from datetime import datetime
 from decimal import Decimal, InvalidOperation
+from typing import Union
 
-from .models import Device
-from .schemas import Identity, InspectionInput, SnapshotInput
+from app.models.device import Device
+from app.models.device_identifier import Identity
+from app.models.device_inspection import InspectionInput
+from app.models.device_snapshot import SnapshotInput
 
 IDENTIFIERS = {
     "imei": ("IMEI", "InternationalMobileEquipmentIdentity"),
@@ -29,7 +32,7 @@ REGULATORY_KEYS = ("RegulatoryModelNumber", "regulatory_model_number",
                    "regulatoryModelNumber", "regulatory_model")
 
 
-def read_event(event: SnapshotInput | InspectionInput) -> tuple[Identity, dict]:
+def read_event(event: Union[SnapshotInput, InspectionInput]) -> tuple[Identity, dict]:
     """合并同次读取的兼容数据层，跨层标识不一致时拒绝。"""
     if isinstance(event, SnapshotInput):
         parts = [event.device_info, event.device_snapshot, event.extensions]

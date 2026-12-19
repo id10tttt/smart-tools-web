@@ -1,65 +1,19 @@
 """批量接收设备事件，在同一事务内合并主档并保留历史。"""
 
-import hashlib
-import json
 from collections import Counter
-from dataclasses import dataclass
 from datetime import datetime
-from uuid import UUID, uuid4
+from typing import Union
+from uuid import uuid4
 
 from sqlalchemy import or_, select, text, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer, load_only
 
-from .attributes import map_product, merge_attributes, read_event
-from .models import Device, Identifier, Inspection, OutboxEvent, Snapshot
-from .schemas import Identity, InspectionInput, SnapshotInput
-
-
-@dataclass
-class Reading:
-    """已校验的单次读取和请求内位置。"""
-
-    index: int
-    event: SnapshotInput | InspectionInput
-    identity: Identity
-    attrs: dict
-    digest: str
-
-    @classmethod
-    def parse(cls, index: int, event: SnapshotInput | InspectionInput) -> "Reading":
-        """按规范化的业务报文生成重传摘要。"""
-        identity, attrs = read_event(event)
-        raw = json.dumps(event.model_dump(mode="json"), sort_keys=True, allow_nan=False)
-        return cls(index, event, identity, attrs, hashlib.sha256(raw.encode()).hexdigest())
-
-    @property
-    def key(self) -> tuple[str, UUID]:
-        """返回当前事件的去重键。"""
-        return self.event.source, self.event.event_id
-
-    @property
-    def snapshot_key(self) -> tuple[str, UUID] | None:
-        """返回引用或自带快照的来源及事件号。"""
-        if isinstance(self.event, SnapshotInput):
-            return self.key
-        if self.event.snapshot_event_id:
-            return self.event.snapshot_source, self.event.snapshot_event_id
-        return self.key if self.event.content else None
-
-    @property
-    def at(self) -> datetime:
-        """取实际业务时间。"""
-        if isinstance(self.event, SnapshotInput):
-            return self.event.captured_at
-        return self.event.report.completed_at
-
-
-async def find_identifiers(session: AsyncSession, keys: set) -> list[Identifier]:
-    """批量读取有效标识，避免对每条设备分别查询。"""
-    columns = tuple_(Identifier.namespace, Identifier.identifier_type, Identifier.identifier_value)
-    query = select(Identifier).where(Identifier.is_active.is_(True), columns.in_(keys))
-    return list(await session.scalars(query))
+from app.models import Device, Inspection, OutboxEvent, Snapshot
+from app.models.device_inspection import InspectionInput
+from app.models.device_snapshot import SnapshotInput
+from app.services.device_attribute import map_product, merge_attributes
+from app.services.device_identity import Reading, bind_identity, compatible, find_identifiers
 
 
 async def lock_batch(session: AsyncSession, readings: list[Reading]) -> None:
@@ -76,47 +30,6 @@ async def lock_batch(session: AsyncSession, readings: list[Reading]) -> None:
         FROM (SELECT DISTINCT hashtextextended(k, 0) AS lock_id
               FROM unnest(CAST(:keys AS text[])) AS k ORDER BY lock_id) AS ordered
     """), {"keys": list(keys)})
-
-
-def compatible(device: Device, identity: Identity) -> bool:
-    """防止同一序列号将已知设备改绑到另一组号码。"""
-    for key in ("manufacturer", "device_class", "serial_number", "udid"):
-        old, new = getattr(device, key), getattr(identity, key)
-        if old and new and old.casefold() != new.casefold():
-            return False
-    old = {device.imei, device.imei2} - {None}
-    new = {identity.imei, identity.imei2} - {None}
-    if len(old | new) > 2:
-        return False
-    if old.intersection(new):
-        return True
-    return not ((device.imei and identity.imei) or (device.imei2 and identity.imei2))
-
-
-def bind_identity(device: Device, reading: Reading, identifiers: dict, owners: dict) -> None:
-    """更新已确认标识的观察时间，已有主副卡顺序保持不变。"""
-    identity, at = reading.identity, reading.at
-    for key in ("manufacturer", "device_class", "serial_number", "udid"):
-        if not getattr(device, key):
-            setattr(device, key, getattr(identity, key))
-    for key in ("imei", "imei2"):
-        number = getattr(identity, key)
-        if number and number not in (device.imei, device.imei2):
-            slot = key
-            if getattr(device, slot):
-                slot = "imei2" if key == "imei" else "imei"
-            setattr(device, slot, number)
-    for key in identity.keys():
-        if key not in identifiers:
-            identifiers[key] = Identifier(namespace=key[0], identifier_type=key[1],
-                                          identifier_value=key[2], first_seen_at=at, last_seen_at=at)
-        row = identifiers[key]
-        row.first_seen_at = min(row.first_seen_at, at)
-        row.last_seen_at = max(row.last_seen_at, at)
-        owners[key] = device
-    device.first_seen_at = min(device.first_seen_at, at)
-    device.last_seen_at = max(device.last_seen_at, at)
-    device.revision += 1
 
 
 def build_inspection(reading: Reading) -> Inspection:
@@ -183,14 +96,17 @@ class Batch:
         self.created = []
         self.record_devices = {}
 
-    def accept(self, reading: Reading) -> tuple[Device, Snapshot | Inspection, bool]:
+    def accept(self, reading: Reading) -> tuple[Device, Union[Snapshot, Inspection], bool]:
         """先检查全部冲突，再更新主档，避免失败项污染同批其他记录。"""
         event = reading.event
         inspecting = isinstance(event, InspectionInput)
-        matches = {self.owners[key] for key in reading.identity.keys() if key in self.owners}
+        matches = {
+            owner.uuid: owner for key in reading.identity.keys()
+            if (owner := self.owners.get(key)) is not None
+        }
         if len(matches) > 1:
             raise ValueError("identity_conflict")
-        device = next(iter(matches), None)
+        device = next(iter(matches.values()), None)
         existing = (self.inspections if inspecting else self.snapshots).get(reading.key)
         if existing:
             if existing.payload_hash != reading.digest or not device:
@@ -207,8 +123,8 @@ class Batch:
         device = device or Device(uuid=uuid4(), revision=0, field_sources={},
                                   first_seen_at=reading.at, last_seen_at=reading.at)
         for related in ([snapshot] if snapshot else self.waiting.get(ref, [])):
-            if related in self.record_devices:
-                same = self.record_devices[related] is device
+            if (type(related), related.uuid) in self.record_devices:
+                same = self.record_devices[type(related), related.uuid] is device
             else:
                 same = related.device_id == device.id
             if not same:
@@ -225,7 +141,7 @@ class Batch:
                 mapped_attributes={**reading.attrs, **map_product(reading.attrs, self.catalog)},
             )
             self.snapshots[ref] = snapshot
-            self.record_devices[snapshot] = device
+            self.record_devices[type(snapshot), snapshot.uuid] = device
             self.created.append(snapshot)
             merge_attributes(device, reading.attrs, reading.at, str(snapshot.uuid), self.catalog)
         if not inspecting:
@@ -234,20 +150,20 @@ class Batch:
         if ref:
             self.waiting.setdefault(ref, []).append(inspection)
         self.inspections[reading.key] = self.inspection_ids[event.inspection_id] = inspection
-        self.record_devices[inspection] = device
+        self.record_devices[type(inspection), inspection.uuid] = device
         self.created.append(inspection)
         return device, inspection, False
 
     async def save(self, session: AsyncSession) -> None:
         """先取数据库主键，再批量关联快照和更新最新指针。"""
-        session.add_all(set(self.record_devices.values()))
+        session.add_all({d.uuid: d for d in self.record_devices.values()}.values())
         await session.flush()
         for key, identifier in self.identifiers.items():
             if identifier.device_id is None:
                 identifier.device_id = self.owners[key].id
                 session.add(identifier)
         for row in self.created:
-            row.device_id = self.record_devices[row].id
+            row.device_id = self.record_devices[type(row), row.uuid].id
         session.add_all(self.created)
         await session.flush()
         for ref, waiting in self.waiting.items():
@@ -256,7 +172,7 @@ class Batch:
                     row.snapshot_id = snapshot.id
                     row.processing_status = "stored"
         for row in self.created:
-            device = self.record_devices[row]
+            device = self.record_devices[type(row), row.uuid]
             if isinstance(row, Snapshot):
                 current = device.field_sources.get("latest_snapshot", {})
                 if not current or row.captured_at > datetime.fromisoformat(current["at"]):
@@ -293,3 +209,22 @@ async def ingest(session: AsyncSession, readings: list[Reading], results: list, 
         else:
             result.update(inspection_id=row.uuid, processing_status=row.processing_status)
         results[index] = result
+
+
+async def submit(session: AsyncSession, model, items: list, source: str, catalog: dict) -> list[dict]:
+    """批量逐项校验，数据库提交完成后才确认成功。"""
+    results = [None] * len(items)
+    readings = []
+    for index, item in enumerate(items):
+        try:
+            event = model.model_validate(item)
+            if event.source != source:
+                results[index] = {"status": 403, "error": "source_mismatch"}
+                continue
+            readings.append(Reading.parse(index, event))
+        except (ValueError, OverflowError):
+            results[index] = {"status": 422, "error": "invalid_event"}
+    if readings:
+        async with session.begin():
+            await ingest(session, readings, results, catalog)
+    return results
