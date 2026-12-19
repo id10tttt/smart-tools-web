@@ -1,0 +1,81 @@
+"""仅内部授权访问的设备查询，历史列表不加载原始 JSON。"""
+
+from datetime import datetime
+from uuid import UUID
+
+from fastapi import HTTPException
+from sqlalchemy import select, tuple_
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import defer
+
+from .ingest import find_identifiers
+from .models import Device, Inspection, Snapshot
+from .schemas import Identity
+
+
+def profile(device: Device, sources: bool = False) -> dict:
+    """返回外部主档字段，保留 UUID，隐藏内部关联编号。"""
+    hidden = {"id", "latest_snapshot_id", "latest_inspection_id"}
+    if not sources:
+        hidden.add("field_sources")
+    data = {c.name: getattr(device, c.name) for c in Device.__table__.columns if c.name not in hidden}
+    if device.battery_capacity is not None:
+        data["battery_capacity"] = float(device.battery_capacity)
+    return data
+
+
+async def resolve(session: AsyncSession, entries: list[Identity]) -> list:
+    """按原始顺序返回主档，多个标识必须同时命中同一设备。"""
+    groups = [entry.keys() for entry in entries]
+    identifiers = await find_identifiers(session, set().union(*groups))
+    owners = {(i.namespace, i.identifier_type, i.identifier_value): i.device_id for i in identifiers}
+    ids = []
+    for keys in groups:
+        matches = {owners.get(key) for key in keys}
+        ids.append(matches.pop() if len(matches) == 1 else None)
+    rows = await session.scalars(select(Device).options(defer(Device.field_sources)).where(
+        Device.id.in_(set(ids) - {None})))
+    devices = {row.id: profile(row) for row in rows}
+    return [devices.get(device_id) for device_id in ids]
+
+
+async def detail(session: AsyncSession, model, uuid: UUID) -> dict:
+    """返回指定快照或质检，关联信息使用公开编号。"""
+    record = await session.scalar(select(model).where(model.uuid == uuid))
+    if not record:
+        raise HTTPException(404, "记录不存在")
+    hidden = {"id", "device_id", "snapshot_id", "payload_hash"}
+    data = {c.name: getattr(record, c.name) for c in model.__table__.columns if c.name not in hidden}
+    data["device_id"] = await session.scalar(select(Device.uuid).where(Device.id == record.device_id))
+    if model is Inspection and record.snapshot_id:
+        data["snapshot_id"] = await session.scalar(select(Snapshot.uuid).where(Snapshot.id == record.snapshot_id))
+    return data
+
+
+async def history(session: AsyncSession, model, uuid: UUID, limit: int, cursor: str | None) -> dict:
+    """用时间和行号共同翻页，同一时刻的多条事件不会漏读。"""
+    device_id = await session.scalar(select(Device.id).where(Device.uuid == uuid))
+    if device_id is None:
+        raise HTTPException(404, "设备不存在")
+    if model is Snapshot:
+        time, columns = Snapshot.captured_at, [Snapshot.event_type, Snapshot.mapped_attributes]
+    else:
+        time, columns = Inspection.completed_at, [
+            Inspection.grade, Inspection.status, Inspection.counts, Inspection.processing_status]
+    query = select(model.id, model.uuid, model.source, time, *columns).where(model.device_id == device_id)
+    if cursor:
+        try:
+            stamp, row_id = cursor.split("|")
+            before = datetime.fromisoformat(stamp)
+            if not before.tzinfo or not 0 < int(row_id) < 2**63:
+                raise ValueError
+        except ValueError as error:
+            raise HTTPException(422, "游标无效") from error
+        query = query.where(tuple_(time, model.id) < (before, int(row_id)))
+    rows = (await session.execute(query.order_by(time.desc(), model.id.desc()).limit(limit + 1))).mappings().all()
+    following = None
+    if len(rows) > limit:
+        last = rows[limit - 1]
+        following = f"{last[time.key].isoformat()}|{last['id']}"
+    return {"items": [{k: v for k, v in row.items() if k != "id"} for row in rows[:limit]],
+            "next_cursor": following}
