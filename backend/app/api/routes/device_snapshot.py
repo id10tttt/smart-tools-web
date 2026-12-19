@@ -1,11 +1,14 @@
 """设备采集上报与详情查询。"""
 
+import json
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request, Response
+from redis.exceptions import RedisError
 
 from app.api.deps import BatchBody, CurrentSource, SessionDep, require_reader
-from app.models.device_snapshot import Snapshot, SnapshotInput
+from app.models.device_snapshot import Snapshot, SnapshotComparison, SnapshotInput
+from app.services.timeline import compare
 from app.services.device_ingest import submit
 from app.services.device_query import detail
 
@@ -27,6 +30,27 @@ async def snapshots(body: BatchBody, request: Request, session: SessionDep, sour
     """按输入顺序返回批量设备采集结果。"""
     results = await submit(session, SnapshotInput, body, source, request.app.state.catalog)
     return {"items": results}
+
+
+@router.post("/compare", dependencies=[Depends(require_reader)])
+async def compare_snapshots(body: SnapshotComparison, request: Request, session: SessionDep):
+    """比较同一设备的两次快照。"""
+    cache = request.app.state.cache
+    key = f"smart:reader:compare:v1:{body.previous}:{body.current}"
+    if cache:
+        try:
+            cached = await cache.get(key)
+            if cached:
+                return json.loads(cached)
+        except (RedisError, ValueError):
+            pass
+    result = await compare(session, body)
+    if cache:
+        try:
+            await cache.set(key, json.dumps(result, default=str), ex=3600)
+        except RedisError:
+            pass
+    return result
 
 
 @router.get("/{uuid}", dependencies=[Depends(require_reader)])

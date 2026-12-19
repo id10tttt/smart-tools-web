@@ -107,8 +107,8 @@ def map_product(values: dict, catalog: dict) -> dict:
     model = catalog.get("models", {}).get(values.get("product_type"), {})
     product = model.get("storage", {}).get(str(values.get("total_disk_capacity")), {})
     colors = model.get("colors", {})
-    color = next((colors[code] for code in (values.get("enclosure_color_code"),
-                  values.get("device_color_code")) if code in colors), None)
+    color = next((colors[key] for code in (values.get("enclosure_color_code"), values.get("device_color_code"))
+                  if code for key in (code, code.casefold()) if key in colors), None)
     sku = product.get("sku") or product.get("default_code")
     status = "matched" if color and sku else "partial" if color or sku else "unmapped"
     return {

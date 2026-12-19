@@ -1,10 +1,11 @@
 from datetime import datetime
-from typing import Literal
+from typing import Literal, Optional
+from uuid import UUID
 
 from pydantic import AwareDatetime, Field, field_validator
 from sqlalchemy import Column, DateTime, Index, Text, UniqueConstraint
 from sqlalchemy.dialects.postgresql import JSONB
-from sqlmodel import Field as TableField
+from sqlmodel import Field as TableField, SQLModel
 
 from .base import Event
 from .common import EventInput, event_time
@@ -23,6 +24,24 @@ class Snapshot(Event, table=True):
     captured_at: datetime = TableField(sa_column=Column(DateTime(timezone=True), nullable=False))
     payload: dict = TableField(sa_column=Column(JSONB, nullable=False))
     mapped_attributes: dict = TableField(sa_column=Column(JSONB, nullable=False))
+    battery_capacity: Optional[float] = None
+    cycle_count: Optional[int] = None
+    battery_serial_number: Optional[str] = None
+    mlb_serial_number: Optional[str] = None
+    front_camera_serial_number: Optional[str] = None
+    back_camera_serial_number: Optional[str] = None
+    product_version: Optional[str] = None
+    activation_state: Optional[str] = None
+    oem_status: Optional[str] = None
+    mdm_status: Optional[str] = None
+    icloud_status: Optional[str] = None
+
+
+class SnapshotComparison(SQLModel):
+    """指定两个公开快照编号，按请求顺序比较。"""
+
+    previous: UUID
+    current: UUID
 
 
 class SnapshotInput(EventInput):

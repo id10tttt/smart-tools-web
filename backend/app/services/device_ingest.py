@@ -1,6 +1,5 @@
 """批量接收设备事件，在同一事务内合并主档并保留历史。"""
 
-from collections import Counter
 from datetime import datetime
 from typing import Union
 from uuid import uuid4
@@ -14,6 +13,13 @@ from app.models.device_inspection import InspectionInput
 from app.models.device_snapshot import SnapshotInput
 from app.services.device_attribute import map_product, merge_attributes
 from app.services.device_identity import Reading, bind_identity, compatible, find_identifiers
+from app.services.inspection_items import summarize
+
+SNAPSHOT_FIELDS = (
+    "battery_capacity", "cycle_count", "battery_serial_number", "mlb_serial_number",
+    "front_camera_serial_number", "back_camera_serial_number", "product_version",
+    "activation_state", "oem_status", "mdm_status", "icloud_status",
+)
 
 
 async def lock_batch(session: AsyncSession, readings: list[Reading]) -> None:
@@ -36,12 +42,7 @@ def build_inspection(reading: Reading) -> Inspection:
     """保存完成质检的原始项目，未明确通过的检查不得计为通过。"""
     event = reading.event
     report = event.report
-    counts = Counter()
-    for item in [*report.tests.values(), *report.grading_items]:
-        status = item.get("status")
-        if item.get("inspected") is False:
-            status = "pending"
-        counts[status if status in ("pass", "fail", "skipped", "pending") else "unknown"] += 1
+    counts, defects = summarize(report.model_dump())
     ref = reading.snapshot_key
     return Inspection(
         uuid=event.inspection_id, source=event.source, event_id=event.event_id,
@@ -51,7 +52,8 @@ def build_inspection(reading: Reading) -> Inspection:
         plan_version=event.plan.version if event.plan else None,
         plan_snapshot=event.plan.model_dump() if event.plan else None,
         operator_id=event.operator_id, status="completed", grade=report.grade,
-        remark=report.remark, counts=dict(counts), started_at=report.started_at,
+        remark=report.remark, counts=counts, defect_ids=defects, report_id=report.report_id,
+        started_at=report.started_at,
         completed_at=reading.at, report=event.model_dump(mode="json", exclude_unset=True),
         processing_status="pending_snapshot" if ref else "stored",
     )
@@ -139,6 +141,7 @@ class Batch:
                 payload_hash=reading.digest, payload=event.content if inspecting else
                 event.model_dump(mode="json", exclude_unset=True),
                 mapped_attributes={**reading.attrs, **map_product(reading.attrs, self.catalog)},
+                **{key: reading.attrs.get(key) for key in SNAPSHOT_FIELDS},
             )
             self.snapshots[ref] = snapshot
             self.record_devices[type(snapshot), snapshot.uuid] = device
@@ -207,11 +210,13 @@ async def ingest(session: AsyncSession, readings: list[Reading], results: list, 
         if isinstance(row, Snapshot):
             result.update(snapshot_id=row.uuid, is_latest=row.id == device.latest_snapshot_id)
         else:
-            result.update(inspection_id=row.uuid, processing_status=row.processing_status)
+            result.update(inspection_id=row.uuid, processing_status=row.processing_status,
+                          snapshot_status=row.snapshot_status)
         results[index] = result
 
 
-async def submit(session: AsyncSession, model, items: list, source: str, catalog: dict) -> list[dict]:
+async def submit(session: AsyncSession, model, items: list, source: str, catalog: dict,
+                 legacy_ios: bool = False) -> list[dict]:
     """批量逐项校验，数据库提交完成后才确认成功。"""
     results = [None] * len(items)
     readings = []
@@ -221,7 +226,7 @@ async def submit(session: AsyncSession, model, items: list, source: str, catalog
             if event.source != source:
                 results[index] = {"status": 403, "error": "source_mismatch"}
                 continue
-            readings.append(Reading.parse(index, event))
+            readings.append(Reading.parse(index, event, legacy_ios=legacy_ios))
         except (ValueError, OverflowError):
             results[index] = {"status": 422, "error": "invalid_event"}
     if readings:

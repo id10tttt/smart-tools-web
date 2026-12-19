@@ -22,22 +22,26 @@ class EventInput(SQLModel):
     @classmethod
     def check_payload(cls, data: Any) -> Any:
         """限制嵌套深度并拒绝敏感字段，避免将凭据带入历史。"""
-        stack = [(data, 0)]
+        stack = [(data, ())]
         while stack:
-            value, depth = stack.pop()
-            if depth > 20:
+            value, path = stack.pop()
+            if len(path) > 20:
                 raise ValueError("嵌套过深")
             if isinstance(value, dict):
                 for key, child in value.items():
                     name = re.sub("[^a-z0-9]", "", key.lower())
+                    # iOS 在报告和项目表中均使用 wifi 表示检测项，仍需检查其子字段。
+                    if key == "wifi" and path in (("report",), ("report", "tests")):
+                        stack.append((child, (*path, key)))
+                        continue
                     if "\x00" in key or name.endswith((
                         "password", "token", "secret", "apikey", "rawlines", "authorization",
                         "privatekey", "wifi", "credentials", "wifipsk", "wifipassphrase",
                     )):
                         raise ValueError("包含敏感字段")
-                    stack.append((child, depth + 1))
+                    stack.append((child, (*path, key)))
             elif isinstance(value, list):
-                stack.extend((item, depth + 1) for item in value)
+                stack.extend((item, (*path, "[]")) for item in value)
             elif isinstance(value, float) and not math.isfinite(value):
                 raise ValueError("数值超出范围")
             elif isinstance(value, str) and "\x00" in value:

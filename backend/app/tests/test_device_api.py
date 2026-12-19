@@ -1,9 +1,11 @@
 """仅针对隔离 PostgreSQL 测试库验证真实 HTTP 和数据库行为。"""
 
 import asyncio
+import hashlib
 import json
 import os
 import unittest
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 from httpx import ASGITransport, AsyncClient
@@ -12,6 +14,8 @@ from sqlalchemy.engine import make_url
 
 from app.main import app
 from app.models import Base, OutboxEvent
+from app.services.catalog import load_catalog
+from app.services.outbox import claim, drain, process
 
 TOKENS = {name: uuid4().hex for name in ("desktop", "ios", "reader")}
 CATALOG = {"version": "test", "models": {"demo": {
@@ -60,6 +64,123 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
         response = await self.client.post(path, json=data, headers={"Authorization": "Bearer " + TOKENS[role]})
         self.assertEqual(response.status_code, status, response.text)
         return response.json()
+
+    async def test_desktop_and_catalog(self):
+        """验证 ERP 字典格式与桌面激活确认，凭据和主机信息不入历史。"""
+        catalog = {"schema_version": 1, "models": [{"device_sku": "demo", "marketing_name": "Demo"}],
+                   "products": [{"device_sku": "demo", "storage": "128000000000", "sku": "X 128"}],
+                   "colors": [{"device_sku": "demo", "color_code": "AA", "color": "Blue"}]}
+        raw = json.dumps(catalog, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+        catalog["version"] = hashlib.sha256(raw.encode()).hexdigest()
+        app.state.catalog = load_catalog({"state": "success", "data": catalog})
+        data = snapshot(self.sn, ProductType="demo", DeviceEnclosureColor="aa", TotalDiskCapacity=128000000000)
+        del data["event_type"]
+        del data["source"]
+        data.update(wifi={"ssid": "private", "password": "secret"},
+                    extensions={"computer": {"user": "private"}, "MDM": {"Status": "ok"}})
+        result = (await self.post("client/desktop", data, status=200))["data"]
+        self.assertTrue(result["accepted"])
+        self.assertEqual(result["event_id"], data["event_id"])
+        detail = (await self.client.get("device-snapshots/" + result["snapshot_id"])).json()
+        self.assertNotIn("wifi", detail["payload"])
+        self.assertNotIn("computer", detail["payload"]["extensions"])
+        self.assertEqual(detail["mapped_attributes"]["sku"], "X 128")
+        self.assertEqual(detail["mapped_attributes"]["color"], "Blue")
+        catalog["version"] = "bad"
+        with self.assertRaises(ValueError):
+            load_catalog(catalog)
+
+    async def test_computer_sn_and_credential_filter(self):
+        """电脑以 SN 建档，Wi-Fi 测试项内嵌凭据也必须拒绝。"""
+        info = {"DeviceClass": "Mac", "ProductType": "MacBookPro18,1", "SerialNumber": self.sn}
+        upload = {"schema_version": 1, "event_id": str(uuid4()), "captured_at": "2025-01-01T00:00:00Z",
+                  "device_info": info, "device_snapshot": info}
+        saved = (await self.post("client/desktop", upload, status=200))["data"]
+        current = await self.post("devices/resolve", {"serial_number": self.sn, "device_class": "Mac"},
+                                  "reader", 200)
+        self.assertEqual(saved["device_id"], current["uuid"])
+        self.assertIsNone(current["imei"])
+        report = {"report_id": str(uuid4()), "completed_at": "2025-01-01T10:00:00Z",
+                  "tests": {"wifi": {"status": "pass", "password": "blocked"}}}
+        invalid = {"imei": self.imei, "content": {}, "report": report}
+        await self.post("client/ios", invalid, "ios", 422)
+        self.assertIsNone(await self.post("devices/resolve", {"imei": self.imei}, "reader", 200))
+
+    async def test_ios_revision_and_worker(self):
+        """同报告重复序列化不复制历史，重测版本分开保留，任务重投不重复明细。"""
+        report = {"report_id": str(uuid4()), "completed_at": "2025-01-01T10:00:00Z",
+                  "wifi": "skip", "tests": {"wifi": {"status": "skip", "title": "Wi-Fi"}},
+                  "grading_items": [{"key": "body", "inspected": True, "defect_ids": [{"id": 17, "name": "划伤"}]}]}
+        body = {"imei": self.imei, "content": {"SerialNumber": self.sn}, "report": report}
+        saved = await self.post("client/ios", body, "ios")
+        self.assertEqual(saved["snapshot_status"], "linked")
+        report["completed_at"] = "2025-01-01T11:00:00Z"
+        duplicate = await self.post("client/ios", body, "ios", 200)
+        self.assertEqual(duplicate["inspection_id"], saved["inspection_id"])
+        report["tests"]["wifi"]["status"] = "pass"
+        revised = await self.post("client/ios", body, "ios")
+        self.assertNotEqual(revised["inspection_id"], saved["inspection_id"])
+        async with app.state.sessions() as session:
+            while await drain(session):
+                pass
+            self.assertEqual(await drain(session), 0)
+        detail = (await self.client.get("inspections/" + saved["inspection_id"])).json()
+        self.assertEqual(detail["defect_ids"], [17])
+        self.assertEqual(detail["items_status"], "done")
+        self.assertEqual(detail["counts"], {"skipped": 1, "unknown": 1})
+        self.assertEqual(len(detail["items"]), 2)
+        self.assertEqual(detail["items"][1]["details"]["defect_ids"][0]["name"], "划伤")
+
+    async def test_recover_lease(self):
+        """重领过期任务后，旧消费者不能确认新租约，异常任务保留重试信息。"""
+        async with app.state.sessions() as session:
+            while await drain(session):
+                pass
+            async with session.begin():
+                job = OutboxEvent(event_type="test.invalid", aggregate_id=uuid4().int >> 66, revision=1)
+                session.add(job)
+            first = await claim(session)
+            self.assertEqual(await claim(session), [])
+            async with session.begin():
+                job.lease_until = datetime.now(UTC) - timedelta(seconds=1)
+            second = await claim(session)
+            self.assertEqual(await process(session, first), 0)
+            self.assertEqual(job.status, "running")
+            self.assertEqual(await process(session, second), 0)
+            self.assertEqual(job.status, "pending")
+            self.assertEqual(job.last_error, "ValueError")
+            async with session.begin():
+                job.retry_count = 7
+                job.next_retry_at = datetime.now(UTC) - timedelta(seconds=1)
+            await drain(session)
+            self.assertEqual(job.status, "failed")
+            backlog = (await self.client.get("operations/backlog")).json()
+            self.assertTrue(any(row["status"] == "failed" and row["count"] for row in backlog))
+
+    async def test_timeline_and_comparison(self):
+        """补传重排相邻读数，缺失不算变化，跨设备对比被拒绝。"""
+        first = await self.post("device-snapshots", snapshot(self.sn, 8, BatterySerial="A"))
+        last = await self.post("device-snapshots", snapshot(self.sn, 12, BatterySerial="C"))
+        partial = await self.post("device-snapshots", snapshot(self.sn, 11, CycleCount=3))
+        await self.post("device-snapshots", snapshot(self.sn, 10, BatterySerial="B"))
+        check = await self.post("inspections", inspection(self.sn), "ios")
+        self.assertEqual(check["snapshot_status"], "missing_snapshot")
+        path = "devices/" + first["device_id"]
+        changes = (await self.client.get(path + "/component-changes")).json()["items"]
+        self.assertEqual([row["details"]["old_value"] for row in changes], ["B", "A"])
+        page = (await self.client.get(path + "/timeline?limit=2")).json()
+        rest = (await self.client.get(path + "/timeline", params={"cursor": page["next_cursor"]})).json()
+        self.assertEqual(len(page["items"] + rest["items"]), 7)
+        pair = {"previous": first["snapshot_id"], "current": partial["snapshot_id"]}
+        comparison = await self.post("device-snapshots/compare", pair, "reader", 200)
+        fields = {item["field"]: item["status"] for item in comparison["items"]}
+        self.assertEqual(fields["battery_serial_number"], "missing")
+        pair["current"] = last["snapshot_id"]
+        comparison = await self.post("device-snapshots/compare", pair, "reader", 200)
+        self.assertIn("changed", [item["status"] for item in comparison["items"]])
+        other = await self.post("device-snapshots", snapshot("OTHER" + self.sn))
+        pair["current"] = other["snapshot_id"]
+        await self.post("device-snapshots/compare", pair, "reader", 409)
 
     async def test_route_permissions(self):
         """只读令牌不能写入，采集方也不能读取原始快照。"""

@@ -6,6 +6,7 @@ from typing import Annotated, Optional
 from fastapi import Depends, HTTPException, Query, Request
 from fastapi.security import HTTPAuthorizationCredentials, HTTPBearer
 from pydantic import Field
+from redis.exceptions import RedisError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import MAX_BATCH
@@ -33,10 +34,23 @@ async def authenticate(
     raise HTTPException(401, "需要身份认证")
 
 
-async def require_reader(source: str = Depends(authenticate)) -> str:
+async def require_reader(request: Request, source: str = Depends(authenticate)) -> str:
     """只允许内部读取方查看档案与历史报文。"""
     if source != "reader":
         raise HTTPException(403, "无权访问")
+    cache = request.app.state.cache
+    limit = request.app.state.settings.read_limit_per_minute
+    if cache and limit:
+        try:
+            count = await cache.eval(
+                "local n=redis.call('INCR', KEYS[1]); if n==1 then redis.call('EXPIRE',KEYS[1],60) end; return n",
+                1, "smart:reader:requests",
+            )
+        except RedisError:
+            # 仅受信任的内部读取可降级回源，写入不依赖缓存。
+            return source
+        if count > limit:
+            raise HTTPException(429, "读取请求过于频繁")
     return source
 
 

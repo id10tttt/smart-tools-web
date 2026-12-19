@@ -28,10 +28,18 @@ class Reading:
     digest: str
 
     @classmethod
-    def parse(cls, index: int, event: Union[SnapshotInput, InspectionInput]) -> "Reading":
+    def parse(cls, index: int, event: Union[SnapshotInput, InspectionInput],
+              legacy_ios: bool = False) -> "Reading":
         """按规范化的业务报文生成重传摘要。"""
         identity, attrs = read_event(event)
-        raw = json.dumps(event.model_dump(mode="json"), sort_keys=True, allow_nan=False)
+        data = event.model_dump(mode="json")
+        if legacy_ios:
+            # 旧 iOS 每次序列化重新生成完成时间，重启后的重放保留首次时间。
+            data["report"].pop("completed_at", None)
+        if isinstance(event, InspectionInput) and event.report.report_id is None:
+            # 兼容新增报告编号字段前已保存的事件摘要。
+            data["report"].pop("report_id", None)
+        raw = json.dumps(data, sort_keys=True, allow_nan=False)
         return cls(index, event, identity, attrs, hashlib.sha256(raw.encode()).hexdigest())
 
     @property

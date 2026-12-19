@@ -4,10 +4,10 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, ConfigDict, Field, field_validator, model_validator
 from sqlalchemy import BigInteger, Column, DateTime, ForeignKey, Index, Text, UniqueConstraint
-from sqlalchemy.dialects.postgresql import JSONB
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlmodel import Field as TableField, SQLModel
 
-from .base import Event
+from .base import Base, Event
 from .common import EventInput, event_time
 
 
@@ -32,10 +32,40 @@ class Inspection(Event, table=True):
     grade: Optional[str] = TableField(default=None, sa_type=Text)
     remark: Optional[str] = TableField(default=None, sa_type=Text)
     counts: dict = TableField(sa_column=Column(JSONB, nullable=False))
+    defect_ids: list[int] = TableField(default_factory=list, sa_column=Column(ARRAY(BigInteger)))
+    report_id: Optional[UUID] = TableField(default=None, index=True)
     started_at: Optional[datetime] = TableField(default=None, sa_column=Column(DateTime(timezone=True)))
     completed_at: datetime = TableField(sa_column=Column(DateTime(timezone=True), nullable=False))
     report: dict = TableField(sa_column=Column(JSONB, nullable=False))
     processing_status: str = TableField(sa_column=Column(Text, nullable=False))
+
+    @property
+    def snapshot_status(self) -> str:
+        """将快照依据与报文处理状态分开表示。"""
+        if self.snapshot_id:
+            return "linked"
+        return "pending_snapshot" if self.snapshot_event_id else "missing_snapshot"
+
+
+class InspectionItem(Base, table=True):
+    """保留原检测项目和当时的缺陷名称，支持按项目统计。"""
+
+    __tablename__ = "device_inspection_items"
+    __table_args__ = (
+        UniqueConstraint("inspection_id", "item_type", "item_key"),
+        Index("ix_item_status", "item_key", "status"),
+    )
+
+    inspection_id: int = TableField(sa_type=BigInteger, foreign_key="device_inspections.id")
+    item_type: str
+    item_key: str
+    sequence: int
+    title: Optional[str] = None
+    status: str
+    inspected: Optional[bool] = None
+    remark: Optional[str] = None
+    defect_ids: list[int] = TableField(sa_column=Column(ARRAY(BigInteger), nullable=False))
+    details: dict = TableField(sa_column=Column(JSONB, nullable=False))
 
 
 class Report(SQLModel):
@@ -43,6 +73,7 @@ class Report(SQLModel):
 
     model_config = ConfigDict(extra="allow")
     completed_at: AwareDatetime
+    report_id: Optional[UUID] = None
     started_at: Optional[AwareDatetime] = None
     tests: dict[str, dict] = Field(default_factory=dict)
     grading_items: list[dict] = Field(default_factory=list)

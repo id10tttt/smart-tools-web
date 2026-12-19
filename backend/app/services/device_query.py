@@ -5,12 +5,13 @@ from typing import Optional
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy import select, tuple_
+from sqlalchemy import func, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer
 
-from app.models import Device, Inspection, Snapshot
+from app.models import Device, Inspection, OutboxEvent, Snapshot
 from app.models.device_identifier import Identity
+from app.models.device_inspection import InspectionItem
 from app.services.device_identity import find_identifiers
 
 
@@ -56,9 +57,27 @@ async def detail(session: AsyncSession, model, uuid: UUID) -> dict:
     hidden = {"id", "device_id", "snapshot_id", "payload_hash"}
     data = {c.name: getattr(record, c.name) for c in model.__table__.columns if c.name not in hidden}
     data["device_id"] = await session.scalar(select(Device.uuid).where(Device.id == record.device_id))
+    if model is Inspection:
+        data["snapshot_status"] = record.snapshot_status
+        data["items_status"] = await session.scalar(select(OutboxEvent.status).where(
+            OutboxEvent.event_type == Inspection.__tablename__, OutboxEvent.aggregate_id == record.id,
+            OutboxEvent.revision == 1))
+        items = await session.scalars(select(InspectionItem).where(
+            InspectionItem.inspection_id == record.id).order_by(InspectionItem.sequence))
+        data["items"] = [item.model_dump(exclude={"id", "inspection_id"}) for item in items]
+        if not data["items_status"]:
+            data["items_status"] = "done" if data["items"] else "unknown"
     if model is Inspection and record.snapshot_id:
         data["snapshot_id"] = await session.scalar(select(Snapshot.uuid).where(Snapshot.id == record.snapshot_id))
     return data
+
+
+async def backlog(session: AsyncSession) -> list[dict]:
+    """只聚合尚未完成的任务，供内部监控积压及最早入队时间。"""
+    rows = await session.execute(select(
+        OutboxEvent.status, func.count().label("count"), func.min(OutboxEvent.created_at).label("oldest")
+    ).where(OutboxEvent.status.in_(["pending", "running", "failed"])).group_by(OutboxEvent.status))
+    return [dict(row) for row in rows.mappings()]
 
 
 async def history(session: AsyncSession, model, uuid: UUID, limit: int, cursor: Optional[str]) -> dict:

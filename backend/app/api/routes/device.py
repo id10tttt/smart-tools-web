@@ -11,6 +11,7 @@ from app.core.config import MAX_BATCH
 from app.models import Inspection, Snapshot
 from app.models.device_identifier import Identity
 from app.services import device_query
+from app.services.timeline import timeline
 
 router = APIRouter(prefix="/devices", tags=["devices"], dependencies=[Depends(require_reader)])
 
@@ -43,3 +44,15 @@ async def snapshot_history(uuid: UUID, session: SessionDep, limit: Limit = 30, c
 async def inspection_history(uuid: UUID, session: SessionDep, limit: Limit = 30, cursor: Optional[str] = None):
     """分页读取设备质检历史。"""
     return await device_query.history(session, Inspection, uuid, limit, cursor)
+
+
+@router.get("/{uuid}/timeline")
+async def device_timeline(uuid: UUID, session: SessionDep, limit: Limit = 30, cursor: Optional[str] = None):
+    """合并查询采集、质检和部件变化。"""
+    return await timeline(session, uuid, limit, cursor)
+
+
+@router.get("/{uuid}/component-changes")
+async def component_changes(uuid: UUID, session: SessionDep, limit: Limit = 30, cursor: Optional[str] = None):
+    """仅返回相邻有效读数之间的变化。"""
+    return await timeline(session, uuid, limit, cursor, changes_only=True)
