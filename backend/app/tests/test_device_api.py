@@ -5,13 +5,15 @@ import hashlib
 import json
 import os
 import unittest
+from unittest.mock import patch
 from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 from httpx import ASGITransport, AsyncClient
 from sqlalchemy import func, select
-from sqlalchemy.engine import make_url
+from pydantic import ValidationError
 
+from app.core.config import Settings
 from app.main import app
 from app.models import Base, OutboxEvent
 from app.services.catalog import load_catalog
@@ -40,16 +42,36 @@ def inspection(sn, **fields):
             **fields}
 
 
+class SettingsTest(unittest.TestCase):
+    """保证错误配置在应用启动前被拒绝。"""
+
+    def test_invalid_credentials(self):
+        """缺少令牌或复用只读令牌时不允许启动，错误中不泄露凭据。"""
+        with patch.dict(os.environ, {}, clear=True):
+            fields = {"POSTGRES_PASSWORD": uuid4().hex, "READER_API_TOKEN": TOKENS["reader"],
+                      "DESKTOP_API_TOKEN": TOKENS["desktop"]}
+            for value in (None, TOKENS["reader"], "short"):
+                if value:
+                    fields["IOS_API_TOKEN"] = value
+                with self.assertRaises(ValidationError) as error:
+                    Settings(_env_file=None, **fields)
+                self.assertNotIn(TOKENS["reader"], str(error.exception))
+                self.assertNotIn(fields["POSTGRES_PASSWORD"], str(error.exception))
+
+
 class ApiTest(unittest.IsolatedAsyncioTestCase):
     """使用独立设备标识验证批处理、重传、乱序与权限。"""
 
     async def asyncSetUp(self):
         """只允许在显式指定的测试库创建测试表，不删除已有数据。"""
-        url = os.environ["SMART_TEST_DATABASE_URL"]
-        if not make_url(url).database.endswith("_test"):
+        database = os.environ["POSTGRES_TEST_DB"]
+        if not database.endswith("_test"):
             raise RuntimeError("需要独立的 *_test 数据库")
-        os.environ.update(DATABASE_URL=url, SMART_TOKENS=json.dumps(TOKENS),
-                          SMART_CATALOG=json.dumps(CATALOG))
+        self.enterContext(patch.dict(
+            os.environ, POSTGRES_DB=database, DESKTOP_API_TOKEN=TOKENS["desktop"],
+            IOS_API_TOKEN=TOKENS["ios"], READER_API_TOKEN=TOKENS["reader"],
+            SMART_CATALOG=json.dumps(CATALOG), READ_LIMIT_PER_MINUTE="0",
+        ))
         await self.enterAsyncContext(app.router.lifespan_context(app))
         async with app.state.sessions().bind.begin() as connection:
             await connection.run_sync(Base.metadata.create_all)

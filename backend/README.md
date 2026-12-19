@@ -2,20 +2,36 @@
 
 第一阶段提供设备建档、快照、已完成质检、批量上报和内部历史查询。协议背景见 [设备服务设计](../DEVICE_DATA_DESIGN.md)。本服务不连接 ERP，现有网站和采集端仍使用原地址。
 
-## 启动
+## 配置
 
-在 backend 目录使用 Python 3.12 和独立 PostgreSQL 数据库。通过运行环境注入配置，避免将真实令牌和连接信息写入仓库。
+在 `backend/` 目录操作。首次使用时从 [.env.example](.env.example) 创建本地配置。已有 `.env` 时仅对照模板补充字段，保留原有凭据。后端配置独立于前端根目录。
+
+```sh
+umask 077
+cp -n .env.example .env
+```
+
+新建环境需填写 **POSTGRES_PASSWORD、DESKTOP_API_TOKEN、IOS_API_TOKEN、READER_API_TOKEN**。每个值单独执行一次 `openssl rand -hex 32` 生成，三个令牌至少 32 个字符、互不相同且不包含空白。不要将真实配置提交到仓库。系统环境变量优先于文件。
+
+已有部署升级时，将旧 SMART_DB_PASSWORD 原值填入 POSTGRES_PASSWORD，将 SMART_TOKENS 中 desktop、ios、reader 的原值分别填入三个令牌变量，将 SMART_API_PORT 改为 API_PORT。使用已有 PostgreSQL 数据卷时沿用原用户名、数据库名和密码，修改环境变量不会重置数据库内的密码。原先直接设置 DATABASE_URL 或 REDIS_URL 的部署需要拆分连接参数。
 
 | 环境变量 | 内容 |
 | --- | --- |
-| DATABASE_URL | SQLAlchemy 异步地址，使用 postgresql+asyncpg 驱动 |
-| SMART_TOKENS | JSON 对象，键为稳定的来源名称，值为互不相同的随机令牌，每个至少 32 个字符。保留 reader 作为内部读取角色 |
+| POSTGRES_SERVER、POSTGRES_PORT | Compose 默认为 db 和 5432 |
+| POSTGRES_USER、POSTGRES_DB | 默认均为 smart |
+| POSTGRES_PASSWORD | 数据库原始密码，应用统一组装 asyncpg 地址，无需手动 URL 编码。含 $ 或 # 等特殊字符时在文件中用单引号包裹 |
+| REDIS_HOST、REDIS_PORT、REDIS_DB | Compose 默认为 redis、6379、0。直接运行 API 时可留空主机禁用缓存，Worker 和 Beat 必须配置主机 |
+| DESKTOP_API_TOKEN | 桌面采集来源 desktop 的写入凭据 |
+| IOS_API_TOKEN | iOS 质检来源 ios 的写入凭据 |
+| READER_API_TOKEN | 内部只读来源 reader 的查询凭据 |
+| API_PORT | Compose 发布到宿主机的端口，默认 8100。容器内 API 端口固定为 8000 |
 | SMART_CATALOG | 可选的版本化商品字典 JSON。缺省时仅保存原始机型、颜色代码和容量，映射状态为 unmapped |
 | SMART_CATALOG_FILE | 可选的只读字典文件路径，优先于 SMART_CATALOG。支持 ERP 导出响应或其 data 对象 |
-| REDIS_URL | Redis 连接地址，API 可以不配置，Celery Worker 和 Beat 必须配置 |
 | READ_LIMIT_PER_MINUTE | 内部 reader 令牌共享的每分钟读请求上限，默认 0 表示关闭。Redis 故障时允许内部读取回源 |
 
-服务启动不会自动建表。数据库结构由项目既有流程按 [SQLModel 模型](app/models/) 单独处理。配置与数据库就绪后，在隔离 Python 环境运行：
+## 直接运行 API
+
+Python 3.12 下，Settings 自动加载 `backend/.env`。本机直接运行时将 db 和 redis 换成实际可访问的地址，例如本地独立数据库使用 127.0.0.1。Compose 默认不向宿主机发布数据库和 Redis 端口。服务启动不会自动建表，数据库结构由项目既有流程按 [SQLModel 模型](app/models/) 单独处理。配置与数据库就绪后，在隔离 Python 环境运行
 
 ```sh
 python -m pip install -r requirements.txt
@@ -87,18 +103,18 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 ## 独立部署
 
-在 backend 目录使用 [compose.yaml](compose.yaml)，与前端 Compose 分离。通过运行环境提供 SMART_DB_PASSWORD（URL 安全的高强度随机字符串）、SMART_TOKENS，按需提供 SMART_CATALOG 和 SMART_API_PORT。使用大字典时通过独立部署覆盖配置将文件只读挂载到 API 容器并设置 SMART_CATALOG_FILE。
+在 `backend/` 目录使用 [compose.yaml](compose.yaml)。保留内置服务名 db 和 redis，Compose 将独立连接参数传给 API、Worker 和 Beat，只有 API 接收三个调用令牌。使用大字典时通过部署覆盖配置将文件只读挂载到 API 容器并设置 SMART_CATALOG_FILE。
 
-1. 执行 `docker compose --env-file /dev/null -f compose.yaml build api` 和 `docker compose --env-file /dev/null -f compose.yaml up -d db redis`。
+1. 执行 `docker compose --env-file .env -f compose.yaml config --quiet` 检查必填变量，再执行 `docker compose --env-file .env -f compose.yaml build api` 和 `docker compose --env-file .env -f compose.yaml up -d db redis`。
 2. 通过既有数据库流程准备 smart 数据库的模型结构。相较首版新增快照硬件列、报告编号和缺陷汇总、质检项目表、事件租约及重试索引。现有库需单独升级，历史没有结构化读数时不会自动补造变化记录。
-3. 执行 `docker compose --env-file /dev/null -f compose.yaml up -d --wait`。仅 API 绑定宿主机回环地址，默认端口 8100。Beat 只运行一个实例。
+3. 执行 `docker compose --env-file .env -f compose.yaml up -d --wait`。仅 API 绑定宿主机回环地址，默认访问 [接口文档](http://127.0.0.1:8100/docs)。Beat 只运行一个实例。
 4. GET /health/live 检查进程，GET /health/ready 检查数据库和 Redis。缺少业务表时不就绪。Redis 中断时报告 degraded，采集仍可落库。Server-Timing 返回请求耗时，慢请求和服务异常日志不输出原报文。
 
 每两秒通过 Celery 触发领取任务，每批上限 100，使用 PostgreSQL 行锁和两分钟租约。写入质检明细与完成确认同事务。单个异常任务按退避策略重试，达到 8 次标记 failed。按 last_error 和业务编号排查，修复原因后按运维流程重新入队。每小时最多清理 1000 条已完成超过 30 天的事件，不清除业务记录。Redis 仅缓存已授权的固定快照对比结果一小时，当前主档始终查询数据库。
 
 ## 验证
 
-在隔离环境中设置 SMART_TEST_DATABASE_URL 指向专用的 PostgreSQL 测试库，库名必须以 _test 结尾。测试只在该库创建缺失的模型表，保留随机标识的测试数据。推荐使用一次性数据库。
+在隔离环境中配置上述 PostgreSQL 连接字段，并在终端显式导出 `POSTGRES_TEST_DB` 指向已创建的专用测试库，例如 `export POSTGRES_TEST_DB=smart_test`。库名必须以 _test 结尾。测试只在该库创建缺失的模型表，保留随机标识的测试数据。推荐使用一次性数据库。
 
 ```sh
 python -m pip install -r requirements-test.txt

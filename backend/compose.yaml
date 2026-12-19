@@ -4,8 +4,14 @@ x-service: &service
   image: smart-tools-backend:local
   restart: unless-stopped
   environment: &common
-    DATABASE_URL: postgresql+asyncpg://smart:${SMART_DB_PASSWORD:?required}@db/smart
-    REDIS_URL: redis://redis:6379/0
+    POSTGRES_SERVER: ${POSTGRES_SERVER:-db}
+    POSTGRES_PORT: ${POSTGRES_PORT:-5432}
+    POSTGRES_USER: ${POSTGRES_USER:-smart}
+    POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?请填写 backend/.env 中的 POSTGRES_PASSWORD}
+    POSTGRES_DB: ${POSTGRES_DB:-smart}
+    REDIS_HOST: ${REDIS_HOST:-redis}
+    REDIS_PORT: ${REDIS_PORT:-6379}
+    REDIS_DB: ${REDIS_DB:-0}
   depends_on:
     db:
       condition: service_healthy
@@ -17,24 +23,26 @@ services:
     image: postgres:15
     restart: unless-stopped
     environment:
-      POSTGRES_USER: smart
-      POSTGRES_DB: smart
-      POSTGRES_PASSWORD: ${SMART_DB_PASSWORD:?required}
+      POSTGRES_USER: ${POSTGRES_USER:-smart}
+      POSTGRES_DB: ${POSTGRES_DB:-smart}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?请填写 backend/.env 中的 POSTGRES_PASSWORD}
+      PGPORT: ${POSTGRES_PORT:-5432}
+    command: ["postgres", "-p", "${POSTGRES_PORT:-5432}"]
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD", "pg_isready", "-U", "smart", "-d", "smart"]
+      test: ["CMD-SHELL", "pg_isready -U \"$$POSTGRES_USER\" -d \"$$POSTGRES_DB\""]
       interval: 5s
       timeout: 3s
       retries: 15
   redis:
     image: redis:7.4-alpine
     restart: unless-stopped
-    command: ["redis-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
+    command: ["redis-server", "--port", "${REDIS_PORT:-6379}", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
     volumes:
       - redisdata:/data
     healthcheck:
-      test: ["CMD", "redis-cli", "ping"]
+      test: ["CMD", "redis-cli", "-p", "${REDIS_PORT:-6379}", "ping"]
       interval: 5s
       timeout: 3s
       retries: 10
@@ -44,11 +52,14 @@ services:
       context: .
     environment:
       <<: *common
-      SMART_TOKENS: ${SMART_TOKENS:?required}
+      DESKTOP_API_TOKEN: ${DESKTOP_API_TOKEN:?请填写 backend/.env 中的 DESKTOP_API_TOKEN}
+      IOS_API_TOKEN: ${IOS_API_TOKEN:?请填写 backend/.env 中的 IOS_API_TOKEN}
+      READER_API_TOKEN: ${READER_API_TOKEN:?请填写 backend/.env 中的 READER_API_TOKEN}
       SMART_CATALOG: ${SMART_CATALOG:-}
+      SMART_CATALOG_FILE: ${SMART_CATALOG_FILE:-}
       READ_LIMIT_PER_MINUTE: ${READ_LIMIT_PER_MINUTE:-0}
     ports:
-      - "127.0.0.1:${SMART_API_PORT:-8100}:8000"
+      - "127.0.0.1:${API_PORT:-8100}:8000"
     healthcheck:
       test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health/ready',timeout=3)"]
       interval: 10s
