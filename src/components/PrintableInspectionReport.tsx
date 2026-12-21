@@ -227,8 +227,7 @@ export function PrintableInspectionReport({
       </section>
 
       {/* Footer */}
-      <footer className="print-report-footer mt-5 flex items-center justify-between gap-4 border-t border-black/[0.1] pt-2 text-[9px] text-[#6E6E73]">
-        <span>{copy.securityDisclaimer}</span>
+      <footer className="print-report-footer mt-5 flex items-center justify-end gap-4 border-t border-black/[0.1] pt-2 text-[9px] text-[#6E6E73]">
         <span className="shrink-0 font-mono">
           {copy.pdfSource}: apps.giggletrade.com/report
         </span>

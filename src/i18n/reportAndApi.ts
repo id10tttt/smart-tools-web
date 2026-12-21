@@ -56,7 +56,6 @@ export interface ReportPageCopy {
     iosVersion: string
   }
   securityTitle: string
-  securityDisclaimer: string
   icloudLabel: string
   mdmLabel: string
   oemLabel: string
@@ -200,7 +199,6 @@ const zhCnReport: ReportPageCopy = {
     iosVersion: 'iOS 版本',
   },
   securityTitle: '安全与原装校验',
-  securityDisclaimer: '以上状态基于本次已提交的检测记录；无异常或未上报记录默认显示为 OK。',
   icloudLabel: 'iCloud / 查找',
   mdmLabel: 'MDM 监管',
   oemLabel: 'OEM 原装零件',
@@ -313,7 +311,6 @@ const zhTwReport: ReportPageCopy = {
     iosVersion: 'iOS 版本',
   },
   securityTitle: '安全與原廠零件驗證',
-  securityDisclaimer: '以上狀態依據本次已提交的檢測記錄；無異常或未回報記錄預設顯示為 OK。',
   icloudLabel: 'iCloud / 尋找',
   mdmLabel: 'MDM 監管',
   oemLabel: 'OEM 原廠零件',
@@ -430,8 +427,6 @@ const enReport: ReportPageCopy = {
     iosVersion: 'iOS Version',
   },
   securityTitle: 'Security & Parts Verification',
-  securityDisclaimer:
-    'Statuses reflect the submitted inspection record. Items without reported flags are shown as OK.',
   icloudLabel: 'iCloud / Find My',
   mdmLabel: 'MDM Lock',
   oemLabel: 'OEM Parts',
@@ -656,8 +651,6 @@ const jaReport: ReportPageCopy = {
     iosVersion: 'iOS バージョン',
   },
   securityTitle: 'セキュリティ・純正パーツ確認',
-  securityDisclaimer:
-    '上記は提出済みの検査記録に基づきます。異常や報告がない項目は OK と表示されます。',
   icloudLabel: 'iCloud / 探す',
   mdmLabel: 'MDM 管理',
   oemLabel: 'OEM 純正パーツ',
@@ -774,8 +767,6 @@ const frReport: ReportPageCopy = {
     iosVersion: 'Version iOS',
   },
   securityTitle: 'Sécurité et pièces d’origine',
-  securityDisclaimer:
-    'Les statuts reflètent le rapport soumis. Sans anomalie signalée, l’élément est affiché comme OK.',
   icloudLabel: 'iCloud / Localiser',
   mdmLabel: 'Verrouillage MDM',
   oemLabel: 'Pièces OEM',
@@ -892,8 +883,6 @@ const esReport: ReportPageCopy = {
     iosVersion: 'Versión iOS',
   },
   securityTitle: 'Seguridad y piezas originales',
-  securityDisclaimer:
-    'Los estados reflejan el informe enviado. Si no hay incidencias registradas, se muestran como OK.',
   icloudLabel: 'iCloud / Buscar',
   mdmLabel: 'Bloqueo MDM',
   oemLabel: 'Piezas OEM',
@@ -1010,8 +999,6 @@ const itReport: ReportPageCopy = {
     iosVersion: 'Versione iOS',
   },
   securityTitle: 'Sicurezza e ricambi originali',
-  securityDisclaimer:
-    'Gli stati riflettono il rapporto inviato. In assenza di segnalazioni, la voce risulta OK.',
   icloudLabel: 'iCloud / Dov’è',
   mdmLabel: 'Blocco MDM',
   oemLabel: 'Componenti OEM',

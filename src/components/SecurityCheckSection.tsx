@@ -373,12 +373,6 @@ export function SecurityCheckSection({
           </table>
         </div>
       )}
-
-      {!printable && (
-        <p className="mt-3 text-[11px] text-[#86868B] dark:text-[#A1A1A6]">
-          {copy.securityDisclaimer}
-        </p>
-      )}
     </div>
   )
 }
