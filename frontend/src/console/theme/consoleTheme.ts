@@ -28,8 +28,10 @@ export function createConsoleTheme(mode: 'dark' | 'light'): ThemeConfig {
       },
       Menu: {
         itemBorderRadius: 8,
-        itemMarginInline: 8,
-        itemHeight: 40,
+        itemMarginInline: 4,
+        itemPaddingInline: 10,
+        iconMarginInlineEnd: 8,
+        itemHeight: 38,
         activeBarBorderWidth: 0,
       },
       Card: {

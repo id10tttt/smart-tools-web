@@ -137,11 +137,11 @@ export function ConsoleLayout({
         display: 'flex',
         alignItems: 'center',
         justifyContent: isCollapsed ? 'center' : 'flex-start',
-        padding: isCollapsed ? '0 12px' : '0 16px',
+        padding: isCollapsed ? '0 8px' : '0 10px',
         borderBottom: `1px solid ${token.colorBorderSecondary}`,
       }}
     >
-      <BrandLogo collapsed={isCollapsed} size={26} />
+      <BrandLogo collapsed={isCollapsed} size={22} />
     </div>
   )
 
@@ -155,8 +155,8 @@ export function ConsoleLayout({
           collapsible
           collapsed={collapsed}
           trigger={null}
-          width={208}
-          collapsedWidth={64}
+          width={144}
+          collapsedWidth={56}
           theme="light"
           className="print:hidden"
           style={{
@@ -173,7 +173,7 @@ export function ConsoleLayout({
             selectedKeys={[selectedKey]}
             items={NAV_ITEMS}
             onClick={handleMenuClick}
-            style={{ borderInlineEnd: 'none', paddingTop: 8 }}
+            style={{ borderInlineEnd: 'none', paddingTop: 6 }}
           />
         </Sider>
       ) : (
@@ -181,7 +181,7 @@ export function ConsoleLayout({
           placement="left"
           open={mobileOpen}
           onClose={() => setMobileOpen(false)}
-          size={240}
+          size={176}
           styles={{ body: { padding: 0 } }}
           closable={false}
         >
