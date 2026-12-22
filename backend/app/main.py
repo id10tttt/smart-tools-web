@@ -6,6 +6,7 @@ import time
 from contextlib import asynccontextmanager
 from time import perf_counter
 from typing import Optional
+from uuid import uuid4
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -14,6 +15,7 @@ from redis.asyncio import Redis
 from redis.exceptions import RedisError
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from app.api.main import api_router
 from app.core.config import API_V1_STR, MAX_ATTACHMENT_BODY, MAX_BODY, Settings
@@ -28,16 +30,68 @@ MAX_CLOCK_SKEW_MS = 10 * 60 * 1000
 SKIP_AUDIT_PATHS = ("/health/", f"{API_V1_STR}/operations/request-logs")
 
 
-async def invalid_request(request, exc):
-    """避免默认校验错误响应携带原始报文。"""
+def _request_id(request: Request) -> str:
+    rid = getattr(request.state, "request_id", None)
+    if not rid:
+        rid = uuid4().hex[:12]
+        request.state.request_id = rid
+    return rid
+
+
+async def invalid_request(request: Request, exc: RequestValidationError):
+    """记录具体字段校验错误便于 docker logs 排障，响应不回显原始报文。"""
+    rid = _request_id(request)
     request.state.log_error = "invalid_request"
-    return JSONResponse({"error": "invalid_request"}, status_code=422)
+    summary = [
+        {"loc": err.get("loc"), "type": err.get("type"), "msg": err.get("msg")}
+        for err in exc.errors()
+    ]
+    request.state.log_detail = summary
+    logger.warning(
+        "[%s] 参数校验失败 %s %s imei=%s errors=%s",
+        rid, request.method, request.url.path,
+        getattr(request.state, "log_imei", None),
+        json.dumps(summary, ensure_ascii=False),
+    )
+    return JSONResponse({"error": "invalid_request", "request_id": rid}, status_code=422)
 
 
-async def unavailable(request, exc):
-    """数据库无法完成事务时提示调用方按相同事件号重试。"""
+async def http_exception_handler(request: Request, exc: StarletteHTTPException):
+    """统一记录 4xx/5xx HTTPException 详情，便于通过 docker logs 定位业务拒绝原因。"""
+    rid = _request_id(request)
+    request.state.log_detail = exc.detail
+    log_fn = logger.error if exc.status_code >= 500 else logger.warning
+    log_fn(
+        "[%s] HTTP异常 %s %s status=%s imei=%s detail=%s",
+        rid, request.method, request.url.path, exc.status_code,
+        getattr(request.state, "log_imei", None), exc.detail,
+    )
+    return JSONResponse({"detail": exc.detail}, status_code=exc.status_code, headers=exc.headers)
+
+
+async def unavailable(request: Request, exc: Exception):
+    """数据库或 IO 无法完成事务时输出完整堆栈并提示调用方按相同事件号重试。"""
+    rid = _request_id(request)
     request.state.log_error = "storage_unavailable"
-    return JSONResponse({"error": "storage_unavailable"}, status_code=503)
+    logger.exception(
+        "[%s] 存储/IO异常 %s %s imei=%s",
+        rid, request.method, request.url.path, getattr(request.state, "log_imei", None),
+    )
+    return JSONResponse({"error": "storage_unavailable", "request_id": rid}, status_code=503)
+
+
+async def unhandled_exception(request: Request, exc: Exception):
+    """全局兜底异常托管：输出完整 traceback 到 docker logs 并返回带 request_id 的 500 响应。"""
+    rid = _request_id(request)
+    request.state.log_error = type(exc).__name__
+    logger.exception(
+        "[%s] 未捕获异常 %s %s imei=%s",
+        rid, request.method, request.url.path, getattr(request.state, "log_imei", None),
+    )
+    return JSONResponse(
+        {"error": "internal_server_error", "exception": type(exc).__name__, "request_id": rid},
+        status_code=500,
+    )
 
 
 @asynccontextmanager
@@ -68,8 +122,10 @@ async def lifespan(app: FastAPI):
 app = FastAPI(title="Smart Tools", lifespan=lifespan)
 app.include_router(api_router, prefix=API_V1_STR)
 app.add_exception_handler(RequestValidationError, invalid_request)
+app.add_exception_handler(StarletteHTTPException, http_exception_handler)
 app.add_exception_handler(SQLAlchemyError, unavailable)
 app.add_exception_handler(OSError, unavailable)
+app.add_exception_handler(Exception, unhandled_exception)
 
 
 @app.get("/health/live", include_in_schema=False)
@@ -130,8 +186,9 @@ def _replace_body(request: Request, decrypted: bytes) -> None:
 
 @app.middleware("http")
 async def security_and_audit(request: Request, call_next):
-    """统一执行体量限制、强制 POST RSA 解密与请求审计落库。"""
+    """统一执行体量限制、强制 POST RSA 解密、全局异常兜底与全量日志输出/审计落库。"""
     start = perf_counter()
+    rid = _request_id(request)
     path = request.url.path
     request_bytes = 0
     error_code: Optional[str] = None
@@ -144,7 +201,7 @@ async def security_and_audit(request: Request, call_next):
             length = request.headers.get("content-length", "")
             if not length.isdecimal() or len(length) > 10 or int(length) > limit:
                 error_code = "size_limit"
-                response = JSONResponse({"error": "size_limit"}, status_code=413)
+                response = JSONResponse({"error": "size_limit", "request_id": rid}, status_code=413)
             else:
                 request_bytes = int(length)
                 if not is_attachment:
@@ -155,8 +212,9 @@ async def security_and_audit(request: Request, call_next):
                         parsed = json.loads(decrypted.decode("utf-8"))
                     except (RsaDecryptionError, ValueError, UnicodeDecodeError) as error:
                         error_code = "encryption_required"
+                        request.state.log_detail = str(error)
                         response = JSONResponse(
-                            {"error": "encryption_required", "detail": str(error)}, status_code=400
+                            {"error": "encryption_required", "detail": str(error), "request_id": rid}, status_code=400
                         )
                     else:
                         if isinstance(parsed, dict) and "timestamp" in parsed:
@@ -164,7 +222,7 @@ async def security_and_audit(request: Request, call_next):
                             now_ms = int(time.time() * 1000)
                             if not isinstance(ts, (int, float)) or abs(now_ms - int(ts)) > MAX_CLOCK_SKEW_MS:
                                 error_code = "timestamp_expired"
-                                response = JSONResponse({"error": "timestamp_expired"}, status_code=400)
+                                response = JSONResponse({"error": "timestamp_expired", "request_id": rid}, status_code=400)
                             else:
                                 parsed.pop("timestamp", None)
                                 decrypted = json.dumps(parsed, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
@@ -176,37 +234,55 @@ async def security_and_audit(request: Request, call_next):
 
         if response is None:
             response = await call_next(request)
+    except Exception as exc:
+        error_code = type(exc).__name__
+        logger.exception(
+            "[%s] 中间件捕获未处理异常 %s %s imei=%s",
+            rid, request.method, path, getattr(request.state, "log_imei", None),
+        )
+        response = JSONResponse(
+            {"error": "internal_server_error", "exception": error_code, "request_id": rid},
+            status_code=500,
+        )
     finally:
         duration = (perf_counter() - start) * 1000
         if response is not None:
             response.headers["Server-Timing"] = f"app;dur={duration:.2f}"
+            response.headers["X-Request-ID"] = rid
             status_code = response.status_code
-            if duration > 500 or status_code >= 500:
-                logger.warning("接口异常或耗时偏高 route=%s status=%s elapsed_ms=%.1f",
-                               getattr(request.scope.get("route"), "path", path), status_code, duration)
+            imei_val = getattr(request.state, "log_imei", None) or request.query_params.get("imei")
+            err_val = error_code or getattr(request.state, "log_error", None)
+            if err_val is None and status_code >= 400:
+                err_val = f"http_{status_code}"
+            client_ip = (
+                request.headers.get("x-real-ip")
+                or (request.headers.get("x-forwarded-for", "").split(",")[0].strip() or None)
+                or (request.client.host if request.client else None)
+            )
+            if not path.startswith("/health/") or status_code >= 400:
+                log_fn = logger.error if status_code >= 500 else logger.warning if status_code >= 400 or duration > 500 else logger.info
+                log_fn(
+                    "[%s] %s %s status=%s elapsed_ms=%.1f bytes=%d ip=%s imei=%s error=%s",
+                    rid, request.method, path, status_code, duration, request_bytes,
+                    client_ip or "-", imei_val or "-", err_val or "-",
+                )
             should_audit = not any(path.startswith(prefix) for prefix in SKIP_AUDIT_PATHS)
             sessions = getattr(request.app.state, "sessions", None)
             if should_audit and sessions is not None:
-                imei_val = getattr(request.state, "log_imei", None) or request.query_params.get("imei")
-                err_val = error_code or getattr(request.state, "log_error", None)
-                if err_val is None and status_code >= 400:
-                    err_val = f"http_{status_code}"
-                client_ip = (
-                    request.headers.get("x-real-ip")
-                    or (request.headers.get("x-forwarded-for", "").split(",")[0].strip() or None)
-                    or (request.client.host if request.client else None)
-                )
-                await record_request_log(
-                    sessions,
-                    method=request.method,
-                    path=path,
-                    query_string=request.url.query or None,
-                    source=getattr(request.state, "auth_source", None),
-                    status_code=status_code,
-                    duration_ms=duration,
-                    request_bytes=request_bytes,
-                    client_ip=client_ip,
-                    imei=imei_val,
-                    error_code=err_val,
-                )
+                try:
+                    await record_request_log(
+                        sessions,
+                        method=request.method,
+                        path=path,
+                        query_string=request.url.query or None,
+                        source=getattr(request.state, "auth_source", None),
+                        status_code=status_code,
+                        duration_ms=duration,
+                        request_bytes=request_bytes,
+                        client_ip=client_ip,
+                        imei=imei_val,
+                        error_code=err_val,
+                    )
+                except Exception:
+                    logger.exception("[%s] 写入 api_request_logs 失败 %s %s", rid, request.method, path)
     return response
