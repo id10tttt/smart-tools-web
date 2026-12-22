@@ -22,9 +22,9 @@ interface PrintableInspectionReportProps {
     total: number
     pass: number
     fail: number
-    inspected: number
     skipped: number
   }
+  showDetails?: boolean
   copy: ReportPageCopy
   locale: Locale
 }
@@ -50,6 +50,7 @@ export function PrintableInspectionReport({
   checks,
   sortedItems,
   stats,
+  showDetails = false,
   copy,
   locale,
 }: PrintableInspectionReportProps) {
@@ -114,26 +115,22 @@ export function PrintableInspectionReport({
               </div>
             </div>
 
-            <div className="grid grid-cols-5 gap-1.5 text-center">
-              <div className="rounded-lg border border-black/[0.06] bg-white px-2 py-1">
+            <div className="grid grid-cols-4 gap-1.5 text-center">
+              <div className="rounded-lg border border-black/[0.06] bg-white px-2.5 py-1">
                 <p className="font-mono text-xs font-semibold text-[#1D1D1F]">{stats.total}</p>
-                <p className="text-[9px] text-[#6E6E73]">{copy.statsTotal}</p>
+                <p className="whitespace-nowrap text-[9px] text-[#6E6E73]">{copy.statsTotal}</p>
               </div>
-              <div className="rounded-lg bg-[#34C759]/12 px-2 py-1">
+              <div className="rounded-lg bg-[#34C759]/12 px-2.5 py-1">
                 <p className="font-mono text-xs font-semibold text-[#1E8E3E]">{stats.pass}</p>
-                <p className="text-[9px] text-[#1E8E3E]">{copy.statsPass}</p>
+                <p className="whitespace-nowrap text-[9px] text-[#1E8E3E]">{copy.statsPass}</p>
               </div>
-              <div className="rounded-lg bg-[#FF3B30]/12 px-2 py-1">
+              <div className="rounded-lg bg-[#FF3B30]/12 px-2.5 py-1">
                 <p className="font-mono text-xs font-semibold text-[#D70015]">{stats.fail}</p>
-                <p className="text-[9px] text-[#D70015]">{copy.statsFail}</p>
+                <p className="whitespace-nowrap text-[9px] text-[#D70015]">{copy.statsFail}</p>
               </div>
-              <div className="rounded-lg bg-[#0071E3]/10 px-2 py-1">
-                <p className="font-mono text-xs font-semibold text-[#0066CC]">{stats.inspected}</p>
-                <p className="text-[9px] text-[#0066CC]">{copy.statsInspected}</p>
-              </div>
-              <div className="rounded-lg bg-black/[0.05] px-2 py-1">
+              <div className="rounded-lg bg-black/[0.05] px-2.5 py-1">
                 <p className="font-mono text-xs font-semibold text-[#6E6E73]">{stats.skipped}</p>
-                <p className="text-[9px] text-[#6E6E73]">{copy.statsSkipped}</p>
+                <p className="whitespace-nowrap text-[9px] text-[#6E6E73]">{copy.statsSkipped}</p>
               </div>
             </div>
           </div>
@@ -212,14 +209,12 @@ export function PrintableInspectionReport({
                 </span>
               </div>
 
-              {item.details.length > 0 && (
-                <ul className="mt-1 space-y-0.5 pl-4 text-[9.5px] leading-snug text-[#6E6E73]">
+              {item.details.length > 0 && (showDetails || item.status === 'fail') && (
+                <div className="mt-1 space-y-0.5 pl-4 text-[9.5px] leading-snug text-[#6E6E73]">
                   {item.details.map((detail, detailIdx) => (
-                    <li key={detailIdx} className="list-disc">
-                      {translateReportDetail(detail, locale)}
-                    </li>
+                    <p key={detailIdx}>{translateReportDetail(detail, locale)}</p>
                   ))}
-                </ul>
+                </div>
               )}
             </div>
           ))}

@@ -455,8 +455,10 @@ export function buildInspectionReportFromDetail(
 
     let status = asString(item.status)
     if (status === 'skipped') status = 'skip'
+    if (status === 'inspected') status = 'pass'
     if (!status && typeof item.inspected === 'boolean') {
-      status = item.inspected ? 'inspected' : 'pending'
+      const hasDefects = Array.isArray(item.defect_ids) && item.defect_ids.length > 0
+      status = hasDefects ? 'fail' : item.inspected ? 'pass' : 'pending'
     }
 
     items.push({

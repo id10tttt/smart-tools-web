@@ -7,6 +7,8 @@ import {
   ChevronUp,
   Code2,
   Copy,
+  Eye,
+  EyeOff,
   FileDown,
   XCircle,
 } from 'lucide-react'
@@ -21,33 +23,101 @@ import {
   normalizeSecurityChecks,
 } from '../utils/inspectionReportHelpers'
 
-type ItemFilter = 'all' | 'fail' | 'pass' | 'inspected' | 'skip'
+type ItemFilter = 'all' | 'fail' | 'pass' | 'skip'
+type NormalizedItemStatus = 'fail' | 'pass' | 'skip' | 'pending'
 
-const STATUS_PRIORITY: Record<string, number> = {
+const STATUS_PRIORITY: Record<NormalizedItemStatus, number> = {
   fail: 0,
-  inspected: 1,
-  pending: 2,
-  skip: 3,
-  pass: 4,
+  pending: 1,
+  skip: 2,
+  pass: 3,
 }
 
-function getStatusBadgeClass(status: string): string {
+function normalizeStatus(status: string): NormalizedItemStatus {
+  const s = (status || '').trim().toLowerCase()
+  if (s === 'fail' || s === 'failed' || s === 'error' || s === 'ng' || s === 'abnormal') {
+    return 'fail'
+  }
+  if (s === 'skip' || s === 'skipped') return 'skip'
+  if (s === 'pass' || s === 'passed' || s === 'inspected') return 'pass'
+  return 'pending'
+}
+
+function getStatusBadgeClass(status: NormalizedItemStatus): string {
   switch (status) {
     case 'pass':
       return 'bg-[#34C759]/12 text-[#1E8E3E] dark:bg-[#30D158]/15 dark:text-[#30D158]'
     case 'fail':
       return 'bg-[#FF3B30]/12 text-[#D70015] dark:bg-[#FF453A]/15 dark:text-[#FF6961]'
-    case 'inspected':
-      return 'bg-[#0071E3]/10 text-[#0066CC] dark:bg-[#2997FF]/15 dark:text-[#2997FF]'
     default:
       return 'bg-black/[0.06] text-[#6E6E73] dark:bg-white/[0.1] dark:text-[#A1A1A6]'
   }
+}
+
+function asRecord(value: unknown): Record<string, unknown> | null {
+  return value && typeof value === 'object' && !Array.isArray(value)
+    ? (value as Record<string, unknown>)
+    : null
+}
+
+/**
+ * 合并 `item.details` 与 `report.report_json`（tests / grading_items）中的采集明细（notes、remark、defect_ids），
+ * 确保点击「显示明细」时能完整还原 iOS 客户端采集到的真实检测依据。
+ */
+function buildItemDetailsLookup(report: InspectionReport): Map<string, string[]> {
+  const map = new Map<string, string[]>()
+  const rawReport = asRecord(report.report_json)
+  if (!rawReport) return map
+
+  const collect = (entry: Record<string, unknown>, fallbackKey?: string) => {
+    const title =
+      (typeof entry.title === 'string' && entry.title.trim()) ||
+      (typeof entry.name === 'string' && entry.name.trim()) ||
+      fallbackKey ||
+      ''
+    if (!title) return
+    const list: string[] = []
+    for (const field of ['notes', 'note', 'detail', 'remark', 'summary'] as const) {
+      const val = entry[field]
+      if (typeof val === 'string' && val.trim()) {
+        list.push(val.trim())
+      }
+    }
+    if (Array.isArray(entry.defect_ids)) {
+      for (const d of entry.defect_ids) {
+        const rec = asRecord(d)
+        if (rec && typeof rec.name === 'string' && rec.name.trim()) {
+          list.push(rec.name.trim())
+        }
+      }
+    }
+    if (list.length > 0) {
+      const existing = map.get(title) || []
+      map.set(title, Array.from(new Set([...existing, ...list])))
+    }
+  }
+
+  const tests = asRecord(rawReport.tests)
+  if (tests) {
+    for (const [k, v] of Object.entries(tests)) {
+      const rec = asRecord(v)
+      if (rec) collect(rec, k)
+    }
+  }
+  if (Array.isArray(rawReport.grading_items)) {
+    for (const entry of rawReport.grading_items) {
+      const rec = asRecord(entry)
+      if (rec) collect(rec)
+    }
+  }
+  return map
 }
 
 function formatSummaryText(
   imei: string,
   sn: string,
   report: InspectionReport,
+  items: InspectionReportItem[],
   copy: ReportPageCopy,
   locale: Locale
 ): string {
@@ -82,7 +152,7 @@ function formatSummaryText(
     `${copy.icloudLabel}: ${icloudText} | ${copy.mdmLabel}: ${mdmText} | ${copy.oemLabel}: ${oemText}`,
     `${copy.remarkLabel}: ${report.remark ? translateReportDetail(report.remark, locale) : copy.noRemark}`,
   ]
-  const itemLines = report.items.map((item) => {
+  const itemLines = items.map((item) => {
     const label = copy.statusLabels[item.status] || item.status
     const title = translateReportItemTitle(item.title, locale)
     const details = item.details.map((d) => translateReportDetail(d, locale))
@@ -111,7 +181,7 @@ interface InspectionReportViewProps {
   report: InspectionReport
   copy: ReportPageCopy
   locale: Locale
-  /** 控制台卡片模式：隐藏顶部重复的 PDF 按钮与设备基础字段（已由外层卡片/设备摘要提供） */
+  /** 控制台卡片模式：隐藏顶部重复的 PDF 按钮 */
   embedded?: boolean
   showDeviceFields?: boolean
   showExportPdfButton?: boolean
@@ -130,6 +200,7 @@ export function InspectionReportView({
   renderPrintable = true,
 }: InspectionReportViewProps) {
   const [filter, setFilter] = useState<ItemFilter>('all')
+  const [showDetails, setShowDetails] = useState(false)
   const [showRawJson, setShowRawJson] = useState(false)
   const [copiedKey, setCopiedKey] = useState<string | null>(null)
 
@@ -154,34 +225,43 @@ export function InspectionReportView({
     triggerInspectionReportPrint(imei, sn, locale)
   }, [imei, sn, locale])
 
-  const stats = useMemo(() => {
-    const items = report.items || []
-    let pass = 0
-    let fail = 0
-    let inspected = 0
-    let skipped = 0
-    for (const item of items) {
-      if (item.status === 'pass') pass++
-      else if (item.status === 'fail') fail++
-      else if (item.status === 'inspected') inspected++
-      else if (item.status === 'skip' || item.status === 'skipped') skipped++
-    }
-    return { total: items.length, pass, fail, inspected, skipped }
+  const normalizedItems: InspectionReportItem[] = useMemo(() => {
+    const rawLookup = buildItemDetailsLookup(report)
+    return (report.items || []).map((item) => {
+      const mergedDetails = Array.from(
+        new Set([...(item.details || []), ...(rawLookup.get(item.title) || [])])
+      )
+      return {
+        ...item,
+        status: normalizeStatus(item.status),
+        details: mergedDetails,
+      }
+    })
   }, [report])
 
+  const stats = useMemo(() => {
+    let pass = 0
+    let fail = 0
+    let skipped = 0
+    for (const item of normalizedItems) {
+      if (item.status === 'pass') pass++
+      else if (item.status === 'fail') fail++
+      else if (item.status === 'skip') skipped++
+    }
+    return { total: normalizedItems.length, pass, fail, skipped }
+  }, [normalizedItems])
+
   const sortedItems: InspectionReportItem[] = useMemo(() => {
-    return [...report.items].sort(
-      (a, b) => (STATUS_PRIORITY[a.status] ?? 9) - (STATUS_PRIORITY[b.status] ?? 9)
+    return [...normalizedItems].sort(
+      (a, b) =>
+        (STATUS_PRIORITY[a.status as NormalizedItemStatus] ?? 9) -
+        (STATUS_PRIORITY[b.status as NormalizedItemStatus] ?? 9)
     )
-  }, [report])
+  }, [normalizedItems])
 
   const filteredItems: InspectionReportItem[] = useMemo(() => {
     if (filter === 'all') return sortedItems
-    return sortedItems.filter((item) =>
-      filter === 'skip'
-        ? item.status === 'skip' || item.status === 'skipped'
-        : item.status === filter
-    )
+    return sortedItems.filter((item) => item.status === filter)
   }, [sortedItems, filter])
 
   const deviceInfo = useMemo(
@@ -237,7 +317,7 @@ export function InspectionReportView({
                 onClick={() =>
                   void handleCopy(
                     'summary',
-                    formatSummaryText(imei, sn, report, copy, locale)
+                    formatSummaryText(imei, sn, report, normalizedItems, copy, locale)
                   )
                 }
                 className="inline-flex cursor-pointer items-center gap-1.5 rounded-full bg-[#F5F5F7] px-3.5 py-1.5 text-xs font-medium text-[#1D1D1F] transition-colors hover:bg-black/[0.08] dark:bg-white/[0.08] dark:text-[#F5F5F7] dark:hover:bg-white/[0.14]"
@@ -265,9 +345,9 @@ export function InspectionReportView({
             </div>
           </div>
 
-          {/* Remarks + Stats */}
+          {/* Remarks + 4 Stats (总项目 / 通过 / 异常 / 跳过) */}
           <div className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-12">
-            <div className="rounded-2xl bg-[#F5F5F7] p-4 sm:col-span-7 dark:bg-[#262629]">
+            <div className="rounded-2xl bg-[#F5F5F7] p-4 sm:col-span-6 dark:bg-[#262629]">
               <p className="text-[11px] font-semibold uppercase tracking-[0.06em] text-[#86868B]">
                 {copy.remarkLabel}
               </p>
@@ -276,44 +356,36 @@ export function InspectionReportView({
               </p>
             </div>
 
-            <div className="grid grid-cols-3 gap-2 sm:col-span-5 sm:grid-cols-5">
-              <div className="rounded-2xl bg-[#F5F5F7] p-2.5 text-center dark:bg-[#262629]">
+            <div className="grid grid-cols-4 gap-2 sm:col-span-6">
+              <div className="rounded-2xl bg-[#F5F5F7] px-2 py-2.5 text-center dark:bg-[#262629]">
                 <p className="font-mono text-base font-semibold text-[#1D1D1F] sm:text-lg dark:text-[#F5F5F7]">
                   {stats.total}
                 </p>
-                <p className="mt-0.5 text-[10px] text-[#6E6E73] sm:text-[11px] dark:text-[#A1A1A6]">
+                <p className="mt-0.5 whitespace-nowrap text-[11px] text-[#6E6E73] dark:text-[#A1A1A6]">
                   {copy.statsTotal}
                 </p>
               </div>
-              <div className="rounded-2xl bg-[#34C759]/10 p-2.5 text-center dark:bg-[#30D158]/12">
+              <div className="rounded-2xl bg-[#34C759]/10 px-2 py-2.5 text-center dark:bg-[#30D158]/12">
                 <p className="font-mono text-base font-semibold text-[#1E8E3E] sm:text-lg dark:text-[#30D158]">
                   {stats.pass}
                 </p>
-                <p className="mt-0.5 text-[10px] text-[#1E8E3E]/80 sm:text-[11px] dark:text-[#30D158]/80">
+                <p className="mt-0.5 whitespace-nowrap text-[11px] text-[#1E8E3E]/85 dark:text-[#30D158]/85">
                   {copy.statsPass}
                 </p>
               </div>
-              <div className="rounded-2xl bg-[#FF3B30]/10 p-2.5 text-center dark:bg-[#FF453A]/12">
+              <div className="rounded-2xl bg-[#FF3B30]/10 px-2 py-2.5 text-center dark:bg-[#FF453A]/12">
                 <p className="font-mono text-base font-semibold text-[#D70015] sm:text-lg dark:text-[#FF6961]">
                   {stats.fail}
                 </p>
-                <p className="mt-0.5 text-[10px] text-[#D70015]/80 sm:text-[11px] dark:text-[#FF6961]/80">
+                <p className="mt-0.5 whitespace-nowrap text-[11px] text-[#D70015]/85 dark:text-[#FF6961]/85">
                   {copy.statsFail}
                 </p>
               </div>
-              <div className="rounded-2xl bg-[#0071E3]/10 p-2.5 text-center dark:bg-[#2997FF]/12">
-                <p className="font-mono text-base font-semibold text-[#0066CC] sm:text-lg dark:text-[#2997FF]">
-                  {stats.inspected}
-                </p>
-                <p className="mt-0.5 text-[10px] text-[#0066CC]/80 sm:text-[11px] dark:text-[#2997FF]/80">
-                  {copy.statsInspected}
-                </p>
-              </div>
-              <div className="rounded-2xl bg-black/[0.04] p-2.5 text-center dark:bg-white/[0.06]">
+              <div className="rounded-2xl bg-black/[0.04] px-2 py-2.5 text-center dark:bg-white/[0.06]">
                 <p className="font-mono text-base font-semibold text-[#6E6E73] sm:text-lg dark:text-[#A1A1A6]">
                   {stats.skipped}
                 </p>
-                <p className="mt-0.5 text-[10px] text-[#6E6E73] sm:text-[11px] dark:text-[#A1A1A6]">
+                <p className="mt-0.5 whitespace-nowrap text-[11px] text-[#6E6E73] dark:text-[#A1A1A6]">
                   {copy.statsSkipped}
                 </p>
               </div>
@@ -355,12 +427,7 @@ export function InspectionReportView({
                   ['all', `${copy.filterAll} (${stats.total})`],
                   ['fail', `${copy.filterFail} (${stats.fail})`],
                   ['pass', `${copy.filterPass} (${stats.pass})`],
-                  ['inspected', `${copy.filterInspected} (${stats.inspected})`],
-                  ...(stats.skipped > 0
-                    ? ([['skip', `${copy.filterSkipped} (${stats.skipped})`]] as Array<
-                        [ItemFilter, string]
-                      >)
-                    : []),
+                  ['skip', `${copy.filterSkipped} (${stats.skipped})`],
                 ] as Array<[ItemFilter, string]>
               ).map(([key, label]) => (
                 <button
@@ -376,6 +443,24 @@ export function InspectionReportView({
                   {label}
                 </button>
               ))}
+
+              <button
+                type="button"
+                aria-pressed={showDetails}
+                onClick={() => setShowDetails((prev) => !prev)}
+                className={`inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1.5 text-xs font-medium transition-colors ${
+                  showDetails
+                    ? 'border-[#0071E3] bg-[#0071E3]/10 text-[#0066CC] dark:border-[#2997FF] dark:bg-[#2997FF]/15 dark:text-[#2997FF]'
+                    : 'border-black/[0.1] bg-white text-[#1D1D1F] hover:bg-[#F5F5F7] dark:border-white/[0.14] dark:bg-[#262629] dark:text-[#F5F5F7] dark:hover:bg-white/[0.1]'
+                }`}
+              >
+                {showDetails ? (
+                  <EyeOff className="h-3.5 w-3.5" aria-hidden="true" />
+                ) : (
+                  <Eye className="h-3.5 w-3.5" aria-hidden="true" />
+                )}
+                <span>{showDetails ? copy.hideDetails : copy.showDetails}</span>
+              </button>
             </div>
           </div>
 
@@ -385,47 +470,54 @@ export function InspectionReportView({
             </p>
           ) : (
             <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              {filteredItems.map((item, idx) => (
-                <div
-                  key={`${item.title}-${idx}`}
-                  className="rounded-2xl border border-black/[0.06] bg-[#FAFAFC] p-3.5 dark:border-white/[0.08] dark:bg-[#262629]/70"
-                >
-                  <div className="flex items-start justify-between gap-3">
-                    <div className="flex items-center gap-2">
-                      {item.status === 'pass' ? (
-                        <CheckCircle2 className="h-4 w-4 shrink-0 text-[#34C759]" aria-hidden="true" />
-                      ) : item.status === 'fail' ? (
-                        <XCircle className="h-4 w-4 shrink-0 text-[#FF3B30]" aria-hidden="true" />
-                      ) : (
-                        <span
-                          aria-hidden="true"
-                          className="h-2 w-2 shrink-0 rounded-full bg-[#0071E3] dark:bg-[#2997FF]"
-                        />
-                      )}
-                      <span className="text-sm font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
-                        {translateReportItemTitle(item.title, locale)}
+              {filteredItems.map((item, idx) => {
+                const status = item.status as NormalizedItemStatus
+                const shouldShowItemDetails =
+                  item.details.length > 0 && (showDetails || status === 'fail')
+                return (
+                  <div
+                    key={`${item.title}-${idx}`}
+                    className={`rounded-2xl border p-3.5 transition-colors ${
+                      status === 'fail'
+                        ? 'border-[#FF3B30]/25 bg-[#FF3B30]/[0.03] dark:border-[#FF453A]/30 dark:bg-[#FF453A]/[0.06]'
+                        : 'border-black/[0.06] bg-[#FAFAFC] dark:border-white/[0.08] dark:bg-[#262629]/70'
+                    }`}
+                  >
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="flex items-center gap-2">
+                        {status === 'pass' ? (
+                          <CheckCircle2 className="h-4 w-4 shrink-0 text-[#34C759]" aria-hidden="true" />
+                        ) : status === 'fail' ? (
+                          <XCircle className="h-4 w-4 shrink-0 text-[#FF3B30]" aria-hidden="true" />
+                        ) : (
+                          <span
+                            aria-hidden="true"
+                            className="h-2 w-2 shrink-0 rounded-full bg-[#86868B]"
+                          />
+                        )}
+                        <span className="text-sm font-medium text-[#1D1D1F] dark:text-[#F5F5F7]">
+                          {translateReportItemTitle(item.title, locale)}
+                        </span>
+                      </div>
+                      <span
+                        className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${getStatusBadgeClass(
+                          status
+                        )}`}
+                      >
+                        {copy.statusLabels[status] || status}
                       </span>
                     </div>
-                    <span
-                      className={`shrink-0 rounded-full px-2.5 py-0.5 text-[11px] font-medium ${getStatusBadgeClass(
-                        item.status
-                      )}`}
-                    >
-                      {copy.statusLabels[item.status] || item.status}
-                    </span>
-                  </div>
 
-                  {item.details.length > 0 && (
-                    <ul className="mt-2 space-y-1 pl-6 text-xs text-[#6E6E73] dark:text-[#A1A1A6]">
-                      {item.details.map((detail, detailIdx) => (
-                        <li key={detailIdx} className="list-disc">
-                          {translateReportDetail(detail, locale)}
-                        </li>
-                      ))}
-                    </ul>
-                  )}
-                </div>
-              ))}
+                    {shouldShowItemDetails && (
+                      <div className="mt-2 space-y-1 pl-6 text-xs leading-relaxed text-[#6E6E73] dark:text-[#A1A1A6]">
+                        {item.details.map((detail, detailIdx) => (
+                          <p key={detailIdx}>{translateReportDetail(detail, locale)}</p>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                )
+              })}
             </div>
           )}
 
@@ -464,6 +556,7 @@ export function InspectionReportView({
             checks={securityChecks}
             sortedItems={sortedItems}
             stats={stats}
+            showDetails={showDetails}
             copy={copy}
             locale={locale}
           />,

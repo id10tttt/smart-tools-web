@@ -37,6 +37,8 @@ export interface ReportPageCopy {
   copied: string
   showRawJson: string
   hideRawJson: string
+  showDetails: string
+  hideDetails: string
   statusLabels: Record<string, string>
   itemsTitle: string
   noFilteredItems: string
@@ -174,6 +176,8 @@ const zhCnReport: ReportPageCopy = {
   copied: '已复制',
   showRawJson: '展开原始 JSON',
   hideRawJson: '收起原始 JSON',
+  showDetails: '显示明细',
+  hideDetails: '隐藏明细',
   statusLabels: {
     pass: '通过',
     fail: '失败',
@@ -286,6 +290,8 @@ const zhTwReport: ReportPageCopy = {
   copied: '已複製',
   showRawJson: '展開原始 JSON',
   hideRawJson: '收合原始 JSON',
+  showDetails: '顯示明細',
+  hideDetails: '隱藏明細',
   statusLabels: {
     pass: '通過',
     fail: '失敗',
@@ -402,6 +408,8 @@ const enReport: ReportPageCopy = {
   copied: 'Copied',
   showRawJson: 'Show raw JSON',
   hideRawJson: 'Hide raw JSON',
+  showDetails: 'Show details',
+  hideDetails: 'Hide details',
   statusLabels: {
     pass: 'Passed',
     fail: 'Failed',
@@ -626,6 +634,8 @@ const jaReport: ReportPageCopy = {
   copied: 'コピー済み',
   showRawJson: '生JSONを表示',
   hideRawJson: '生JSONを非表示',
+  showDetails: '詳細を表示',
+  hideDetails: '詳細を非表示',
   statusLabels: {
     pass: '合格',
     fail: '異常',
@@ -742,6 +752,8 @@ const frReport: ReportPageCopy = {
   copied: 'Copié',
   showRawJson: 'Afficher le JSON brut',
   hideRawJson: 'Masquer le JSON brut',
+  showDetails: 'Afficher les détails',
+  hideDetails: 'Masquer les détails',
   statusLabels: {
     pass: 'Réussi',
     fail: 'Échoué',
@@ -858,6 +870,8 @@ const esReport: ReportPageCopy = {
   copied: 'Copiado',
   showRawJson: 'Mostrar JSON sin procesar',
   hideRawJson: 'Ocultar JSON sin procesar',
+  showDetails: 'Mostrar detalles',
+  hideDetails: 'Ocultar detalles',
   statusLabels: {
     pass: 'Aprobado',
     fail: 'Fallido',
@@ -974,6 +988,8 @@ const itReport: ReportPageCopy = {
   copied: 'Copiato',
   showRawJson: 'Mostra JSON grezzo',
   hideRawJson: 'Nascondi JSON grezzo',
+  showDetails: 'Mostra dettagli',
+  hideDetails: 'Nascondi dettagli',
   statusLabels: {
     pass: 'Superato',
     fail: 'Fallito',
