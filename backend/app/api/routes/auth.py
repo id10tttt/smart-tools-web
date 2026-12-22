@@ -35,7 +35,7 @@ async def console_login(body: ConsoleLoginInput, request: Request):
     """通过 ERP 用户名/密码登录校验，验证通过后签发内部控制台 JWT。"""
     settings = request.app.state.settings
     if not settings.ERP_BASE_URL:
-        raise HTTPException(503, "未配置 ERP_BASE_URL，无法执行账号认证")
+        raise HTTPException(503, "认证服务暂不可用")
 
     http_client = getattr(request.app.state, "erp_http_client", None)
     owns_client = http_client is None
@@ -43,9 +43,9 @@ async def console_login(body: ConsoleLoginInput, request: Request):
     try:
         erp_user = await login_erp_with_password(settings.ERP_BASE_URL, body.username, body.password, client)
     except ErpAuthError as error:
-        raise HTTPException(401, str(error)) from error
+        raise HTTPException(401, "用户名或密码错误") from error
     except Exception as error:
-        raise HTTPException(502, "连接 ERP 认证服务失败") from error
+        raise HTTPException(502, "认证服务暂不可用，请稍后重试") from error
     finally:
         if owns_client:
             await client.aclose()

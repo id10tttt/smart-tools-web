@@ -13,7 +13,7 @@ export function ConsoleLoginPage() {
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     if (!username.trim() || !password) {
-      setError('请输入 ERP 用户名和密码')
+      setError('请输入用户名和密码')
       return
     }
     setSubmitting(true)
@@ -36,15 +36,15 @@ export function ConsoleLoginPage() {
             <Smartphone className="h-6 w-6" aria-hidden="true" />
           </div>
           <div>
-            <h1 className="text-lg font-semibold tracking-tight text-white">Smart Tools 内部控制台</h1>
-            <p className="text-xs text-[#94A3B8]">设备 IMEI 生命周期 · 质检报告 · ERP 同步监控</p>
+            <h1 className="text-lg font-semibold tracking-tight text-white">Smart Tools 控制台</h1>
+            <p className="text-xs text-[#94A3B8]">设备数据与质检报告管理</p>
           </div>
         </div>
 
         <form onSubmit={handleSubmit} className="space-y-4">
           <div>
             <label htmlFor="console-username" className="mb-1.5 block text-xs font-medium text-[#CBD5E1]">
-              ERP 账号
+              用户名
             </label>
             <input
               id="console-username"
@@ -52,7 +52,7 @@ export function ConsoleLoginPage() {
               autoComplete="username"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
-              placeholder="输入与 ERP / PDA 一致的用户名"
+              placeholder="请输入用户名"
               className="w-full rounded-lg border border-[#334155] bg-[#0F172A] px-3.5 py-2.5 text-sm text-white placeholder-[#64748B] outline-none transition-colors focus:border-[#22C55E] focus:ring-2 focus:ring-[#22C55E]/25"
             />
           </div>
@@ -67,7 +67,7 @@ export function ConsoleLoginPage() {
               autoComplete="current-password"
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              placeholder="输入 ERP 登录密码"
+              placeholder="请输入密码"
               className="w-full rounded-lg border border-[#334155] bg-[#0F172A] px-3.5 py-2.5 text-sm text-white placeholder-[#64748B] outline-none transition-colors focus:border-[#22C55E] focus:ring-2 focus:ring-[#22C55E]/25"
             />
           </div>
@@ -90,12 +90,12 @@ export function ConsoleLoginPage() {
             {submitting ? (
               <>
                 <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                正在通过 RSA 加密校验...
+                正在登录...
               </>
             ) : (
               <>
                 <Lock className="h-4 w-4" aria-hidden="true" />
-                登录内部控制台
+                登录
               </>
             )}
           </button>
@@ -104,7 +104,7 @@ export function ConsoleLoginPage() {
         <div className="mt-6 flex items-center justify-between border-t border-[#334155]/70 pt-4 text-xs text-[#94A3B8]">
           <span className="inline-flex items-center gap-1.5">
             <ShieldCheck className="h-3.5 w-3.5 text-[#22C55E]" aria-hidden="true" />
-            全量 POST RSA-2048 加密传输
+            加密传输保护
           </span>
           <Link
             to="/"
