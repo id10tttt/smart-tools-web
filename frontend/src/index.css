@@ -133,6 +133,25 @@
   footer:not(.print-report-footer) {
     display: none !important;
   }
+
+  /* Ant Design unlayered CSS-in-JS overrides Tailwind v4 @layer utilities; enforce print hiding & isolate portaled .print-report */
+  .print\:hidden {
+    display: none !important;
+  }
+
+  body:has(> .print-report) > #root {
+    display: none !important;
+  }
+
+  body > .print-report {
+    display: block !important;
+    position: static !important;
+    width: 100% !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    background: #FFFFFF !important;
+    color: #1D1D1F !important;
+  }
 }
 
 /* Console full-viewport data table shell: frozen header + full-height body */
