@@ -2,7 +2,6 @@ import {
   Alert,
   Button,
   Card,
-  Flex,
   Space,
   Table,
   Tag,
@@ -13,6 +12,7 @@ import { ApiOutlined, ReloadOutlined } from '@ant-design/icons'
 import type { RequestLogItem } from '../../api/types'
 import { PageHeader } from '../../components/PageHeader'
 import { StatusCodeBadge } from '../../components/StatusCodeBadge'
+import { TablePaginationBar } from '../../components/TablePaginationBar'
 import { useRequestLogs } from '../../hooks/useRequestLogs'
 import { formatTime } from '../../utils/format'
 import { RequestLogFilterBar } from './RequestLogFilterBar'
@@ -106,8 +106,20 @@ const LOG_COLUMNS: TableColumnsType<RequestLogItem> = [
 ]
 
 export function RequestLogsPage() {
-  const { items, nextCursor, loading, loadingMore, error, filters, setFilters, refresh, loadMore } =
-    useRequestLogs()
+  const {
+    items,
+    page,
+    limit,
+    total,
+    totalPages,
+    loading,
+    error,
+    filters,
+    setFilters,
+    setPage,
+    setLimit,
+    refresh,
+  } = useRequestLogs()
 
   return (
     <Space orientation="vertical" size={16} style={{ width: '100%' }}>
@@ -136,13 +148,15 @@ export function RequestLogsPage() {
           scroll={{ x: 920 }}
           locale={{ emptyText: '暂无请求记录' }}
         />
-        {nextCursor && (
-          <Flex justify="center" style={{ padding: 16 }}>
-            <Button loading={loadingMore} onClick={() => void loadMore()}>
-              加载更多
-            </Button>
-          </Flex>
-        )}
+        <TablePaginationBar
+          page={page}
+          limit={limit}
+          total={total}
+          totalPages={totalPages}
+          loading={loading}
+          onPageChange={setPage}
+          onLimitChange={setLimit}
+        />
       </Card>
     </Space>
   )

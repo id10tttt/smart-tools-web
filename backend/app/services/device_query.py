@@ -1,6 +1,7 @@
 """仅内部授权访问的设备查询，历史列表不加载原始 JSON。"""
 
 from datetime import datetime
+from math import ceil
 from typing import Optional
 from uuid import UUID
 
@@ -157,10 +158,10 @@ async def list_devices(
     erp_status: Optional[str] = None,
 ) -> dict:
     """按创建时间倒序分页返回设备列表（缺省 limit=80, page=1，兼容 cursor），附带附件数、质检数与最新 ERP 同步状态。"""
-    query = select(Device).options(defer(Device.field_sources))
+    base_query = select(Device)
     if q and q.strip():
         pattern = f"%{q.strip()}%"
-        query = query.where(or_(
+        base_query = base_query.where(or_(
             Device.imei.ilike(pattern),
             Device.imei2.ilike(pattern),
             Device.serial_number.ilike(pattern),
@@ -169,11 +170,16 @@ async def list_devices(
             Device.sku.ilike(pattern),
         ))
     if grade:
-        query = query.where(Device.latest_grade == grade)
+        base_query = base_query.where(Device.latest_grade == grade)
     if erp_status:
-        query = query.join(ErpSyncJob, ErpSyncJob.inspection_id == Device.latest_inspection_id).where(
+        base_query = base_query.join(ErpSyncJob, ErpSyncJob.inspection_id == Device.latest_inspection_id).where(
             ErpSyncJob.status == erp_status
         )
+
+    total = int((await session.scalar(select(func.count()).select_from(base_query.subquery()))) or 0)
+    total_pages = ceil(total / limit) if total > 0 else 0
+
+    query = base_query.options(defer(Device.field_sources))
     if cursor:
         try:
             stamp, row_id = cursor.split("|")
@@ -196,7 +202,15 @@ async def list_devices(
         following = f"{last.created_at.isoformat()}|{last.id}"
     page_rows = rows[:limit]
     if not page_rows:
-        return {"items": [], "next_cursor": None, "page": page, "limit": limit, "has_more": False}
+        return {
+            "items": [],
+            "next_cursor": None,
+            "page": page,
+            "limit": limit,
+            "total": total,
+            "total_pages": total_pages,
+            "has_more": False,
+        }
 
     device_ids = [d.id for d in page_rows]
     latest_insp_ids = [d.latest_inspection_id for d in page_rows if d.latest_inspection_id]
@@ -235,7 +249,15 @@ async def list_devices(
         item["erp_synced_at"] = latest_info.erp_synced_at if latest_info else None
         item["erp_last_error"] = latest_info.erp_last_error if latest_info else None
         items.append(item)
-    return {"items": items, "next_cursor": following, "page": page, "limit": limit, "has_more": has_more}
+    return {
+        "items": items,
+        "next_cursor": following,
+        "page": page,
+        "limit": limit,
+        "total": total,
+        "total_pages": total_pages,
+        "has_more": has_more,
+    }
 
 
 async def backlog(session: AsyncSession) -> list[dict]:
@@ -264,6 +286,8 @@ async def history(
     else:
         time, columns = Inspection.completed_at, [
             Inspection.grade, Inspection.status, Inspection.counts, Inspection.processing_status]
+    total = int((await session.scalar(select(func.count()).select_from(model).where(model.device_id == device_id))) or 0)
+    total_pages = ceil(total / limit) if total > 0 else 0
     query = select(model.id, model.uuid, model.source, time, *columns).where(model.device_id == device_id)
     if cursor:
         try:
@@ -289,5 +313,7 @@ async def history(
         "next_cursor": following,
         "page": page,
         "limit": limit,
+        "total": total,
+        "total_pages": total_pages,
         "has_more": has_more,
     }

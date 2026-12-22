@@ -4,10 +4,14 @@ import { ConsoleApiError } from '../api/client'
 import { listErpSync, retryErpSync } from '../api/operations'
 import type { ErpSyncOverview } from '../api/types'
 
+const DEFAULT_LIMIT = 80
+
 export function useErpSync() {
   const navigate = useNavigate()
   const [data, setData] = useState<ErpSyncOverview | null>(null)
-  const [statusFilter, setStatusFilter] = useState('all')
+  const [statusFilter, setStatusFilterState] = useState('all')
+  const [page, setPageState] = useState(1)
+  const [limit, setLimitState] = useState(DEFAULT_LIMIT)
   const [loading, setLoading] = useState(true)
   const [retryingId, setRetryingId] = useState<string | null>(null)
   const [error, setError] = useState<string | null>(null)
@@ -16,7 +20,7 @@ export function useErpSync() {
     setLoading(true)
     setError(null)
     try {
-      const res = await listErpSync(statusFilter, 80, 1)
+      const res = await listErpSync(statusFilter, limit, page)
       setData(res)
     } catch (err) {
       if (err instanceof ConsoleApiError && err.status === 401) {
@@ -27,11 +31,21 @@ export function useErpSync() {
     } finally {
       setLoading(false)
     }
-  }, [statusFilter, navigate])
+  }, [statusFilter, limit, page, navigate])
 
   useEffect(() => {
     void load()
   }, [load])
+
+  const setStatusFilter = useCallback((next: string) => {
+    setStatusFilterState(next)
+    setPageState(1)
+  }, [])
+
+  const setLimit = useCallback((next: number) => {
+    setLimitState(next)
+    setPageState(1)
+  }, [])
 
   const retry = useCallback(
     async (inspectionId: string) => {
@@ -51,8 +65,14 @@ export function useErpSync() {
 
   return {
     data,
+    page,
+    limit,
+    total: data?.total ?? 0,
+    totalPages: data?.total_pages ?? 0,
     statusFilter,
     setStatusFilter,
+    setPage: setPageState,
+    setLimit,
     loading,
     retryingId,
     error,

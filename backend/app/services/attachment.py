@@ -7,13 +7,14 @@ import re
 import tempfile
 from concurrent.futures import Executor
 from datetime import UTC, datetime
+from math import ceil
 from pathlib import Path
 from types import SimpleNamespace
 from typing import Optional
 from uuid import UUID, uuid4
 
 from fastapi import HTTPException, UploadFile
-from sqlalchemy import select, text, tuple_
+from sqlalchemy import func, select, text, tuple_
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -541,6 +542,9 @@ async def list_attachments(
     if classification:
         query = query.where(Attachment.extra_metadata["classification"].astext == classification)
 
+    total = int((await session.scalar(select(func.count()).select_from(query.subquery()))) or 0)
+    total_pages = ceil(total / limit) if total > 0 else 0
+
     if cursor:
         try:
             stamp, row_id = cursor.split("|")
@@ -585,4 +589,12 @@ async def list_attachments(
         )
         for row in page_rows
     ]
-    return {"items": items, "next_cursor": following, "page": page, "limit": limit, "has_more": has_more}
+    return {
+        "items": items,
+        "next_cursor": following,
+        "page": page,
+        "limit": limit,
+        "total": total,
+        "total_pages": total_pages,
+        "has_more": has_more,
+    }

@@ -139,9 +139,24 @@ export interface ErpSyncItem {
   created_at: string
 }
 
+export interface PaginatedResponse<T> {
+  items: T[]
+  next_cursor: string | null
+  page: number
+  limit: number
+  total: number
+  total_pages: number
+  has_more: boolean
+}
+
 export interface ErpSyncOverview {
   summary: Array<{ status: string; count: number; oldest?: string | null }>
   items: ErpSyncItem[]
+  page: number
+  limit: number
+  total: number
+  total_pages: number
+  has_more: boolean
 }
 
 export interface RequestLogItem {

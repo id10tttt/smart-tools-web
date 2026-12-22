@@ -15,8 +15,9 @@ from app.core.security import verify_console_jwt
 bearer = HTTPBearer(auto_error=False)
 DEFAULT_LIMIT = 80
 DEFAULT_PAGE = 1
+MAX_PAGE_LIMIT = 200
 BatchBody = Annotated[list[dict], Field(min_length=1, max_length=MAX_BATCH)]
-Limit = Annotated[int, Query(ge=1, le=MAX_BATCH)]
+Limit = Annotated[int, Query(ge=1, le=MAX_PAGE_LIMIT)]
 Page = Annotated[int, Query(ge=1, le=10000)]
 
 

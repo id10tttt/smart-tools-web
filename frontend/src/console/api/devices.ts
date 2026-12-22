@@ -5,6 +5,7 @@ import type {
   DeviceInspectionSummary,
   DeviceListItem,
   InspectionDetail,
+  PaginatedResponse,
   TimelineEvent,
 } from './types'
 
@@ -15,7 +16,7 @@ export function listDevices(params: {
   cursor?: string | null
   limit?: number
   page?: number
-}): Promise<{ items: DeviceListItem[]; next_cursor: string | null; page?: number; limit?: number; has_more?: boolean }> {
+}): Promise<PaginatedResponse<DeviceListItem>> {
   const sp = new URLSearchParams()
   if (params.q) sp.set('q', params.q)
   if (params.grade) sp.set('grade', params.grade)

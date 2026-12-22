@@ -14,6 +14,7 @@ import { CloudSyncOutlined, ReloadOutlined, SyncOutlined } from '@ant-design/ico
 import type { ErpSyncItem } from '../../api/types'
 import { ErpStatusBadge } from '../../components/ErpStatusBadge'
 import { PageHeader } from '../../components/PageHeader'
+import { TablePaginationBar } from '../../components/TablePaginationBar'
 import { useErpSync } from '../../hooks/useErpSync'
 import { formatTime } from '../../utils/format'
 import { ErpSyncStats } from './ErpSyncStats'
@@ -28,8 +29,22 @@ const FILTER_OPTIONS = [
 ]
 
 export function ErpSyncPage() {
-  const { data, statusFilter, setStatusFilter, loading, retryingId, error, refresh, retry } =
-    useErpSync()
+  const {
+    data,
+    page,
+    limit,
+    total,
+    totalPages,
+    statusFilter,
+    setStatusFilter,
+    setPage,
+    setLimit,
+    loading,
+    retryingId,
+    error,
+    refresh,
+    retry,
+  } = useErpSync()
 
   const countBy = (st: string) => data?.summary.find((s) => s.status === st)?.count ?? 0
 
@@ -163,6 +178,15 @@ export function ErpSyncPage() {
           pagination={false}
           scroll={{ x: 860 }}
           locale={{ emptyText: '暂无同步记录' }}
+        />
+        <TablePaginationBar
+          page={page}
+          limit={limit}
+          total={total}
+          totalPages={totalPages}
+          loading={loading}
+          onPageChange={setPage}
+          onLimitChange={setLimit}
         />
       </Card>
     </Space>

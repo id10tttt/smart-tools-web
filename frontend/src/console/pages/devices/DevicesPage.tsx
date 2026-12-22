@@ -3,7 +3,6 @@ import {
   Alert,
   Button,
   Card,
-  Flex,
   Space,
   Table,
   Tag,
@@ -20,6 +19,7 @@ import {
 import type { DeviceListItem } from '../../api/types'
 import { ErpStatusBadge } from '../../components/ErpStatusBadge'
 import { PageHeader } from '../../components/PageHeader'
+import { TablePaginationBar } from '../../components/TablePaginationBar'
 import { useDevices } from '../../hooks/useDevices'
 import { formatTime } from '../../utils/format'
 import { DeviceFilterBar } from './DeviceFilterBar'
@@ -30,15 +30,18 @@ export function DevicesPage() {
   const navigate = useNavigate()
   const {
     items,
-    nextCursor,
+    page,
+    limit,
+    total,
+    totalPages,
     loading,
-    loadingMore,
     error,
     erpStatus,
     setQuery,
     setErpStatus,
+    setPage,
+    setLimit,
     refresh,
-    loadMore,
   } = useDevices()
 
   const columns: TableColumnsType<DeviceListItem> = [
@@ -168,13 +171,15 @@ export function DevicesPage() {
             style: { cursor: 'pointer' },
           })}
         />
-        {nextCursor && (
-          <Flex justify="center" style={{ padding: 16 }}>
-            <Button loading={loadingMore} onClick={() => void loadMore()}>
-              加载更多
-            </Button>
-          </Flex>
-        )}
+        <TablePaginationBar
+          page={page}
+          limit={limit}
+          total={total}
+          totalPages={totalPages}
+          loading={loading}
+          onPageChange={setPage}
+          onLimitChange={setLimit}
+        />
       </Card>
     </Space>
   )

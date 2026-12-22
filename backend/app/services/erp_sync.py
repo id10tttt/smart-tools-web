@@ -2,6 +2,7 @@
 
 import logging
 from datetime import UTC, datetime, timedelta
+from math import ceil
 from typing import Optional
 from uuid import UUID
 
@@ -224,8 +225,13 @@ async def erp_sync_overview(
     )
     if status and status != "all":
         query = query.where(ErpSyncJob.status == status)
+        total = int(sum(row["count"] for row in summary if row["status"] == status))
     elif status is None:
         query = query.where(ErpSyncJob.status.in_(["pending", "running", "failed"]))
+        total = int(sum(row["count"] for row in summary if row["status"] in ("pending", "running", "failed")))
+    else:
+        total = int(sum(row["count"] for row in summary))
+    total_pages = ceil(total / limit) if total > 0 else 0
     offset = (page - 1) * limit
     rows = list((await session.execute(query.order_by(ErpSyncJob.id.desc()).offset(offset).limit(limit + 1))).mappings().all())
     has_more = len(rows) > limit
@@ -234,6 +240,8 @@ async def erp_sync_overview(
         "items": [dict(row) for row in rows[:limit]],
         "page": page,
         "limit": limit,
+        "total": total,
+        "total_pages": total_pages,
         "has_more": has_more,
     }
 

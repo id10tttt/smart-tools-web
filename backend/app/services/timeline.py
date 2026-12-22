@@ -1,6 +1,7 @@
 """按实际采集顺序比较设备历史，局部上报不产生虚假换件记录。"""
 
 from datetime import datetime
+from math import ceil
 from typing import Optional
 from uuid import UUID
 
@@ -79,6 +80,8 @@ async def timeline(
         params["offset"] = (page - 1) * limit
         offset_clause = " OFFSET :offset"
     union = CHANGES if changes_only else CHANGES + EVENTS
+    total = int((await session.scalar(text(f"SELECT count(*) FROM ({union}) events"), {"device": device})) or 0)
+    total_pages = ceil(total / limit) if total > 0 else 0
     statement = text(
         f"SELECT * FROM ({union}) events {where} "
         f"ORDER BY moment DESC, kind DESC, id DESC, part DESC LIMIT :size{offset_clause}"
@@ -94,6 +97,8 @@ async def timeline(
         "next_cursor": following,
         "page": page,
         "limit": limit,
+        "total": total,
+        "total_pages": total_pages,
         "has_more": has_more,
     }
 

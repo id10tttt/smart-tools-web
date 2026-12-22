@@ -3,10 +3,11 @@
 import asyncio
 import logging
 from datetime import datetime
+from math import ceil
 from typing import Optional
 
 from fastapi import HTTPException
-from sqlalchemy import select, tuple_
+from sqlalchemy import func, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.models import RequestLog
@@ -163,6 +164,9 @@ async def list_request_logs(
     if imei:
         query = query.where(RequestLog.imei == imei.strip())
 
+    total = int((await session.scalar(select(func.count()).select_from(query.subquery()))) or 0)
+    total_pages = ceil(total / limit) if total > 0 else 0
+
     if cursor:
         try:
             stamp, row_id = cursor.split("|")
@@ -201,4 +205,12 @@ async def list_request_logs(
         }
         for row in page_rows
     ]
-    return {"items": items, "next_cursor": following, "page": page, "limit": limit, "has_more": has_more}
+    return {
+        "items": items,
+        "next_cursor": following,
+        "page": page,
+        "limit": limit,
+        "total": total,
+        "total_pages": total_pages,
+        "has_more": has_more,
+    }

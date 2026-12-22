@@ -1,5 +1,5 @@
 import { authFetch, encryptedPost } from './client'
-import type { ErpSyncOverview, RequestLogItem } from './types'
+import type { ErpSyncOverview, PaginatedResponse, RequestLogItem } from './types'
 
 export function listErpSync(status = 'all', limit = 80, page = 1): Promise<ErpSyncOverview> {
   const sp = new URLSearchParams({ status, limit: String(limit), page: String(page) })
@@ -20,7 +20,7 @@ export function listRequestLogs(params: {
   cursor?: string | null
   limit?: number
   page?: number
-}): Promise<{ items: RequestLogItem[]; next_cursor: string | null }> {
+}): Promise<PaginatedResponse<RequestLogItem>> {
   const sp = new URLSearchParams({
     limit: String(params.limit || 80),
     page: String(params.page || 1),
