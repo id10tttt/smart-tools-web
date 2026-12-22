@@ -229,7 +229,11 @@ export function InspectionReportView({
     const rawLookup = buildItemDetailsLookup(report)
     return (report.items || []).map((item) => {
       const mergedDetails = Array.from(
-        new Set([...(item.details || []), ...(rawLookup.get(item.title) || [])])
+        new Set(
+          [...(item.details || []), ...(rawLookup.get(item.title) || [])]
+            .map((d) => (typeof d === 'string' ? d.trim() : ''))
+            .filter((d) => d.length > 0 && d !== '-' && d !== '—')
+        )
       )
       return {
         ...item,
