@@ -19,6 +19,7 @@ from app.api.main import api_router
 from app.core.config import API_V1_STR, MAX_ATTACHMENT_BODY, MAX_BODY, Settings
 from app.core.db import session_factory
 from app.core.rsa_crypto import RsaDecryptionError, RsaKeyManager
+from app.models import Base
 from app.services.cos_storage import CosStorage
 from app.services.request_log import record_request_log
 
@@ -58,6 +59,9 @@ async def lifespan(app: FastAPI):
     app.state.cache = cache
     try:
         async with session_factory(settings.database_url) as sessions:
+            async with sessions().bind.begin() as connection:
+                await connection.execute(text("SELECT pg_advisory_xact_lock(739182465)"))
+                await connection.run_sync(Base.metadata.create_all)
             app.state.sessions = sessions
             yield
     finally:
