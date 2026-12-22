@@ -1,8 +1,10 @@
 """腾讯云 COS 对象存储封装，使用标准密钥配置并支持私有读预签名访问。"""
 
 import asyncio
+import functools
 import logging
 import re
+from concurrent.futures import Executor
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Optional
@@ -55,19 +57,26 @@ class CosStorage:
         )
         self.client = CosS3Client(config)
 
-    async def upload_file(self, object_key: str, file_path: Path, content_type: str) -> None:
-        """从本地临时文件流式/分片上传至 COS，避免大文件占满进程内存。"""
-        await asyncio.to_thread(
+    async def upload_file(
+        self, object_key: str, file_path: Path, content_type: str, *, executor: Optional[Executor] = None
+    ) -> None:
+        """从本地临时文件流式/分片上传至 COS，使用独立线程池避免阻塞高优先级质检报告上报。"""
+        loop = asyncio.get_running_loop()
+        fn = functools.partial(
             self.client.upload_file,
             Bucket=self.bucket,
             Key=object_key,
             LocalFilePath=str(file_path),
             ContentType=content_type,
         )
+        await loop.run_in_executor(executor, fn)
 
-    async def put_bytes(self, object_key: str, data: bytes, content_type: str) -> None:
+    async def put_bytes(
+        self, object_key: str, data: bytes, content_type: str, *, executor: Optional[Executor] = None
+    ) -> None:
         """将内存字节内容（如标注索引 JSON）写入 COS。"""
-        await asyncio.to_thread(
+        loop = asyncio.get_running_loop()
+        fn = functools.partial(
             self.client.put_object,
             Bucket=self.bucket,
             Key=object_key,
@@ -75,6 +84,7 @@ class CosStorage:
             ContentType=content_type,
             EnableMD5=True,
         )
+        await loop.run_in_executor(executor, fn)
 
     def presign_get_url(self, object_key: str, expires: Optional[int] = None) -> str:
         """为私有 Bucket 对象签发短期临时下载链接。"""
@@ -85,9 +95,11 @@ class CosStorage:
             Expired=expires or self.default_expires,
         )
 
-    async def delete_object(self, object_key: str) -> None:
+    async def delete_object(self, object_key: str, *, executor: Optional[Executor] = None) -> None:
         """入库失败时补偿清理已上传对象，不掩盖主异常。"""
         try:
-            await asyncio.to_thread(self.client.delete_object, Bucket=self.bucket, Key=object_key)
+            loop = asyncio.get_running_loop()
+            fn = functools.partial(self.client.delete_object, Bucket=self.bucket, Key=object_key)
+            await loop.run_in_executor(executor, fn)
         except Exception:
             logger.warning("COS 补偿删除对象失败 key=%s", object_key)

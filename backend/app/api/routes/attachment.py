@@ -31,44 +31,65 @@ async def create_attachment(
     file: UploadFile = File(...),
     data: str = Form(...),
 ):
-    """流式接收不超过 50MB 的附件并写入 COS；表单元数据必须通过 RSA 加密放入 data 字段。"""
+    """流式接收不超过 50MB 的附件并写入 COS；受独立并发信号量与独立线程池隔离，绝不阻塞高优先级质检报告上报。"""
+    semaphore = getattr(request.app.state, "attachment_semaphore", None)
+    executor = getattr(request.app.state, "attachment_executor", None)
+    acquire_timeout = getattr(request.app.state.settings, "ATTACHMENT_ACQUIRE_TIMEOUT_SECONDS", 5.0)
+    acquired = False
+    if semaphore is not None:
+        try:
+            await asyncio.wait_for(semaphore.acquire(), timeout=acquire_timeout)
+            acquired = True
+        except asyncio.TimeoutError as error:
+            raise HTTPException(
+                503,
+                "附件上传繁忙，请稍后重试",
+                headers={"Retry-After": "5"},
+            ) from error
+
     try:
-        plain = await asyncio.to_thread(request.app.state.rsa.decrypt_chunked, data)
-        payload = json.loads(plain.decode("utf-8"))
-    except (RsaDecryptionError, ValueError, UnicodeDecodeError) as error:
-        raise HTTPException(400, "附件元数据必须使用 RSA 加密传输") from error
-    if not isinstance(payload, dict):
-        raise HTTPException(400, "附件元数据格式无效")
+        try:
+            loop = asyncio.get_running_loop()
+            plain = await loop.run_in_executor(executor, request.app.state.rsa.decrypt_chunked, data)
+            payload = json.loads(plain.decode("utf-8"))
+        except (RsaDecryptionError, ValueError, UnicodeDecodeError) as error:
+            raise HTTPException(400, "附件元数据必须使用 RSA 加密传输") from error
+        if not isinstance(payload, dict):
+            raise HTTPException(400, "附件元数据格式无效")
 
-    source = str(payload.get("source") or "ios").strip() or "ios"
-    request.state.auth_source = source
-    if payload.get("imei"):
-        request.state.log_imei = str(payload["imei"])
+        source = str(payload.get("source") or "ios").strip() or "ios"
+        request.state.auth_source = source
+        if payload.get("imei"):
+            request.state.log_imei = str(payload["imei"])
 
-    extra = payload.get("metadata")
-    metadata_str = json.dumps(extra, ensure_ascii=False) if isinstance(extra, dict) else (
-        extra if isinstance(extra, str) else None
-    )
+        extra = payload.get("metadata")
+        metadata_str = json.dumps(extra, ensure_ascii=False) if isinstance(extra, dict) else (
+            extra if isinstance(extra, str) else None
+        )
 
-    status, result = await attachment_service.upload_attachment(
-        session,
-        request.app.state.cos,
-        file,
-        source,
-        imei=payload.get("imei"),
-        imei2=payload.get("imei2"),
-        serial_number=payload.get("serial_number"),
-        manufacturer=payload.get("manufacturer") or "Apple",
-        device_class=payload.get("device_class") or "iPhone",
-        device_id=_optional_uuid(payload.get("device_id"), "device_id"),
-        inspection_id=_optional_uuid(payload.get("inspection_id"), "inspection_id"),
-        attachment_id=_optional_uuid(payload.get("attachment_id"), "attachment_id"),
-        category=payload.get("category") or "general",
-        captured_at=payload.get("captured_at"),
-        metadata=metadata_str,
-    )
-    response.status_code = status
-    return result
+        status, result = await attachment_service.upload_attachment(
+            session,
+            request.app.state.cos,
+            file,
+            source,
+            imei=payload.get("imei"),
+            imei2=payload.get("imei2"),
+            serial_number=payload.get("serial_number"),
+            manufacturer=payload.get("manufacturer") or "Apple",
+            device_class=payload.get("device_class") or "iPhone",
+            device_id=_optional_uuid(payload.get("device_id"), "device_id"),
+            inspection_id=_optional_uuid(payload.get("inspection_id"), "inspection_id"),
+            attachment_id=_optional_uuid(payload.get("attachment_id"), "attachment_id"),
+            category=payload.get("category") or "general",
+            captured_at=payload.get("captured_at"),
+            metadata=metadata_str,
+            executor=executor,
+        )
+        response.status_code = status
+        return result
+    finally:
+        if acquired and semaphore is not None:
+            semaphore.release()
 
 
 @router.get("", dependencies=[Depends(require_reader)])

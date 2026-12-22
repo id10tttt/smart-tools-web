@@ -5,6 +5,7 @@ import json
 import os
 import re
 import tempfile
+from concurrent.futures import Executor
 from datetime import UTC, datetime
 from pathlib import Path
 from types import SimpleNamespace
@@ -204,6 +205,53 @@ async def _resolve_or_create_device(
     return device, inspection
 
 
+async def _try_resolve_existing_unlocked(
+    session: AsyncSession,
+    identity: Optional[Identity],
+    device_uuid: Optional[UUID],
+    inspection_uuid: Optional[UUID],
+) -> Optional[tuple[Device, Optional[Inspection]]]:
+    """无锁快路径：设备与全部标识已存在且归属一致时直接复用，不抢占设备行锁/咨询锁，避免阻塞同设备的质检报告写入。"""
+    inspection: Optional[Inspection] = None
+    if inspection_uuid:
+        inspection = await session.scalar(select(Inspection).where(Inspection.uuid == inspection_uuid))
+        if not inspection:
+            return None
+
+    if device_uuid:
+        device = await session.scalar(select(Device).where(Device.uuid == device_uuid))
+        if not device:
+            return None
+        if identity:
+            if not compatible(device, identity):
+                return None
+            existing_ids = await find_identifiers(session, identity.keys())
+            if len(existing_ids) < len(identity.keys()) or any(row.device_id != device.id for row in existing_ids):
+                return None
+        if inspection and inspection.device_id != device.id:
+            return None
+        return device, inspection
+
+    if not identity:
+        if inspection:
+            device = await session.scalar(select(Device).where(Device.id == inspection.device_id))
+            return (device, inspection) if device else None
+        return None
+
+    found = await find_identifiers(session, identity.keys())
+    if len(found) < len(identity.keys()):
+        return None
+    device_ids = {i.device_id for i in found}
+    if len(device_ids) != 1:
+        return None
+    device = await session.scalar(select(Device).where(Device.id == next(iter(device_ids))))
+    if not device or not compatible(device, identity):
+        return None
+    if inspection and inspection.device_id != device.id:
+        return None
+    return device, inspection
+
+
 async def upload_attachment(
     session: AsyncSession,
     cos: Optional[CosStorage],
@@ -221,6 +269,7 @@ async def upload_attachment(
     category: str = "general",
     captured_at: Optional[str] = None,
     metadata: Optional[str] = None,
+    executor: Optional[Executor] = None,
 ) -> tuple[int, dict]:
     """校验并流式上传附件到 COS，同时在 PostgreSQL 记录设备关联索引。"""
     if cos is None:
@@ -251,15 +300,10 @@ async def upload_attachment(
     uploaded_keys: list[str] = []
 
     try:
-        # 第一阶段：短事务检查幂等并解析/建档设备，避免在事务内执行 COS 网络 I/O。
-        lock_keys = {f"attachment:{att_uuid}"}
-        if identity:
-            lock_keys.update(str(k) for k in identity.keys())
-        if device_id:
-            lock_keys.add(f"device:{device_id}")
-
+        # 第一阶段：优先走无锁只读快路径（设备已建档时绝不加设备锁，避免阻塞同设备的质检报告上报）；
+        # 仅在需要建档或补充新标识绑定时才进入短事务加锁路径，且绝不在事务内执行 COS 网络 I/O。
+        resolved_fast = None
         async with session.begin():
-            await _lock_keys(session, lock_keys)
             existing = await session.scalar(select(Attachment).where(Attachment.uuid == att_uuid))
             if existing:
                 if existing.deleted_at is not None or existing.sha256 != digest:
@@ -274,17 +318,51 @@ async def upload_attachment(
                     "duplicate": True,
                     **serialize_attachment(existing, dev_uuid, insp_uuid),
                 }
+            resolved_fast = await _try_resolve_existing_unlocked(session, identity, device_id, inspection_id)
+            if resolved_fast is not None:
+                device, inspection = resolved_fast
+                dev_id, dev_uuid = device.id, device.uuid
+                dev_imei = (identity.imei if identity else None) or device.imei
+                dev_sn = (identity.serial_number if identity else None) or device.serial_number
+                dev_model = device.product_type
+                insp_id = inspection.id if inspection else None
+                insp_uuid = inspection.uuid if inspection else None
 
-            device, inspection = await _resolve_or_create_device(session, identity, device_id, inspection_id, at)
-            dev_id, dev_uuid = device.id, device.uuid
-            dev_imei = (identity.imei if identity else None) or device.imei
-            dev_sn = (identity.serial_number if identity else None) or device.serial_number
-            dev_model = device.product_type
-            insp_id = inspection.id if inspection else None
-            insp_uuid = inspection.uuid if inspection else None
+        if resolved_fast is None:
+            lock_keys = {f"attachment:{att_uuid}"}
+            if identity:
+                lock_keys.update(str(k) for k in identity.keys())
+            if device_id:
+                lock_keys.add(f"device:{device_id}")
 
-        # 第二阶段：事务外将本地临时文件上传至腾讯云 COS。
+            async with session.begin():
+                await _lock_keys(session, lock_keys)
+                existing = await session.scalar(select(Attachment).where(Attachment.uuid == att_uuid))
+                if existing:
+                    if existing.deleted_at is not None or existing.sha256 != digest:
+                        raise HTTPException(409, "attachment_conflict")
+                    dev_uuid = await session.scalar(select(Device.uuid).where(Device.id == existing.device_id))
+                    insp_uuid = (
+                        await session.scalar(select(Inspection.uuid).where(Inspection.id == existing.inspection_id))
+                        if existing.inspection_id
+                        else None
+                    )
+                    return 200, {
+                        "duplicate": True,
+                        **serialize_attachment(existing, dev_uuid, insp_uuid),
+                    }
+
+                device, inspection = await _resolve_or_create_device(session, identity, device_id, inspection_id, at)
+                dev_id, dev_uuid = device.id, device.uuid
+                dev_imei = (identity.imei if identity else None) or device.imei
+                dev_sn = (identity.serial_number if identity else None) or device.serial_number
+                dev_model = device.product_type
+                insp_id = inspection.id if inspection else None
+                insp_uuid = inspection.uuid if inspection else None
+
+        # 第二阶段：事务外使用独立附件线程池将本地临时文件上传至腾讯云 COS。
         # 若为携带 normal/abnormal 分类的 camera_sample，按与 ERP 对齐的目录结构归档原图与旁挂标注索引 JSON。
+        cos_kwargs = {"executor": executor} if isinstance(cos, CosStorage) and executor is not None else {}
         dataset_keys: Optional[list[str]] = None
         stored_metadata = dict(extra_metadata)
         if is_camera_dataset_sample(category, extra_metadata):
@@ -300,17 +378,23 @@ async def upload_attachment(
                 fallback_imei=dev_imei,
                 fallback_sn=dev_sn,
                 prefix=dataset_prefix,
+                executor=executor,
             )
             content_type = prepared.content_type
             for img_key, sidecar_key in zip(prepared.image_keys, prepared.sidecar_keys):
-                await cos.upload_file(img_key, temp_path, content_type)
+                await cos.upload_file(img_key, temp_path, content_type, **cos_kwargs)
                 uploaded_keys.append(img_key)
                 if hasattr(cos, "put_bytes"):
-                    await cos.put_bytes(sidecar_key, prepared.index_bytes, "application/json; charset=utf-8")
+                    await cos.put_bytes(
+                        sidecar_key, prepared.index_bytes, "application/json; charset=utf-8", **cos_kwargs
+                    )
                     uploaded_keys.append(sidecar_key)
             if hasattr(cos, "put_bytes"):
                 await cos.put_bytes(
-                    prepared.complete_index_key, prepared.index_bytes, "application/json; charset=utf-8"
+                    prepared.complete_index_key,
+                    prepared.index_bytes,
+                    "application/json; charset=utf-8",
+                    **cos_kwargs,
                 )
                 uploaded_keys.append(prepared.complete_index_key)
             object_key = prepared.image_keys[0]
@@ -334,7 +418,7 @@ async def upload_attachment(
             )
         else:
             object_key = build_object_key(cos.prefix, category, at, dev_uuid, att_uuid, filename)
-            await cos.upload_file(object_key, temp_path, content_type)
+            await cos.upload_file(object_key, temp_path, content_type, **cos_kwargs)
             uploaded_keys.append(object_key)
 
         # 第三阶段：短事务写入附件元数据索引。
@@ -362,7 +446,7 @@ async def upload_attachment(
                 await session.refresh(row)
         except IntegrityError as error:
             for key in uploaded_keys:
-                await cos.delete_object(key)
+                await cos.delete_object(key, **cos_kwargs)
             uploaded_keys.clear()
             async with session.begin():
                 existing = await session.scalar(select(Attachment).where(Attachment.uuid == att_uuid))
@@ -381,8 +465,9 @@ async def upload_attachment(
             result["keys"] = dataset_keys
         return 201, result
     except Exception:
+        cos_kwargs = {"executor": executor} if isinstance(cos, CosStorage) and executor is not None else {}
         for key in uploaded_keys:
-            await cos.delete_object(key)
+            await cos.delete_object(key, **cos_kwargs)
         raise
     finally:
         temp_path.unlink(missing_ok=True)

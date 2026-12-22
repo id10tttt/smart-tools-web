@@ -4,6 +4,7 @@ import asyncio
 import json
 import logging
 import time
+from concurrent.futures import ThreadPoolExecutor
 from contextlib import asynccontextmanager
 from time import perf_counter
 from typing import Optional
@@ -122,6 +123,12 @@ async def lifespan(app: FastAPI):
         limits=httpx.Limits(max_connections=100, max_keepalive_connections=20),
     )
     app.state.erp_http_client = erp_http_client
+    attachment_executor = ThreadPoolExecutor(
+        max_workers=settings.ATTACHMENT_MAX_CONCURRENCY,
+        thread_name_prefix="attachment-io",
+    )
+    app.state.attachment_executor = attachment_executor
+    app.state.attachment_semaphore = asyncio.Semaphore(settings.ATTACHMENT_MAX_CONCURRENCY)
     log_buffer: Optional[RequestLogBuffer] = None
     try:
         async with session_factory(
@@ -140,6 +147,9 @@ async def lifespan(app: FastAPI):
         if log_buffer is not None:
             await log_buffer.close()
             app.state.log_buffer = None
+        attachment_executor.shutdown(wait=False, cancel_futures=True)
+        app.state.attachment_executor = None
+        app.state.attachment_semaphore = None
         await erp_http_client.aclose()
         if getattr(app.state, "erp_http_client", None) is erp_http_client:
             app.state.erp_http_client = None

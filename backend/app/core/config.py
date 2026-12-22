@@ -112,6 +112,8 @@ class Settings(ServiceSettings):
     COS_CAMERA_DATASET_PREFIX: str = "giggle-check/camera-dataset"
     COS_SCHEME: str = "https"
     COS_URL_EXPIRE_SECONDS: int = Field(default=900, ge=60, le=86400)
+    ATTACHMENT_MAX_CONCURRENCY: int = Field(default=8, ge=1, le=64)
+    ATTACHMENT_ACQUIRE_TIMEOUT_SECONDS: float = Field(default=5.0, gt=0, le=60)
 
     @property
     def cos_configured(self) -> bool:

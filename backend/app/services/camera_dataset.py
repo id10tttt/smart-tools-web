@@ -8,8 +8,10 @@ COS 目录结构与 ERP `oms_api/utils/camera_dataset.py` 保持一致：
 """
 
 import asyncio
+import functools
 import json
 import re
+from concurrent.futures import Executor
 from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
@@ -119,6 +121,7 @@ async def prepare_camera_sample(
     fallback_imei: Optional[str] = None,
     fallback_sn: Optional[str] = None,
     prefix: str = DEFAULT_CAMERA_DATASET_PREFIX,
+    executor: Optional[Executor] = None,
 ) -> PreparedCameraSample:
     """校验相机样本元数据与图像，生成与 ERP 一致的 normal/abnormal 分类 COS 路径与标注索引。"""
     try:
@@ -161,8 +164,9 @@ async def prepare_camera_sample(
         ):
             raise ValueError("人工分类和异常项不一致")
 
-        ext, content_type, width, height = await asyncio.to_thread(
-            _inspect_image, file_path, fallback_content_type
+        loop = asyncio.get_running_loop()
+        ext, content_type, width, height = await loop.run_in_executor(
+            executor, functools.partial(_inspect_image, file_path, fallback_content_type)
         )
     except ValueError as error:
         raise HTTPException(422, f"相机样本数据不合法: {error}") from error
