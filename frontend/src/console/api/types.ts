@@ -8,14 +8,32 @@ export interface DeviceListItem {
   imei?: string | null
   imei2?: string | null
   serial_number?: string | null
+  udid?: string | null
+  manufacturer?: string | null
+  device_class?: string | null
   marketing_name?: string | null
   product_name?: string | null
   product_type?: string | null
+  hardware_model?: string | null
+  regulatory_model?: string | null
+  model_number?: string | null
+  model_number_raw?: string | null
+  version?: string | null
   color?: string | null
+  enclosure_color_code?: string | null
+  device_color_code?: string | null
+  total_disk_capacity?: number | null
   storage_label?: string | null
   sku?: string | null
+  product_version?: string | null
+  build_version?: string | null
+  activation_state?: string | null
   battery_capacity?: number | null
   cycle_count?: number | null
+  mlb_serial_number?: string | null
+  battery_serial_number?: string | null
+  front_camera_serial_number?: string | null
+  back_camera_serial_number?: string | null
   oem_status?: string | null
   mdm_status?: string | null
   icloud_status?: string | null
