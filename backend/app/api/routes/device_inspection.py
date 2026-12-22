@@ -6,7 +6,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request, Response
 
-from app.api.deps import BatchBody, CurrentSource, Limit, SessionDep, require_reader
+from app.api.deps import BatchBody, Limit, SessionDep, require_reader
 from app.models.device_inspection import Inspection, InspectionInput
 from app.services import attachment as attachment_service
 from app.services.device_ingest import submit
@@ -16,19 +16,21 @@ router = APIRouter(prefix="/inspections", tags=["inspections"])
 
 
 @router.post("")
-async def inspection(
-    body: InspectionInput, request: Request, response: Response, session: SessionDep, source: CurrentSource
-):
+async def inspection(body: InspectionInput, request: Request, response: Response, session: SessionDep):
     """保存单次质检并返回事件处理状态。"""
-    results = await submit(session, InspectionInput, [body], source, request.app.state.catalog)
+    request.state.auth_source = body.source
+    results = await submit(session, InspectionInput, [body], body.source, request.app.state.catalog)
     response.status_code = results[0]["status"]
     return results[0]
 
 
 @router.post("/batch")
-async def inspections(body: BatchBody, request: Request, session: SessionDep, source: CurrentSource):
+async def inspections(body: BatchBody, request: Request, session: SessionDep):
     """按输入顺序返回批量质检结果。"""
-    results = await submit(session, InspectionInput, body, source, request.app.state.catalog)
+    first_source = body[0].get("source") if body and isinstance(body[0], dict) else None
+    if isinstance(first_source, str):
+        request.state.auth_source = first_source
+    results = await submit(session, InspectionInput, body, None, request.app.state.catalog)
     return {"items": results}
 
 

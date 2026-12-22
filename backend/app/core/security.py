@@ -1,22 +1,13 @@
-"""内部调用方令牌与控制台 JWT 校验。"""
+"""内部控制台 JWT 签发与校验。"""
 
-import secrets
 from datetime import UTC, datetime, timedelta
 from typing import Optional
 
 import jwt
 
 
-def resolve_source(credentials: str, tokens: dict[str, str]) -> Optional[str]:
-    """按固定令牌识别调用来源，未命中时返回空值。"""
-    for source, token in tokens.items():
-        if secrets.compare_digest(credentials.encode(), token.encode()):
-            return source
-    return None
-
-
 def issue_console_jwt(secret: str, username: str, display_name: str, expire_seconds: int) -> tuple[str, int]:
-    """为通过 ERP 鉴权的内部控制台用户签发短期会话 JWT。"""
+    """为通过账号鉴权的控制台用户签发短期会话 JWT。"""
     now = datetime.now(UTC)
     exp = now + timedelta(seconds=expire_seconds)
     payload = {

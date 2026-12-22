@@ -15,12 +15,13 @@ from pydantic import ValidationError
 
 from app.core.config import Settings
 from app.core.rsa_crypto import encrypt_rsa_chunked
+from app.core.security import issue_console_jwt
 from app.main import app
 from app.models import Base, OutboxEvent
 from app.services.catalog import load_catalog
 from app.services.outbox import claim, drain, process
 
-TOKENS = {name: uuid4().hex for name in ("desktop", "ios", "reader")}
+JWT_SECRET = uuid4().hex + uuid4().hex
 CATALOG = {"version": "test", "models": {"demo": {
     "colors": {"1": "Black"},
     "storage": {"128000000000": {"sku": "DEMO 128", "storage_label": "128 GB"}},
@@ -47,17 +48,16 @@ class SettingsTest(unittest.TestCase):
     """保证错误配置在应用启动前被拒绝。"""
 
     def test_invalid_credentials(self):
-        """缺少令牌或复用只读令牌时不允许启动，错误中不泄露凭据。"""
+        """缺少 JWT 密钥、密钥过短或含空白时不允许启动，错误中不泄露凭据。"""
         with patch.dict(os.environ, {}, clear=True):
-            fields = {"POSTGRES_PASSWORD": uuid4().hex, "READER_API_TOKEN": TOKENS["reader"],
-                      "DESKTOP_API_TOKEN": TOKENS["desktop"]}
-            for value in (None, TOKENS["reader"], "short"):
-                if value:
-                    fields["IOS_API_TOKEN"] = value
+            pw = uuid4().hex
+            for value in (None, "short", "a" * 31 + " "):
+                fields = {"POSTGRES_PASSWORD": pw}
+                if value is not None:
+                    fields["CONSOLE_JWT_SECRET"] = value
                 with self.assertRaises(ValidationError) as error:
                     Settings(_env_file=None, **fields)
-                self.assertNotIn(TOKENS["reader"], str(error.exception))
-                self.assertNotIn(fields["POSTGRES_PASSWORD"], str(error.exception))
+                self.assertNotIn(pw, str(error.exception))
 
 
 class ApiTest(unittest.IsolatedAsyncioTestCase):
@@ -69,16 +69,16 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
         if not database.endswith("_test"):
             raise RuntimeError("需要独立的 *_test 数据库")
         self.enterContext(patch.dict(
-            os.environ, POSTGRES_DB=database, DESKTOP_API_TOKEN=TOKENS["desktop"],
-            IOS_API_TOKEN=TOKENS["ios"], READER_API_TOKEN=TOKENS["reader"],
-            SMART_CATALOG=json.dumps(CATALOG), READ_LIMIT_PER_MINUTE="0",
+            os.environ, POSTGRES_DB=database, CONSOLE_JWT_SECRET=JWT_SECRET, READ_LIMIT_PER_MINUTE="0",
         ))
         await self.enterAsyncContext(app.router.lifespan_context(app))
+        app.state.catalog = load_catalog(CATALOG)
         async with app.state.sessions().bind.begin() as connection:
             await connection.run_sync(Base.metadata.create_all)
+        self.jwt_token, _ = issue_console_jwt(JWT_SECRET, "tester", "Tester", 3600)
         self.client = await self.enterAsyncContext(AsyncClient(
             transport=ASGITransport(app=app), base_url="http://test/api/v1/",
-            headers={"Authorization": "Bearer " + TOKENS["reader"]}))
+            headers={"Authorization": "Bearer " + self.jwt_token}))
         self.sn = uuid4().hex[:12].upper()
         self.imei = str(uuid4().int)[:15]
         rsa_resp = await self.client.get("utils/rsa/public")
@@ -90,10 +90,9 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
         return {"data": encrypt_rsa_chunked(self.public_pem, raw)}
 
     async def post(self, path, data, role="desktop", status=201):
-        """以指定来源加密提交请求并验证 HTTP 状态。"""
-        response = await self.client.post(
-            path, json=self.encrypt_body(data), headers={"Authorization": "Bearer " + TOKENS[role]}
-        )
+        """以指定角色加密提交请求并验证 HTTP 状态。"""
+        headers = {"Authorization": "Bearer " + self.jwt_token} if role == "reader" else {"Authorization": ""}
+        response = await self.client.post(path, json=self.encrypt_body(data), headers=headers)
         self.assertEqual(response.status_code, status, response.text)
         return response.json()
 
@@ -215,14 +214,15 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
         await self.post("device-snapshots/compare", pair, "reader", 409)
 
     async def test_route_permissions(self):
-        """只读令牌不能写入，采集方也不能读取原始快照。"""
+        """查询和运维接口必须携带有效 JWT，未认证或伪造令牌返回 401。"""
         event = snapshot(self.sn)
-        await self.post("device-snapshots", event, "reader", 403)
         self.assertIsNone(await self.post("devices/resolve", {"serial_number": self.sn}, "reader", 200))
         saved = await self.post("device-snapshots", event)
         path = "device-snapshots/" + saved["snapshot_id"]
-        denied = await self.client.get(path, headers={"Authorization": "Bearer " + TOKENS["desktop"]})
-        self.assertEqual(denied.status_code, 403)
+        denied = await self.client.get(path, headers={"Authorization": "Bearer invalid-token"})
+        self.assertEqual(denied.status_code, 401)
+        anonymous = await self.client.get(path, headers={"Authorization": ""})
+        self.assertEqual(anonymous.status_code, 401)
         unauthenticated = await self.client.get(path, headers={"Authorization": ""})
         self.assertEqual(unauthenticated.status_code, 401)
 
@@ -253,8 +253,8 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
         async with app.state.sessions() as session:
             before = await session.scalar(select(func.count()).select_from(OutboxEvent))
         encrypted = self.encrypt_body(data)
-        responses = await asyncio.gather(*(self.client.post("device-snapshots", json=encrypted, headers={
-            "Authorization": "Bearer " + TOKENS["desktop"]}) for _ in range(6)))
+        responses = await asyncio.gather(*(self.client.post(
+            "device-snapshots", json=encrypted, headers={}) for _ in range(6)))
         self.assertEqual(sorted(r.status_code for r in responses), [200] * 5 + [201])
         self.assertEqual(len({r.json()["snapshot_id"] for r in responses}), 1)
         async with app.state.sessions() as session:
@@ -290,10 +290,9 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
         await self.post("inspections", check, "ios", 200)
 
     async def test_inline_snapshot_and_scope(self):
-        """质检自带的读数同事务保存，受限来源不能读档或伪造来源。"""
+        """质检自带的读数同事务保存，未认证请求不能调用只读查询接口。"""
         data = inspection(self.sn, content={"CycleCount": 6})
-        await self.post("inspections", data, "desktop", 403)
-        await self.post("devices/resolve", {"serial_number": self.sn}, status=403)
+        await self.post("devices/resolve", {"serial_number": self.sn}, status=401)
         await self.post("device-snapshots", snapshot(self.sn, wifi_password="exposed"), status=422)
         results = await self.post("inspections/batch", [data, data], "ios", 200)
         self.assertEqual([r["status"] for r in results["items"]], [201, 200])

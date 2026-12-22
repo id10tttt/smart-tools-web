@@ -6,7 +6,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
 
-from app.api.deps import CurrentSource, SessionDep, require_reader
+from app.api.deps import SessionDep, require_reader
 from app.core.rsa_crypto import RsaDecryptionError
 from app.services import attachment as attachment_service
 
@@ -27,7 +27,6 @@ async def create_attachment(
     request: Request,
     response: Response,
     session: SessionDep,
-    source: CurrentSource,
     file: UploadFile = File(...),
     data: str = Form(...),
 ):
@@ -40,6 +39,8 @@ async def create_attachment(
     if not isinstance(payload, dict):
         raise HTTPException(400, "附件元数据格式无效")
 
+    source = str(payload.get("source") or "ios").strip() or "ios"
+    request.state.auth_source = source
     if payload.get("imei"):
         request.state.log_imei = str(payload["imei"])
 

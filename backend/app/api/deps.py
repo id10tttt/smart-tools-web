@@ -1,4 +1,4 @@
-"""路由共享的会话、调用身份（静态令牌 + 控制台 JWT）和请求限制。"""
+"""路由共享的会话、JWT 身份校验和请求限制。"""
 
 from collections.abc import AsyncIterator
 from typing import Annotated, Optional
@@ -10,7 +10,7 @@ from redis.exceptions import RedisError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import MAX_BATCH
-from app.core.security import resolve_source, verify_console_jwt
+from app.core.security import verify_console_jwt
 
 bearer = HTTPBearer(auto_error=False)
 BatchBody = Annotated[list[dict], Field(min_length=1, max_length=MAX_BATCH)]
@@ -26,13 +26,9 @@ async def get_db(request: Request) -> AsyncIterator[AsyncSession]:
 async def authenticate(
     request: Request, credentials: Optional[HTTPAuthorizationCredentials] = Depends(bearer)
 ) -> str:
-    """优先校验内部静态令牌，其次校验内部控制台 JWT。"""
+    """校验内部控制台 JWT，未认证或过期返回 401。"""
     if credentials:
         settings = request.app.state.settings
-        source = resolve_source(credentials.credentials, settings.smart_tokens)
-        if source:
-            request.state.auth_source = source
-            return source
         jwt_payload = verify_console_jwt(settings.jwt_signing_secret, credentials.credentials)
         if jwt_payload:
             request.state.auth_source = f"console:{jwt_payload['sub']}"
@@ -42,9 +38,7 @@ async def authenticate(
 
 
 async def require_reader(request: Request, source: str = Depends(authenticate)) -> str:
-    """允许内部只读令牌与已登录控制台用户查看档案、日志与同步状态。"""
-    if source not in ("reader", "console"):
-        raise HTTPException(403, "无权访问")
+    """仅允许已登录的控制台 JWT 访问档案、日志与同步运维接口。"""
     cache = request.app.state.cache
     limit = request.app.state.settings.read_limit_per_minute
     if cache and limit:
@@ -60,12 +54,4 @@ async def require_reader(request: Request, source: str = Depends(authenticate)) 
     return source
 
 
-async def require_source(source: str = Depends(authenticate)) -> str:
-    """阻止只读令牌与控制台会话直接提交采集设备数据。"""
-    if source in ("reader", "console"):
-        raise HTTPException(403, "无权访问")
-    return source
-
-
 SessionDep = Annotated[AsyncSession, Depends(get_db)]
-CurrentSource = Annotated[str, Depends(require_source)]

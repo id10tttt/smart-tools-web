@@ -1,7 +1,7 @@
 """批量接收设备事件，在同一事务内合并主档并保留历史。"""
 
 from datetime import datetime
-from typing import Union
+from typing import Optional, Union
 from uuid import uuid4
 
 from sqlalchemy import or_, select, text, tuple_
@@ -217,7 +217,7 @@ async def ingest(session: AsyncSession, readings: list[Reading], results: list, 
         results[index] = result
 
 
-async def submit(session: AsyncSession, model, items: list, source: str, catalog: dict,
+async def submit(session: AsyncSession, model, items: list, source: Optional[str], catalog: dict,
                  legacy_ios: bool = False) -> list[dict]:
     """批量逐项校验，数据库提交完成后才确认成功。"""
     results = [None] * len(items)
@@ -225,7 +225,7 @@ async def submit(session: AsyncSession, model, items: list, source: str, catalog
     for index, item in enumerate(items):
         try:
             event = model.model_validate(item)
-            if event.source != source:
+            if source is not None and event.source != source:
                 results[index] = {"status": 403, "error": "source_mismatch"}
                 continue
             readings.append(Reading.parse(index, event, legacy_ios=legacy_ios))

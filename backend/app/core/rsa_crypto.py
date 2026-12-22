@@ -50,15 +50,24 @@ def encrypt_hybrid_envelope(public_key_pem: str, plaintext: bytes) -> dict:
 class RsaKeyManager:
     """加载或生成 FastAPI 自有 2048 位 RSA 密钥对，用于对外下发公钥并解密所有 POST 请求。"""
 
-    def __init__(self, private_key_pem: Optional[str] = None, private_key_file: Optional[Path] = None):
-        if private_key_file is not None:
+    def __init__(
+        self,
+        private_key_pem: Optional[str] = None,
+        private_key_file: Optional[Path] = None,
+        passphrase: Optional[str] = None,
+    ):
+        pwd = passphrase or None
+        if private_key_file is not None and private_key_file.is_file():
             pem_text = private_key_file.read_text(encoding="utf-8")
-            self._key = RSA.import_key(pem_text)
+            self._key = RSA.import_key(pem_text, passphrase=pwd)
         elif private_key_pem:
             pem_text = private_key_pem.replace("\\n", "\n")
-            self._key = RSA.import_key(pem_text)
+            self._key = RSA.import_key(pem_text, passphrase=pwd)
         else:
-            logger.warning("未配置 RSA_PRIVATE_KEY，已自动生成临时 2048 位密钥对（多副本部署请配置固定私钥）")
+            logger.warning(
+                "未找到 RSA 私钥文件 (%s)，已自动生成临时 2048 位密钥对（生产环境请先执行 backend/certs/generate_keys.sh）",
+                private_key_file or "未配置",
+            )
             self._key = RSA.generate(2048)
 
         if self._key.size_in_bits() < 2048:

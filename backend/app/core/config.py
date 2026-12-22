@@ -1,6 +1,5 @@
 """服务配置由运行环境提供。"""
 
-import hashlib
 from pathlib import Path
 from typing import Optional, Self
 
@@ -89,20 +88,15 @@ class ServiceSettings(BaseSettings):
 
 
 class Settings(ServiceSettings):
-    """API 专用调用凭据、RSA 密钥、对象存储、商品字典和读取限制。"""
+    """API 专用 JWT 密钥、RSA 私钥、对象存储和读取限制。"""
 
-    DESKTOP_API_TOKEN: str = Field(repr=False, min_length=32)
-    IOS_API_TOKEN: str = Field(repr=False, min_length=32)
-    READER_API_TOKEN: str = Field(repr=False, min_length=32)
-    smart_catalog: Optional[dict] = None
-    smart_catalog_file: Optional[Path] = None
+    CONSOLE_JWT_SECRET: str = Field(repr=False, min_length=32)
+    CONSOLE_JWT_EXPIRE_SECONDS: int = Field(default=43200, ge=300, le=604800)
     read_limit_per_minute: int = Field(default=0, ge=0)
 
     RSA_PRIVATE_KEY: Optional[str] = Field(default=None, repr=False)
     RSA_PRIVATE_KEY_FILE: Optional[Path] = None
-
-    CONSOLE_JWT_SECRET: Optional[str] = Field(default=None, repr=False)
-    CONSOLE_JWT_EXPIRE_SECONDS: int = Field(default=43200, ge=300, le=604800)
+    RSA_ENCRYPT_PWD: Optional[str] = Field(default=None, repr=False)
 
     COS_SECRET_ID: Optional[str] = Field(default=None, repr=False)
     COS_SECRET_KEY: Optional[str] = Field(default=None, repr=False)
@@ -114,32 +108,20 @@ class Settings(ServiceSettings):
     COS_URL_EXPIRE_SECONDS: int = Field(default=900, ge=60, le=86400)
 
     @property
-    def smart_tokens(self) -> dict[str, str]:
-        """保留已有来源名称，确保事件去重和读写权限兼容。"""
-        return {
-            "desktop": self.DESKTOP_API_TOKEN,
-            "ios": self.IOS_API_TOKEN,
-            "reader": self.READER_API_TOKEN,
-        }
-
-    @property
     def cos_configured(self) -> bool:
         """腾讯云 COS 四项核心参数全部配置后才启用对象存储。"""
         return all((self.COS_SECRET_ID, self.COS_SECRET_KEY, self.COS_REGION, self.COS_BUCKET))
 
     @property
     def jwt_signing_secret(self) -> str:
-        """优先使用显式配置的控制台 JWT 密钥，未配置时从只读令牌派生。"""
-        if self.CONSOLE_JWT_SECRET:
-            return self.CONSOLE_JWT_SECRET
-        return hashlib.sha256(f"smart-tools-console:{self.READER_API_TOKEN}".encode()).hexdigest()
+        """返回控制台 JWT 签名密钥。"""
+        return self.CONSOLE_JWT_SECRET
 
     @model_validator(mode="after")
-    def validate_tokens(self) -> Self:
-        """禁止不同调用方共享令牌、凭据含空白或 COS 参数只配置一半。"""
-        tokens = self.smart_tokens.values()
-        if len(set(tokens)) != len(tokens) or any(any(c.isspace() for c in token) for token in tokens):
-            raise ValueError("调用令牌必须互不相同且不能包含空白字符")
+    def validate_security(self) -> Self:
+        """校验 JWT 密钥不含空白且 COS 四项参数完整。"""
+        if any(c.isspace() for c in self.CONSOLE_JWT_SECRET):
+            raise ValueError("CONSOLE_JWT_SECRET 不能包含空白字符")
         cos_fields = (self.COS_SECRET_ID, self.COS_SECRET_KEY, self.COS_REGION, self.COS_BUCKET)
         if any(cos_fields) and not all(cos_fields):
             raise ValueError("COS_SECRET_ID、COS_SECRET_KEY、COS_REGION 和 COS_BUCKET 必须同时配置")

@@ -1,4 +1,4 @@
-"""兼容已认证中转方提供的桌面明文业务对象和 iOS 原始上传结构。"""
+"""兼容桌面业务对象和 iOS 原始上传结构（外层由全局中间件强制 RSA 解密）。"""
 
 import json
 from typing import Optional
@@ -8,7 +8,7 @@ from fastapi import APIRouter, HTTPException, Request, Response
 from pydantic import ConfigDict, Field
 from sqlmodel import SQLModel
 
-from app.api.deps import CurrentSource, SessionDep
+from app.api.deps import SessionDep
 from app.models.device_inspection import InspectionInput, Report
 from app.models.device_snapshot import SnapshotInput
 from app.services.device_ingest import submit
@@ -40,8 +40,10 @@ class DesktopUpload(SQLModel):
 
 
 @router.post("/desktop")
-async def desktop(body: DesktopUpload, request: Request, session: SessionDep, source: CurrentSource):
+async def desktop(body: DesktopUpload, request: Request, session: SessionDep):
     """保留桌面队列原始事件号和成功确认格式。"""
+    source = "desktop"
+    request.state.auth_source = source
     data = body.model_dump(mode="json", exclude_none=True)
     data.update(source=source, event_type="device_read" if body.device_snapshot is not None else "activation")
     data["extensions"] = {key: value for key, value in body.extensions.items()
@@ -53,8 +55,10 @@ async def desktop(body: DesktopUpload, request: Request, session: SessionDep, so
 
 
 @router.post("/ios")
-async def ios(body: IOSUpload, request: Request, response: Response, session: SessionDep, source: CurrentSource):
+async def ios(body: IOSUpload, request: Request, response: Response, session: SessionDep):
     """用报告编号分组，按实际内容区分重测版本，避免重新序列化制造重复历史。"""
+    source = "ios"
+    request.state.auth_source = source
     report_id = body.report.report_id
     if not report_id:
         raise HTTPException(422, "缺少 report_id")

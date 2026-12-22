@@ -19,7 +19,6 @@ from app.api.main import api_router
 from app.core.config import API_V1_STR, MAX_ATTACHMENT_BODY, MAX_BODY, Settings
 from app.core.db import session_factory
 from app.core.rsa_crypto import RsaDecryptionError, RsaKeyManager
-from app.services.catalog import load_catalog
 from app.services.cos_storage import CosStorage
 from app.services.request_log import record_request_log
 
@@ -46,12 +45,11 @@ async def lifespan(app: FastAPI):
     """启动时校验运行配置并初始化进程内共享资源。"""
     settings = Settings()
     app.state.settings = settings
-    app.state.rsa = RsaKeyManager(settings.RSA_PRIVATE_KEY, settings.RSA_PRIVATE_KEY_FILE)
+    app.state.rsa = RsaKeyManager(
+        settings.RSA_PRIVATE_KEY, settings.RSA_PRIVATE_KEY_FILE, settings.RSA_ENCRYPT_PWD
+    )
     app.state.cos = CosStorage(settings) if settings.cos_configured else None
-    catalog = settings.smart_catalog
-    if settings.smart_catalog_file:
-        catalog = json.loads(settings.smart_catalog_file.read_text(encoding="utf-8"))
-    app.state.catalog = load_catalog(catalog) if catalog is not None else {}
+    app.state.catalog = {}
     cache = Redis.from_url(settings.redis_url, socket_connect_timeout=0.3, socket_timeout=0.3,
                            decode_responses=True) if settings.redis_url else None
     app.state.cache = cache

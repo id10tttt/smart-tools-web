@@ -14,11 +14,12 @@ from pydantic import ValidationError
 
 from app.core.config import MAX_ATTACHMENT_BODY, MAX_BODY, ServiceSettings, Settings
 from app.core.rsa_crypto import RsaKeyManager, encrypt_hybrid_envelope, encrypt_rsa_chunked
+from app.core.security import issue_console_jwt
 from app.main import app
 from app.models import Base
 from app.services.erp_sync import MAX_ATTEMPTS, drain_erp_sync
 
-TOKENS = {name: uuid4().hex for name in ("desktop", "ios", "reader")}
+JWT_SECRET = uuid4().hex + uuid4().hex
 
 
 class FakeCosStorage:
@@ -48,9 +49,7 @@ class CosSettingsTest(unittest.TestCase):
                 Settings(
                     _env_file=None,
                     POSTGRES_PASSWORD=uuid4().hex,
-                    DESKTOP_API_TOKEN=TOKENS["desktop"],
-                    IOS_API_TOKEN=TOKENS["ios"],
-                    READER_API_TOKEN=TOKENS["reader"],
+                    CONSOLE_JWT_SECRET=JWT_SECRET,
                     COS_SECRET_ID="AKIDtest",
                     COS_BUCKET="demo-1250000000",
                 )
@@ -70,9 +69,7 @@ class AttachmentAndErpSyncTest(unittest.IsolatedAsyncioTestCase):
         self.enterContext(patch.dict(
             os.environ,
             POSTGRES_DB=database,
-            DESKTOP_API_TOKEN=TOKENS["desktop"],
-            IOS_API_TOKEN=TOKENS["ios"],
-            READER_API_TOKEN=TOKENS["reader"],
+            CONSOLE_JWT_SECRET=JWT_SECRET,
             ERP_BASE_URL="https://erp.example.test",
             READ_LIMIT_PER_MINUTE="0",
         ))
@@ -81,10 +78,11 @@ class AttachmentAndErpSyncTest(unittest.IsolatedAsyncioTestCase):
         app.state.cos = self.cos
         async with app.state.sessions().bind.begin() as connection:
             await connection.run_sync(Base.metadata.create_all)
+        self.jwt_token, _ = issue_console_jwt(JWT_SECRET, "tester", "Tester", 3600)
         self.client = await self.enterAsyncContext(AsyncClient(
             transport=ASGITransport(app=app),
             base_url="http://test/api/v1/",
-            headers={"Authorization": "Bearer " + TOKENS["reader"]},
+            headers={"Authorization": "Bearer " + self.jwt_token},
         ))
         self.sn = uuid4().hex[:12].upper()
         self.imei = str(uuid4().int)[:15]
@@ -105,7 +103,7 @@ class AttachmentAndErpSyncTest(unittest.IsolatedAsyncioTestCase):
         plain_resp = await self.client.post(
             "devices/resolve",
             json={"imei": self.imei},
-            headers={"Authorization": "Bearer " + TOKENS["reader"]},
+            headers={"Authorization": "Bearer " + self.jwt_token},
         )
         self.assertEqual(plain_resp.status_code, 400)
         self.assertEqual(plain_resp.json()["error"], "encryption_required")
@@ -113,7 +111,7 @@ class AttachmentAndErpSyncTest(unittest.IsolatedAsyncioTestCase):
         hybrid_resp = await self.client.post(
             "devices/resolve",
             json=self.encrypt_hybrid({"imei": self.imei, "timestamp": int(time.time() * 1000)}),
-            headers={"Authorization": "Bearer " + TOKENS["reader"]},
+            headers={"Authorization": "Bearer " + self.jwt_token},
         )
         self.assertEqual(hybrid_resp.status_code, 200)
         self.assertIsNone(hybrid_resp.json())
@@ -135,7 +133,7 @@ class AttachmentAndErpSyncTest(unittest.IsolatedAsyncioTestCase):
         insp_resp = await self.client.post(
             "client/ios",
             json=self.encrypt_json(ios_payload),
-            headers={"Authorization": "Bearer " + TOKENS["ios"]},
+            headers={},
         )
         self.assertEqual(insp_resp.status_code, 201, insp_resp.text)
         insp_data = insp_resp.json()
@@ -159,7 +157,7 @@ class AttachmentAndErpSyncTest(unittest.IsolatedAsyncioTestCase):
             "attachments",
             data={"data": enc_meta},
             files={"file": ("sample.jpg", image_bytes, "image/jpeg")},
-            headers={"Authorization": "Bearer " + TOKENS["ios"]},
+            headers={},
         )
         self.assertEqual(upload_resp.status_code, 201, upload_resp.text)
         att = upload_resp.json()
@@ -173,7 +171,7 @@ class AttachmentAndErpSyncTest(unittest.IsolatedAsyncioTestCase):
             "attachments",
             data={"data": enc_meta},
             files={"file": ("sample.jpg", image_bytes, "image/jpeg")},
-            headers={"Authorization": "Bearer " + TOKENS["ios"]},
+            headers={},
         )
         self.assertEqual(replay.status_code, 200)
         self.assertTrue(replay.json()["duplicate"])
@@ -182,7 +180,7 @@ class AttachmentAndErpSyncTest(unittest.IsolatedAsyncioTestCase):
             "attachments",
             data={"data": enc_meta},
             files={"file": ("sample.jpg", b"different-bytes", "image/jpeg")},
-            headers={"Authorization": "Bearer " + TOKENS["ios"]},
+            headers={},
         )
         self.assertEqual(conflict.status_code, 409)
 
@@ -220,7 +218,7 @@ class AttachmentAndErpSyncTest(unittest.IsolatedAsyncioTestCase):
             "devices/resolve",
             content=b"{}",
             headers={
-                "Authorization": "Bearer " + TOKENS["reader"],
+                "Authorization": "Bearer " + self.jwt_token,
                 "Content-Type": "application/json",
                 "Content-Length": str(MAX_BODY + 1),
             },
@@ -231,7 +229,6 @@ class AttachmentAndErpSyncTest(unittest.IsolatedAsyncioTestCase):
             "attachments",
             content=b"x",
             headers={
-                "Authorization": "Bearer " + TOKENS["ios"],
                 "Content-Length": str(MAX_ATTACHMENT_BODY + 1),
             },
         )
@@ -301,7 +298,7 @@ class AttachmentAndErpSyncTest(unittest.IsolatedAsyncioTestCase):
             resp = await self.client.post(
                 "client/ios",
                 json=self.encrypt_json(ios_payload),
-                headers={"Authorization": "Bearer " + TOKENS["ios"]},
+                headers={},
             )
             self.assertEqual(resp.status_code, 201)
             inspection_uuid = resp.json()["inspection_id"]
