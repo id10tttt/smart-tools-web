@@ -28,6 +28,10 @@ cp -n .env.example .env
 | SMART_CATALOG | 可选的版本化商品字典 JSON。缺省时仅保存原始机型、颜色代码和容量，映射状态为 unmapped |
 | SMART_CATALOG_FILE | 可选的只读字典文件路径，优先于 SMART_CATALOG。支持 ERP 导出响应或其 data 对象 |
 | READ_LIMIT_PER_MINUTE | 内部 reader 令牌共享的每分钟读请求上限，默认 0 表示关闭。Redis 故障时允许内部读取回源 |
+| COS_SECRET_ID、COS_SECRET_KEY、COS_REGION、COS_BUCKET | 腾讯云 COS 标准配置，四项齐全后启用附件存储（上限 50MB）；全部留空时禁用附件上传 |
+| COS_PREFIX、COS_SCHEME、COS_URL_EXPIRE_SECONDS | 可选 COS 路径前缀（默认 attachments）、协议（默认 https）与临时签名链接有效期（默认 900 秒） |
+| ERP_REPORT_URL、ERP_API_TOKEN | 可选 ERP 质检报告同步地址与 Bearer 凭据；留空时不外发，仅保留待同步队列 |
+| ERP_SYNC_TIMEOUT_SECONDS、ERP_SYNC_RATE_LIMIT | ERP 同步请求超时（默认 30 秒）与 Celery 限流速率（默认 30/m） |
 
 ## 直接运行 API
 
@@ -73,7 +77,7 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 ## 接入约定
 
 - 设计稿 4.1 和 4.2 的 JSON 分别提交到 POST /api/v1/device-snapshots 和 POST /api/v1/inspections。双卡设备支持任一 IMEI 反查。默认厂商和类别为 Apple 与 iPhone，其他设备需在读取和查询时一致提供 Manufacturer、DeviceClass 或查询字段 manufacturer、device_class。
-- 请求携带 Content-Length，每次最多 2 MiB。写入路径追加 /batch 后直接提交由 1 至 100 个对象组成的数组，按原顺序读取 items 中每项的 status。整个事务失败时不确认任何成功项。重试保留原来源、event_id 和内容。
+- 请求携带 Content-Length，普通 JSON 接口每次最多 10 MiB，附件上传接口（POST /api/v1/attachments）单文件最多 50 MiB（仅存 COS，PostgreSQL 只保存设备关联元数据，不向 ERP 同步附件）。写入路径追加 /batch 后直接提交由 1 至 100 个对象组成的数组，按原顺序读取 items 中每项的 status。整个事务失败时不确认任何成功项。重试保留原来源、event_id 和内容。
 - 质检使用稳定 inspection_id。引用已有采集需同时提交 snapshot_source 和 snapshot_event_id，尚未到达时标记 pending_snapshot。若无引用且有独立 content，则同事务生成专属快照，时间取质检完成时间。完成质检与项目通过分开记录，未明确结论归入 unknown。
 - 仅上传允许归档的业务字段。发送端应剔除 Wi-Fi、认证凭据和原始系统日志，接口拒绝已知敏感键。不要在自由文本中包含敏感内容。
 - POST /api/v1/devices/resolve 接收单个标识对象，POST /api/v1/devices/batch-query 接收对象数组。未命中返回 null。GET /api/v1/devices/{uuid}?sources=true 可查看字段来源。历史列表通过 limit 和上一次的 next_cursor 翻页，将其作为 cursor 参数传回。
@@ -96,10 +100,17 @@ python -m uvicorn app.main:app --host 127.0.0.1 --port 8000
 
 | 请求 | 返回 |
 | --- | --- |
-| GET /api/v1/devices/{uuid}/timeline | 合并采集、质检和部件变化，使用 limit 与 cursor 翻页 |
+| GET /api/v1/devices?imei=...&sn=... | 按 IMEI 或 SN 直接读取设备主档 |
+| GET /api/v1/devices/lifecycle?imei=...&sn=... | 按 IMEI 或 SN 一步读取设备主档、数量汇总及完整生命周期时间线 |
+| GET /api/v1/devices/{uuid}/timeline | 合并采集、质检、附件和部件变化，使用 limit 与 cursor 翻页 |
+| GET /api/v1/devices/{uuid}/attachments | 分页读取设备关联附件，可选 include_url=true 返回 COS 短期预签名链接 |
+| GET /api/v1/inspections/{uuid}/attachments | 分页读取质检报告关联附件 |
+| POST /api/v1/attachments | 流式上传不超过 50 MiB 附件至 COS，按 IMEI/SN 关联设备，支持 attachment_id 幂等 |
+| GET /api/v1/attachments/{uuid} / DELETE /api/v1/attachments/{uuid} | 查询单个附件元数据（可选签名链接）或逻辑删除索引 |
 | GET /api/v1/devices/{uuid}/component-changes | 电池、主板、前后摄像头在不同实际时间的相邻有效读数变化。跳过缺失值，补传后按时间重算，不推断维修原因 |
 | POST /api/v1/device-snapshots/compare | 请求体含 previous、current 两个快照 UUID。相同设备按方向返回 changed、same 或 missing。只比较保存的结构化属性，跨设备返回 409 |
 | GET /api/v1/operations/backlog | 待执行、运行和失败任务数量及最早创建时间 |
+| GET /api/v1/operations/erp-sync / POST /api/v1/operations/erp-sync/{uuid}/retry | 查看质检报告向 ERP 同步的队列状态明细，或手动重置指定质检报告立即重推 |
 
 ## 独立部署
 

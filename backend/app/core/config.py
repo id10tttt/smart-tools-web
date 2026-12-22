@@ -10,7 +10,9 @@ from sqlalchemy.engine import URL
 
 API_V1_STR = "/api/v1"
 MAX_BATCH = 100
-MAX_BODY = 2 * 1024 * 1024
+MAX_BODY = 10 * 1024 * 1024
+MAX_ATTACHMENT_SIZE = 50 * 1024 * 1024
+MAX_ATTACHMENT_BODY = MAX_ATTACHMENT_SIZE + 2 * 1024 * 1024
 
 
 class ServiceSettings(BaseSettings):
@@ -33,6 +35,11 @@ class ServiceSettings(BaseSettings):
     REDIS_HOST: Optional[str] = None
     REDIS_PORT: int = Field(default=6379, ge=1, le=65535)
     REDIS_DB: int = Field(default=0, ge=0)
+
+    ERP_REPORT_URL: Optional[str] = None
+    ERP_API_TOKEN: Optional[str] = Field(default=None, repr=False)
+    ERP_SYNC_TIMEOUT_SECONDS: float = Field(default=30.0, gt=0, le=300)
+    ERP_SYNC_RATE_LIMIT: str = "30/m"
 
     @property
     def database_url(self) -> str:
@@ -57,7 +64,7 @@ class ServiceSettings(BaseSettings):
 
 
 class Settings(ServiceSettings):
-    """API 专用调用凭据、商品字典和读取限制。"""
+    """API 专用调用凭据、对象存储、商品字典和读取限制。"""
 
     DESKTOP_API_TOKEN: str = Field(repr=False, min_length=32)
     IOS_API_TOKEN: str = Field(repr=False, min_length=32)
@@ -65,6 +72,15 @@ class Settings(ServiceSettings):
     smart_catalog: Optional[dict] = None
     smart_catalog_file: Optional[Path] = None
     read_limit_per_minute: int = Field(default=0, ge=0)
+
+    COS_SECRET_ID: Optional[str] = Field(default=None, repr=False)
+    COS_SECRET_KEY: Optional[str] = Field(default=None, repr=False)
+    COS_REGION: Optional[str] = None
+    COS_BUCKET: Optional[str] = None
+    COS_TOKEN: Optional[str] = Field(default=None, repr=False)
+    COS_PREFIX: str = "attachments"
+    COS_SCHEME: str = "https"
+    COS_URL_EXPIRE_SECONDS: int = Field(default=900, ge=60, le=86400)
 
     @property
     def smart_tokens(self) -> dict[str, str]:
@@ -75,10 +91,20 @@ class Settings(ServiceSettings):
             "reader": self.READER_API_TOKEN,
         }
 
+    @property
+    def cos_configured(self) -> bool:
+        """腾讯云 COS 四项核心参数全部配置后才启用对象存储。"""
+        return all((self.COS_SECRET_ID, self.COS_SECRET_KEY, self.COS_REGION, self.COS_BUCKET))
+
     @model_validator(mode="after")
     def validate_tokens(self) -> Self:
-        """禁止不同调用方共享令牌或使用含空白的凭据。"""
+        """禁止不同调用方共享令牌、凭据含空白或 COS 参数只配置一半。"""
         tokens = self.smart_tokens.values()
         if len(set(tokens)) != len(tokens) or any(any(c.isspace() for c in token) for token in tokens):
             raise ValueError("调用令牌必须互不相同且不能包含空白字符")
+        cos_fields = (self.COS_SECRET_ID, self.COS_SECRET_KEY, self.COS_REGION, self.COS_BUCKET)
+        if any(cos_fields) and not all(cos_fields):
+            raise ValueError("COS_SECRET_ID、COS_SECRET_KEY、COS_REGION 和 COS_BUCKET 必须同时配置")
+        if self.COS_SCHEME not in ("http", "https"):
+            raise ValueError("COS_SCHEME 仅支持 http 或 https")
         return self

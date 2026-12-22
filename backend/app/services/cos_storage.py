@@ -1,0 +1,81 @@
+"""腾讯云 COS 对象存储封装，使用标准密钥配置并支持私有读预签名访问。"""
+
+import asyncio
+import logging
+import re
+from datetime import UTC, datetime
+from pathlib import Path
+from typing import Optional
+from uuid import UUID
+
+from qcloud_cos import CosConfig, CosS3Client
+
+from app.core.config import Settings
+
+logger = logging.getLogger(__name__)
+SAFE_SEGMENT = re.compile(r"[^a-zA-Z0-9._-]+")
+SAFE_EXT = re.compile(r"^\.[a-zA-Z0-9]{1,10}$")
+
+
+def sanitize_filename(filename: Optional[str]) -> str:
+    """保留安全的文件名用于展示，防止路径穿越和空字节。"""
+    raw = Path((filename or "attachment").replace("\x00", "")).name.strip()
+    cleaned = SAFE_SEGMENT.sub("_", raw).strip("._")
+    return cleaned[:180] or "attachment"
+
+
+def build_object_key(
+    prefix: str, category: str, captured_at: datetime, device_uuid: UUID, attachment_uuid: UUID, filename: str
+) -> str:
+    """按类别、日期和设备组织对象路径，避免热分区并便于生命周期归档。"""
+    base = prefix.strip("/")
+    safe_category = SAFE_SEGMENT.sub("_", category.strip().lower()).strip("._") or "general"
+    ext = Path(filename).suffix.lower()
+    if not SAFE_EXT.match(ext):
+        ext = ""
+    day = captured_at.astimezone(UTC).strftime("%Y/%m/%d")
+    parts = [part for part in (base, safe_category, day, str(device_uuid), f"{attachment_uuid}{ext}") if part]
+    return "/".join(parts)
+
+
+class CosStorage:
+    """封装腾讯云 COS 同步 SDK，在异步接口中通过线程池执行文件上传与删除。"""
+
+    def __init__(self, settings: Settings):
+        self.bucket = settings.COS_BUCKET
+        self.prefix = settings.COS_PREFIX
+        self.default_expires = settings.COS_URL_EXPIRE_SECONDS
+        config = CosConfig(
+            Region=settings.COS_REGION,
+            SecretId=settings.COS_SECRET_ID,
+            SecretKey=settings.COS_SECRET_KEY,
+            Token=settings.COS_TOKEN,
+            Scheme=settings.COS_SCHEME,
+        )
+        self.client = CosS3Client(config)
+
+    async def upload_file(self, object_key: str, file_path: Path, content_type: str) -> None:
+        """从本地临时文件流式/分片上传至 COS，避免大文件占满进程内存。"""
+        await asyncio.to_thread(
+            self.client.upload_file,
+            Bucket=self.bucket,
+            Key=object_key,
+            LocalFilePath=str(file_path),
+            ContentType=content_type,
+        )
+
+    def presign_get_url(self, object_key: str, expires: Optional[int] = None) -> str:
+        """为私有 Bucket 对象签发短期临时下载链接。"""
+        return self.client.get_presigned_url(
+            Method="GET",
+            Bucket=self.bucket,
+            Key=object_key,
+            Expired=expires or self.default_expires,
+        )
+
+    async def delete_object(self, object_key: str) -> None:
+        """入库失败时补偿清理已上传对象，不掩盖主异常。"""
+        try:
+            await asyncio.to_thread(self.client.delete_object, Bucket=self.bucket, Key=object_key)
+        except Exception:
+            logger.warning("COS 补偿删除对象失败 key=%s", object_key)

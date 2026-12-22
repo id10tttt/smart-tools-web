@@ -1,19 +1,69 @@
-"""设备识别、主档和历史列表。"""
+"""设备识别、主档、附件和生命周期查询。"""
 
 from typing import Annotated, Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import Field
 
 from app.api.deps import Limit, SessionDep, require_reader
 from app.core.config import MAX_BATCH
 from app.models import Inspection, Snapshot
 from app.models.device_identifier import Identity
+from app.services import attachment as attachment_service
 from app.services import device_query
 from app.services.timeline import timeline
 
 router = APIRouter(prefix="/devices", tags=["devices"], dependencies=[Depends(require_reader)])
+
+
+def _build_identity(
+    imei: Optional[str], sn: Optional[str], manufacturer: str, device_class: str
+) -> Identity:
+    """将查询参数规范化为设备标识，参数无效时返回 422。"""
+    try:
+        return Identity(
+            imei=imei or None,
+            serial_number=sn or None,
+            manufacturer=manufacturer,
+            device_class=device_class,
+        )
+    except ValueError as error:
+        raise HTTPException(422, str(error)) from error
+
+
+@router.get("")
+async def lookup_device(
+    session: SessionDep,
+    imei: Optional[str] = None,
+    sn: Optional[str] = None,
+    manufacturer: str = "Apple",
+    device_class: str = "iPhone",
+    sources: bool = False,
+):
+    """按 IMEI 或 SN 直接查询设备主档，未命中返回 404。"""
+    identity = _build_identity(imei, sn, manufacturer, device_class)
+    _, data = await device_query.find_by_identity(session, identity, sources=sources)
+    return data
+
+
+@router.get("/lifecycle")
+async def device_lifecycle(
+    session: SessionDep,
+    imei: Optional[str] = None,
+    sn: Optional[str] = None,
+    manufacturer: str = "Apple",
+    device_class: str = "iPhone",
+    limit: Limit = 30,
+    cursor: Optional[str] = None,
+    sources: bool = False,
+):
+    """按 IMEI 或 SN 一步查询设备主档、记录汇总及完整生命周期时间线。"""
+    identity = _build_identity(imei, sn, manufacturer, device_class)
+    row, data = await device_query.find_by_identity(session, identity, sources=sources)
+    summary = await device_query.device_counts(session, row.id)
+    events = await timeline(session, row.uuid, limit, cursor)
+    return {"device": data, "summary": summary, "timeline": events}
 
 
 @router.post("/resolve")
@@ -46,9 +96,31 @@ async def inspection_history(uuid: UUID, session: SessionDep, limit: Limit = 30,
     return await device_query.history(session, Inspection, uuid, limit, cursor)
 
 
+@router.get("/{uuid}/attachments")
+async def attachment_history(
+    uuid: UUID,
+    request: Request,
+    session: SessionDep,
+    limit: Limit = 30,
+    cursor: Optional[str] = None,
+    category: Optional[str] = None,
+    include_url: bool = False,
+):
+    """分页读取设备关联附件列表，按需附带短期 COS 预签名链接。"""
+    return await attachment_service.list_attachments(
+        session,
+        request.app.state.cos,
+        device_uuid=uuid,
+        limit=limit,
+        cursor=cursor,
+        category=category,
+        include_url=include_url,
+    )
+
+
 @router.get("/{uuid}/timeline")
 async def device_timeline(uuid: UUID, session: SessionDep, limit: Limit = 30, cursor: Optional[str] = None):
-    """合并查询采集、质检和部件变化。"""
+    """合并查询采集、质检、附件和部件变化。"""
     return await timeline(session, uuid, limit, cursor)
 
 

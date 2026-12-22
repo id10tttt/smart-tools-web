@@ -8,7 +8,7 @@ from sqlalchemy import or_, select, text, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer, load_only
 
-from app.models import Device, Inspection, OutboxEvent, Snapshot
+from app.models import Device, ErpSyncJob, Inspection, OutboxEvent, Snapshot
 from app.models.device_inspection import InspectionInput
 from app.models.device_snapshot import SnapshotInput
 from app.services.device_attribute import map_product, merge_attributes
@@ -188,6 +188,8 @@ class Batch:
                 device.latest_grade = row.grade
                 device.latest_inspection_status = row.status
             session.add(OutboxEvent(event_type=row.__tablename__, aggregate_id=row.id, revision=1))
+            if isinstance(row, Inspection):
+                session.add(ErpSyncJob(inspection_id=row.id, status="pending"))
 
 
 async def ingest(session: AsyncSession, readings: list[Reading], results: list, catalog: dict) -> None:

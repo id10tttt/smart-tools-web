@@ -1,11 +1,13 @@
-"""质检上报与详情查询。"""
+"""质检上报、详情与关联附件查询。"""
 
+from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request, Response
 
-from app.api.deps import BatchBody, CurrentSource, SessionDep, require_reader
+from app.api.deps import BatchBody, CurrentSource, Limit, SessionDep, require_reader
 from app.models.device_inspection import Inspection, InspectionInput
+from app.services import attachment as attachment_service
 from app.services.device_ingest import submit
 from app.services.device_query import detail
 
@@ -33,3 +35,23 @@ async def inspections(body: BatchBody, request: Request, session: SessionDep, so
 async def inspection_detail(uuid: UUID, session: SessionDep):
     """读取指定质检记录。"""
     return await detail(session, Inspection, uuid)
+
+
+@router.get("/{uuid}/attachments", dependencies=[Depends(require_reader)])
+async def inspection_attachments(
+    uuid: UUID,
+    request: Request,
+    session: SessionDep,
+    limit: Limit = 30,
+    cursor: Optional[str] = None,
+    include_url: bool = False,
+):
+    """分页读取指定质检记录的关联附件。"""
+    return await attachment_service.list_attachments(
+        session,
+        request.app.state.cos,
+        inspection_uuid=uuid,
+        limit=limit,
+        cursor=cursor,
+        include_url=include_url,
+    )

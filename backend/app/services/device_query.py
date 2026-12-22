@@ -9,7 +9,7 @@ from sqlalchemy import func, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer
 
-from app.models import Device, Inspection, OutboxEvent, Snapshot
+from app.models import Attachment, Device, ErpSyncJob, Inspection, OutboxEvent, Snapshot
 from app.models.device_identifier import Identity
 from app.models.device_inspection import InspectionItem
 from app.services.device_identity import find_identifiers
@@ -69,7 +69,53 @@ async def detail(session: AsyncSession, model, uuid: UUID) -> dict:
             data["items_status"] = "done" if data["items"] else "unknown"
     if model is Inspection and record.snapshot_id:
         data["snapshot_id"] = await session.scalar(select(Snapshot.uuid).where(Snapshot.id == record.snapshot_id))
+    if model is Inspection:
+        sync_job = await session.scalar(select(ErpSyncJob).where(ErpSyncJob.inspection_id == record.id))
+        if sync_job:
+            data["erp_sync"] = {
+                "status": sync_job.status,
+                "retry_count": sync_job.retry_count,
+                "http_status": sync_job.http_status,
+                "synced_at": sync_job.synced_at,
+                "last_error": sync_job.last_error,
+            }
+        else:
+            data["erp_sync"] = None
     return data
+
+
+async def find_by_identity(session: AsyncSession, identity: Identity, sources: bool = False) -> tuple[Device, dict]:
+    """按 IMEI 或 SN 直接定位设备记录，未命中返回 404。"""
+    identifiers = await find_identifiers(session, identity.keys())
+    owners = {(i.namespace, i.identifier_type, i.identifier_value): i.device_id for i in identifiers}
+    matches = {owners.get(key) for key in identity.keys()}
+    device_id = matches.pop() if len(matches) == 1 else None
+    if device_id is None:
+        raise HTTPException(404, "设备不存在")
+    row = await session.scalar(select(Device).where(Device.id == device_id))
+    if not row:
+        raise HTTPException(404, "设备不存在")
+    return row, profile(row, sources)
+
+
+async def device_counts(session: AsyncSession, device_id: int) -> dict:
+    """汇总设备的快照、质检和有效附件数量。"""
+    snapshots_count = await session.scalar(
+        select(func.count()).select_from(Snapshot).where(Snapshot.device_id == device_id)
+    )
+    inspections_count = await session.scalar(
+        select(func.count()).select_from(Inspection).where(Inspection.device_id == device_id)
+    )
+    attachments_count = await session.scalar(
+        select(func.count()).select_from(Attachment).where(
+            Attachment.device_id == device_id, Attachment.deleted_at.is_(None)
+        )
+    )
+    return {
+        "snapshots_count": snapshots_count or 0,
+        "inspections_count": inspections_count or 0,
+        "attachments_count": attachments_count or 0,
+    }
 
 
 async def backlog(session: AsyncSession) -> list[dict]:

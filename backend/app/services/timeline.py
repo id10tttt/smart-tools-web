@@ -41,6 +41,11 @@ FROM device_snapshots WHERE device_id = :device
 UNION ALL
 SELECT completed_at, 'inspection', id, '', uuid, jsonb_build_object('grade', grade, 'counts', counts)
 FROM device_inspections WHERE device_id = :device
+UNION ALL
+SELECT captured_at, 'attachment', id, category, uuid,
+       jsonb_build_object('category', category, 'filename', filename,
+                          'content_type', content_type, 'size_bytes', size_bytes)
+FROM device_attachments WHERE device_id = :device AND deleted_at IS NULL
 """
 
 

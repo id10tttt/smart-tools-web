@@ -2,9 +2,20 @@
 
 from .base import Base
 from .device import Device
+from .device_attachment import Attachment
 from .device_identifier import Identifier
 from .device_inspection import Inspection
 from .device_snapshot import Snapshot
+from .erp_sync import ErpSyncJob
 from .outbox_event import OutboxEvent
 
-__all__ = ["Base", "Device", "Identifier", "Inspection", "Snapshot", "OutboxEvent"]
+__all__ = [
+    "Attachment",
+    "Base",
+    "Device",
+    "ErpSyncJob",
+    "Identifier",
+    "Inspection",
+    "Snapshot",
+    "OutboxEvent",
+]

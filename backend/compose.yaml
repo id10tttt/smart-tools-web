@@ -12,6 +12,10 @@ x-service: &service
     REDIS_HOST: ${REDIS_HOST:-redis}
     REDIS_PORT: ${REDIS_PORT:-6379}
     REDIS_DB: ${REDIS_DB:-0}
+    ERP_REPORT_URL: ${ERP_REPORT_URL:-}
+    ERP_API_TOKEN: ${ERP_API_TOKEN:-}
+    ERP_SYNC_TIMEOUT_SECONDS: ${ERP_SYNC_TIMEOUT_SECONDS:-30}
+    ERP_SYNC_RATE_LIMIT: ${ERP_SYNC_RATE_LIMIT:-30/m}
   depends_on:
     db:
       condition: service_healthy
@@ -58,6 +62,14 @@ services:
       SMART_CATALOG: ${SMART_CATALOG:-}
       SMART_CATALOG_FILE: ${SMART_CATALOG_FILE:-}
       READ_LIMIT_PER_MINUTE: ${READ_LIMIT_PER_MINUTE:-0}
+      COS_SECRET_ID: ${COS_SECRET_ID:-}
+      COS_SECRET_KEY: ${COS_SECRET_KEY:-}
+      COS_REGION: ${COS_REGION:-}
+      COS_BUCKET: ${COS_BUCKET:-}
+      COS_TOKEN: ${COS_TOKEN:-}
+      COS_PREFIX: ${COS_PREFIX:-attachments}
+      COS_SCHEME: ${COS_SCHEME:-https}
+      COS_URL_EXPIRE_SECONDS: ${COS_URL_EXPIRE_SECONDS:-900}
     ports:
       - "127.0.0.1:${API_PORT:-8100}:8000"
     healthcheck:
@@ -70,7 +82,7 @@ services:
     depends_on:
       api:
         condition: service_healthy
-    command: ["celery", "-A", "app.worker:celery", "worker", "--concurrency=2", "--loglevel=INFO"]
+    command: ["celery", "-A", "app.worker:celery", "worker", "-Q", "celery,erp_sync", "--concurrency=2", "--loglevel=INFO"]
   beat:
     <<: *service
     depends_on:
