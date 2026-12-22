@@ -176,3 +176,12 @@
 .console-table-body-wrap .ant-table-tbody > tr > td {
   transition: background-color 150ms ease;
 }
+
+.console-table-body-wrap .ant-table-body {
+  overflow-y: auto !important;
+  scrollbar-width: thin;
+}
+
+.console-table-body-wrap .ant-table-cell-scrollbar {
+  display: none !important;
+}
