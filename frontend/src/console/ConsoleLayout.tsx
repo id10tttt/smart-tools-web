@@ -1,145 +1,234 @@
 import { useState, type ReactNode } from 'react'
-import { Link, NavLink, useNavigate } from 'react-router-dom'
+import { useLocation, useNavigate } from 'react-router-dom'
 import {
-  Activity,
-  ExternalLink,
-  LogOut,
+  Avatar,
+  Button,
+  Drawer,
+  Dropdown,
+  Grid,
+  Layout,
   Menu,
-  RefreshCw,
-  ShieldCheck,
-  Smartphone,
-  X,
-} from 'lucide-react'
+  Space,
+  Typography,
+  theme,
+  type MenuProps,
+} from 'antd'
+import {
+  FileTextOutlined,
+  HomeOutlined,
+  LogoutOutlined,
+  MenuOutlined,
+  MobileOutlined,
+  SyncOutlined,
+  UserOutlined,
+} from '@ant-design/icons'
 import { clearConsoleSession, getStoredUser } from './consoleApi'
+
+const { Sider, Header, Content } = Layout
+const { Text } = Typography
 
 interface ConsoleLayoutProps {
   children: ReactNode
 }
 
-const NAV_ITEMS = [
-  { to: '/console/devices', label: '设备与 IMEI', icon: Smartphone },
-  { to: '/console/erp-sync', label: 'ERP 同步监控', icon: RefreshCw },
-  { to: '/console/logs', label: 'API 请求日志', icon: Activity },
+const NAV_ITEMS: MenuProps['items'] = [
+  {
+    key: '/console/devices',
+    icon: <MobileOutlined />,
+    label: '设备与 IMEI',
+  },
+  {
+    key: '/console/erp-sync',
+    icon: <SyncOutlined />,
+    label: 'ERP 同步',
+  },
+  {
+    key: '/console/logs',
+    icon: <FileTextOutlined />,
+    label: '请求日志',
+  },
 ]
+
+function resolveSelectedKey(pathname: string): string {
+  if (pathname.startsWith('/console/erp-sync')) return '/console/erp-sync'
+  if (pathname.startsWith('/console/logs')) return '/console/logs'
+  return '/console/devices'
+}
 
 export function ConsoleLayout({ children }: ConsoleLayoutProps) {
   const navigate = useNavigate()
+  const location = useLocation()
+  const screens = Grid.useBreakpoint()
+  const { token } = theme.useToken()
   const user = getStoredUser()
+
+  const [collapsed, setCollapsed] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
+
+  const isDesktop = Boolean(screens.lg)
+  const selectedKey = resolveSelectedKey(location.pathname)
+  const displayName = user?.name || user?.username || '管理员'
 
   const handleLogout = () => {
     clearConsoleSession()
     navigate('/console/login', { replace: true })
   }
 
-  const sidebarContent = (
-    <div className="flex h-full flex-col justify-between">
-      <div>
-        <div className="flex items-center gap-2.5 border-b border-[#334155]/70 px-4 py-4">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#22C55E]/15 text-[#22C55E]">
-            <Smartphone className="h-4 w-4" aria-hidden="true" />
-          </div>
-          <div className="min-w-0">
-            <div className="truncate text-sm font-semibold text-white">Smart Tools Console</div>
-            <div className="truncate font-mono text-[11px] text-[#94A3B8]">IMEI Lifecycle Ops</div>
-          </div>
-        </div>
+  const handleMenuClick: MenuProps['onClick'] = ({ key }) => {
+    navigate(key)
+    setMobileOpen(false)
+  }
 
-        <nav aria-label="内部控制台导航" className="space-y-1 p-3">
-          {NAV_ITEMS.map(({ to, label, icon: Icon }) => (
-            <NavLink
-              key={to}
-              to={to}
-              onClick={() => setMobileOpen(false)}
-              className={({ isActive }) =>
-                `flex cursor-pointer items-center gap-2.5 rounded-lg px-3 py-2 text-sm font-medium transition-colors ${
-                  isActive
-                    ? 'bg-[#22C55E]/15 text-[#22C55E]'
-                    : 'text-[#CBD5E1] hover:bg-[#272F42] hover:text-white'
-                }`
-              }
-            >
-              <Icon className="h-4 w-4 shrink-0" aria-hidden="true" />
-              <span>{label}</span>
-            </NavLink>
-          ))}
-        </nav>
+  const userMenuItems: MenuProps['items'] = [
+    {
+      key: 'home',
+      icon: <HomeOutlined />,
+      label: '返回官网',
+      onClick: () => navigate('/'),
+    },
+    { type: 'divider' },
+    {
+      key: 'logout',
+      icon: <LogoutOutlined />,
+      label: '退出登录',
+      danger: true,
+      onClick: handleLogout,
+    },
+  ]
+
+  const brandHeader = (showTitle: boolean) => (
+    <div
+      style={{
+        height: 56,
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: showTitle ? 'flex-start' : 'center',
+        padding: showTitle ? '0 16px' : '0 8px',
+        gap: 10,
+        borderBottom: `1px solid ${token.colorBorderSecondary}`,
+      }}
+    >
+      <div
+        style={{
+          width: 30,
+          height: 30,
+          borderRadius: token.borderRadius,
+          background: token.colorPrimaryBg,
+          color: token.colorPrimary,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'center',
+          flexShrink: 0,
+        }}
+      >
+        <MobileOutlined style={{ fontSize: 16 }} />
       </div>
-
-      <div className="space-y-3 border-t border-[#334155]/70 p-3">
-        <div className="rounded-lg bg-[#0F172A]/80 px-3 py-2 text-xs">
-          <div className="flex items-center gap-1.5 text-[#22C55E]">
-            <ShieldCheck className="h-3.5 w-3.5" aria-hidden="true" />
-            <span className="font-medium">RSA + JWT 已启用</span>
-          </div>
-          <div className="mt-1 truncate text-[#94A3B8]">
-            当前账号：<span className="font-mono text-[#E2E8F0]">{user?.name || user?.username || '已登录'}</span>
-          </div>
-        </div>
-
-        <div className="flex items-center justify-between gap-2">
-          <Link
-            to="/"
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-[#94A3B8] transition-colors hover:bg-[#272F42] hover:text-white"
-          >
-            <ExternalLink className="h-3.5 w-3.5" aria-hidden="true" />
-            公开官网
-          </Link>
-          <button
-            type="button"
-            onClick={handleLogout}
-            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-xs text-[#FCA5A5] transition-colors hover:bg-[#EF4444]/15"
-          >
-            <LogOut className="h-3.5 w-3.5" aria-hidden="true" />
-            退出
-          </button>
-        </div>
-      </div>
+      {showTitle && (
+        <Text strong ellipsis style={{ fontSize: 15 }}>
+          Smart Tools
+        </Text>
+      )}
     </div>
   )
 
   return (
-    <div className="flex min-h-screen bg-[#0F172A] text-[#F8FAFC]">
-      {/* Desktop Sidebar */}
-      <aside className="hidden w-60 shrink-0 border-r border-[#334155]/70 bg-[#1B2336] lg:block">
-        <div className="sticky top-0 h-screen">{sidebarContent}</div>
-      </aside>
-
-      {/* Mobile Drawer */}
-      {mobileOpen && (
-        <div className="fixed inset-0 z-50 flex lg:hidden">
-          <div className="fixed inset-0 bg-black/60" onClick={() => setMobileOpen(false)} />
-          <aside className="relative z-10 w-64 bg-[#1B2336] shadow-2xl">
-            <button
-              type="button"
-              aria-label="关闭导航"
-              onClick={() => setMobileOpen(false)}
-              className="absolute top-3 right-3 cursor-pointer rounded-md p-1.5 text-[#94A3B8] hover:bg-[#272F42] hover:text-white"
-            >
-              <X className="h-4 w-4" aria-hidden="true" />
-            </button>
-            {sidebarContent}
-          </aside>
-        </div>
+    <Layout style={{ minHeight: '100vh' }}>
+      {isDesktop ? (
+        <Sider
+          collapsible
+          collapsed={collapsed}
+          onCollapse={setCollapsed}
+          width={220}
+          theme="light"
+          className="print:hidden"
+          style={{
+            background: token.colorBgContainer,
+            borderInlineEnd: `1px solid ${token.colorBorderSecondary}`,
+            position: 'sticky',
+            top: 0,
+            height: '100vh',
+            overflow: 'auto',
+          }}
+        >
+          {brandHeader(!collapsed)}
+          <Menu
+            mode="inline"
+            selectedKeys={[selectedKey]}
+            items={NAV_ITEMS}
+            onClick={handleMenuClick}
+            style={{ borderInlineEnd: 'none', paddingTop: 8 }}
+          />
+        </Sider>
+      ) : (
+        <Drawer
+          placement="left"
+          open={mobileOpen}
+          onClose={() => setMobileOpen(false)}
+          width={240}
+          styles={{ body: { padding: 0 } }}
+          closable={false}
+        >
+          {brandHeader(true)}
+          <Menu
+            mode="inline"
+            selectedKeys={[selectedKey]}
+            items={NAV_ITEMS}
+            onClick={handleMenuClick}
+            style={{ borderInlineEnd: 'none', paddingTop: 8 }}
+          />
+        </Drawer>
       )}
 
-      {/* Main Content */}
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="sticky top-0 z-20 flex h-12 items-center justify-between border-b border-[#334155]/70 bg-[#0F172A]/90 px-4 backdrop-blur-md lg:hidden">
-          <button
-            type="button"
-            aria-label="打开导航"
-            onClick={() => setMobileOpen(true)}
-            className="cursor-pointer rounded-lg p-1.5 text-[#CBD5E1] hover:bg-[#1B2336]"
-          >
-            <Menu className="h-5 w-5" aria-hidden="true" />
-          </button>
-          <span className="text-sm font-semibold text-white">Smart Tools Console</span>
-          <div className="w-8" />
-        </header>
+      <Layout>
+        <Header
+          className="print:hidden"
+          style={{
+            height: 56,
+            lineHeight: '56px',
+            padding: '0 20px',
+            background: token.colorBgContainer,
+            borderBottom: `1px solid ${token.colorBorderSecondary}`,
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            position: 'sticky',
+            top: 0,
+            zIndex: 10,
+          }}
+        >
+          <Space>
+            {!isDesktop && (
+              <Button
+                type="text"
+                icon={<MenuOutlined />}
+                aria-label="打开导航"
+                onClick={() => setMobileOpen(true)}
+              />
+            )}
+            {!isDesktop && <Text strong>Smart Tools</Text>}
+          </Space>
 
-        <main className="mx-auto w-full max-w-[1440px] flex-1 p-4 sm:p-6">{children}</main>
-      </div>
-    </div>
+          <Dropdown menu={{ items: userMenuItems }} placement="bottomRight" trigger={['click']}>
+            <Button type="text" style={{ height: 40, paddingInline: 8 }}>
+              <Space size={8}>
+                <Avatar size="small" icon={<UserOutlined />} />
+                <Text>{displayName}</Text>
+              </Space>
+            </Button>
+          </Dropdown>
+        </Header>
+
+        <Content
+          style={{
+            padding: isDesktop ? 24 : 16,
+            maxWidth: 1440,
+            width: '100%',
+            margin: '0 auto',
+          }}
+        >
+          {children}
+        </Content>
+      </Layout>
+    </Layout>
   )
 }

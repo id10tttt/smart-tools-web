@@ -1,25 +1,27 @@
-import { type FormEvent, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
-import { AlertCircle, ArrowLeft, Loader2, Lock, ShieldCheck, Smartphone } from 'lucide-react'
+import { useState } from 'react'
+import { useNavigate } from 'react-router-dom'
+import { Alert, Button, Card, Form, Input, Space, Typography, theme } from 'antd'
+import { LockOutlined, MobileOutlined, UserOutlined } from '@ant-design/icons'
 import { ConsoleApiError, loginWithErp } from './consoleApi'
+
+const { Title } = Typography
+
+interface LoginFormValues {
+  username: string
+  password: string
+}
 
 export function ConsoleLoginPage() {
   const navigate = useNavigate()
-  const [username, setUsername] = useState('')
-  const [password, setPassword] = useState('')
+  const { token } = theme.useToken()
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
 
-  const handleSubmit = async (e: FormEvent) => {
-    e.preventDefault()
-    if (!username.trim() || !password) {
-      setError('请输入用户名和密码')
-      return
-    }
+  const handleFinish = async (values: LoginFormValues) => {
     setSubmitting(true)
     setError(null)
     try {
-      await loginWithErp(username, password)
+      await loginWithErp(values.username, values.password)
       navigate('/console/devices', { replace: true })
     } catch (err) {
       setError(err instanceof ConsoleApiError ? err.message : '登录失败，请检查网络或账号')
@@ -29,92 +31,80 @@ export function ConsoleLoginPage() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center bg-[#0F172A] px-4 py-12 text-[#F8FAFC]">
-      <div className="w-full max-w-md rounded-2xl border border-[#334155] bg-[#1B2336] p-8 shadow-2xl">
-        <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-11 w-11 items-center justify-center rounded-xl bg-[#22C55E]/15 text-[#22C55E]">
-            <Smartphone className="h-6 w-6" aria-hidden="true" />
-          </div>
-          <div>
-            <h1 className="text-lg font-semibold tracking-tight text-white">Smart Tools 控制台</h1>
-            <p className="text-xs text-[#94A3B8]">设备数据与质检报告管理</p>
-          </div>
-        </div>
-
-        <form onSubmit={handleSubmit} className="space-y-4">
-          <div>
-            <label htmlFor="console-username" className="mb-1.5 block text-xs font-medium text-[#CBD5E1]">
-              用户名
-            </label>
-            <input
-              id="console-username"
-              type="text"
-              autoComplete="username"
-              value={username}
-              onChange={(e) => setUsername(e.target.value)}
-              placeholder="请输入用户名"
-              className="w-full rounded-lg border border-[#334155] bg-[#0F172A] px-3.5 py-2.5 text-sm text-white placeholder-[#64748B] outline-none transition-colors focus:border-[#22C55E] focus:ring-2 focus:ring-[#22C55E]/25"
-            />
-          </div>
-
-          <div>
-            <label htmlFor="console-password" className="mb-1.5 block text-xs font-medium text-[#CBD5E1]">
-              密码
-            </label>
-            <input
-              id="console-password"
-              type="password"
-              autoComplete="current-password"
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              placeholder="请输入密码"
-              className="w-full rounded-lg border border-[#334155] bg-[#0F172A] px-3.5 py-2.5 text-sm text-white placeholder-[#64748B] outline-none transition-colors focus:border-[#22C55E] focus:ring-2 focus:ring-[#22C55E]/25"
-            />
-          </div>
-
-          {error && (
+    <div
+      style={{
+        minHeight: '100vh',
+        display: 'flex',
+        alignItems: 'center',
+        justifyContent: 'center',
+        padding: '24px 16px',
+        background: token.colorBgLayout,
+      }}
+    >
+      <Card style={{ width: '100%', maxWidth: 400 }} styles={{ body: { padding: 32 } }}>
+        <Space orientation="vertical" size={24} style={{ width: '100%' }}>
+          <Space size={12} align="center">
             <div
-              role="alert"
-              className="flex items-start gap-2 rounded-lg border border-[#EF4444]/40 bg-[#EF4444]/10 px-3 py-2.5 text-xs text-[#FCA5A5]"
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: token.borderRadiusLG,
+                background: token.colorPrimaryBg,
+                color: token.colorPrimary,
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
             >
-              <AlertCircle className="mt-0.5 h-4 w-4 shrink-0 text-[#EF4444]" aria-hidden="true" />
-              <span>{error}</span>
+              <MobileOutlined style={{ fontSize: 20 }} />
             </div>
-          )}
+            <Title level={4} style={{ margin: 0 }}>
+              Smart Tools 控制台
+            </Title>
+          </Space>
 
-          <button
-            type="submit"
-            disabled={submitting}
-            className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-lg bg-[#22C55E] px-4 py-2.5 text-sm font-semibold text-[#0F172A] transition-colors hover:bg-[#16A34A] focus:outline-none focus:ring-2 focus:ring-[#22C55E] focus:ring-offset-2 focus:ring-offset-[#1B2336] disabled:cursor-not-allowed disabled:opacity-60"
+          {error && <Alert type="error" showIcon title={error} />}
+
+          <Form<LoginFormValues>
+            layout="vertical"
+            requiredMark={false}
+            onFinish={(values) => void handleFinish(values)}
+            autoComplete="on"
           >
-            {submitting ? (
-              <>
-                <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" />
-                正在登录...
-              </>
-            ) : (
-              <>
-                <Lock className="h-4 w-4" aria-hidden="true" />
+            <Form.Item
+              name="username"
+              label="用户名"
+              rules={[{ required: true, message: '请输入用户名' }]}
+            >
+              <Input
+                size="large"
+                prefix={<UserOutlined />}
+                placeholder="请输入用户名"
+                autoComplete="username"
+              />
+            </Form.Item>
+
+            <Form.Item
+              name="password"
+              label="密码"
+              rules={[{ required: true, message: '请输入密码' }]}
+            >
+              <Input.Password
+                size="large"
+                prefix={<LockOutlined />}
+                placeholder="请输入密码"
+                autoComplete="current-password"
+              />
+            </Form.Item>
+
+            <Form.Item style={{ marginBottom: 0, marginTop: 24 }}>
+              <Button type="primary" htmlType="submit" size="large" block loading={submitting}>
                 登录
-              </>
-            )}
-          </button>
-        </form>
-
-        <div className="mt-6 flex items-center justify-between border-t border-[#334155]/70 pt-4 text-xs text-[#94A3B8]">
-          <span className="inline-flex items-center gap-1.5">
-            <ShieldCheck className="h-3.5 w-3.5 text-[#22C55E]" aria-hidden="true" />
-            加密传输保护
-          </span>
-          <Link
-            to="/"
-            className="inline-flex items-center gap-1 text-[#CBD5E1] transition-colors hover:text-white"
-          >
-            <ArrowLeft className="h-3.5 w-3.5" aria-hidden="true" />
-            返回官网
-          </Link>
-        </div>
-      </div>
+              </Button>
+            </Form.Item>
+          </Form>
+        </Space>
+      </Card>
     </div>
   )
 }

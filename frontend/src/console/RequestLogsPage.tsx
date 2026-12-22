@@ -1,7 +1,22 @@
-import { type FormEvent, useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { AlertCircle, Loader2, RefreshCw, Search } from 'lucide-react'
+import {
+  Alert,
+  Button,
+  Card,
+  Flex,
+  Input,
+  Select,
+  Space,
+  Table,
+  Tag,
+  Typography,
+  type TableColumnsType,
+} from 'antd'
+import { ReloadOutlined, SearchOutlined } from '@ant-design/icons'
 import { ConsoleApiError, listRequestLogs, type RequestLogItem } from './consoleApi'
+
+const { Title, Text } = Typography
 
 function formatTime(iso: string): string {
   const d = new Date(iso)
@@ -9,16 +24,11 @@ function formatTime(iso: string): string {
 }
 
 function StatusCodeBadge({ code }: { code: number }) {
-  const cls =
-    code >= 500
-      ? 'bg-[#EF4444]/15 text-[#F87171]'
-      : code >= 400
-        ? 'bg-[#F59E0B]/15 text-[#FBBF24]'
-        : 'bg-[#22C55E]/15 text-[#4ADE80]'
+  const color = code >= 500 ? 'error' : code >= 400 ? 'warning' : 'success'
   return (
-    <span className={`inline-flex rounded px-1.5 py-0.5 font-mono text-[11px] font-semibold tabular-nums ${cls}`}>
+    <Tag color={color} className="font-mono">
       {code}
-    </span>
+    </Tag>
   )
 }
 
@@ -70,182 +80,182 @@ export function RequestLogsPage() {
     void load(null, false)
   }, [load])
 
-  const handleSubmit = (e: FormEvent) => {
-    e.preventDefault()
+  const handleSubmit = () => {
     setFilters({ imei: imeiInput.trim(), path: pathInput.trim() })
   }
 
-  return (
-    <div className="space-y-4">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <div>
-          <h1 className="text-lg font-semibold text-white">API 请求审计日志</h1>
-          <p className="text-xs text-[#94A3B8]">
-            记录每一次 API 请求的方法、路径、调用来源、状态码、耗时与关联 IMEI（按时间倒序，已脱敏）
-          </p>
-        </div>
-        <button
-          type="button"
-          onClick={() => void load(null, false)}
-          disabled={loading}
-          className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#334155] bg-[#1B2336] px-3 py-1.5 text-xs font-medium text-[#E2E8F0] hover:bg-[#272F42] disabled:opacity-50"
+  const columns: TableColumnsType<RequestLogItem> = [
+    {
+      title: '时间',
+      dataIndex: 'created_at',
+      key: 'created_at',
+      width: 170,
+      render: (value: string) => (
+        <Text type="secondary" className="font-mono" style={{ fontSize: 12 }}>
+          {formatTime(value)}
+        </Text>
+      ),
+    },
+    {
+      title: '方法 / 路径',
+      key: 'path',
+      render: (_, log) => (
+        <span className="font-mono" style={{ fontSize: 12 }}>
+          <Tag color="blue" style={{ marginInlineEnd: 6 }}>
+            {log.method}
+          </Tag>
+          <Text>{log.path}</Text>
+          {log.query_string && <Text type="secondary">?{log.query_string}</Text>}
+        </span>
+      ),
+    },
+    {
+      title: '状态',
+      dataIndex: 'status_code',
+      key: 'status_code',
+      width: 80,
+      render: (code: number) => <StatusCodeBadge code={code} />,
+    },
+    {
+      title: '耗时',
+      dataIndex: 'duration_ms',
+      key: 'duration_ms',
+      width: 100,
+      render: (ms: number) => (
+        <Text
+          type={ms > 500 ? 'warning' : undefined}
+          className="font-mono"
+          style={{ fontSize: 12 }}
         >
-          <RefreshCw className={`h-3.5 w-3.5 ${loading ? 'animate-spin' : ''}`} aria-hidden="true" />
-          刷新日志
-        </button>
-      </div>
+          {ms.toFixed(1)} ms
+        </Text>
+      ),
+    },
+    {
+      title: '来源',
+      dataIndex: 'source',
+      key: 'source',
+      width: 120,
+      render: (value?: string | null) => (
+        <Text className="font-mono" style={{ fontSize: 12 }}>
+          {value || '-'}
+        </Text>
+      ),
+    },
+    {
+      title: 'IMEI',
+      dataIndex: 'imei',
+      key: 'imei',
+      width: 160,
+      render: (value?: string | null) => (
+        <Text className="font-mono" style={{ fontSize: 12 }}>
+          {value || '-'}
+        </Text>
+      ),
+    },
+    {
+      title: '错误 / IP',
+      key: 'error_ip',
+      width: 160,
+      render: (_, log) =>
+        log.error_code ? (
+          <Text type="danger" className="font-mono" style={{ fontSize: 12 }}>
+            {log.error_code}
+          </Text>
+        ) : (
+          <Text type="secondary" className="font-mono" style={{ fontSize: 12 }}>
+            {log.client_ip || '-'}
+          </Text>
+        ),
+    },
+  ]
 
-      <form
-        onSubmit={handleSubmit}
-        className="flex flex-wrap items-center gap-2.5 rounded-xl border border-[#334155]/70 bg-[#1B2336] p-3"
-      >
-        <div className="relative min-w-[180px] flex-1">
-          <Search
-            className="pointer-events-none absolute top-1/2 left-3 h-4 w-4 -translate-y-1/2 text-[#64748B]"
-            aria-hidden="true"
-          />
-          <input
-            type="text"
+  return (
+    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+      <Flex justify="space-between" align="center" wrap="wrap" gap={12}>
+        <Title level={4} style={{ margin: 0 }}>
+          请求日志
+        </Title>
+        <Button icon={<ReloadOutlined />} loading={loading} onClick={() => void load(null, false)}>
+          刷新
+        </Button>
+      </Flex>
+
+      <Card size="small">
+        <Flex gap={12} wrap="wrap" align="center">
+          <Input
+            allowClear
+            prefix={<SearchOutlined />}
+            placeholder="IMEI"
             value={imeiInput}
             onChange={(e) => setImeiInput(e.target.value)}
-            placeholder="按 IMEI 精确筛选..."
-            className="w-full rounded-lg border border-[#334155] bg-[#0F172A] py-1.5 pr-3 pl-9 font-mono text-xs text-white placeholder-[#64748B] outline-none focus:border-[#22C55E]"
+            onPressEnter={handleSubmit}
+            style={{ flex: '1 1 180px', maxWidth: 260 }}
           />
-        </div>
+          <Input
+            allowClear
+            placeholder="请求路径"
+            value={pathInput}
+            onChange={(e) => setPathInput(e.target.value)}
+            onPressEnter={handleSubmit}
+            style={{ flex: '1 1 180px', maxWidth: 280 }}
+          />
+          <Select
+            aria-label="HTTP 方法"
+            value={method}
+            onChange={setMethod}
+            style={{ width: 120 }}
+            options={[
+              { value: '', label: '全部方法' },
+              { value: 'POST', label: 'POST' },
+              { value: 'GET', label: 'GET' },
+              { value: 'DELETE', label: 'DELETE' },
+            ]}
+          />
+          <Select
+            aria-label="HTTP 状态码"
+            value={statusCode}
+            onChange={setStatusCode}
+            style={{ width: 130 }}
+            options={[
+              { value: '', label: '全部状态码' },
+              { value: '200', label: '200' },
+              { value: '201', label: '201' },
+              { value: '400', label: '400' },
+              { value: '401', label: '401' },
+              { value: '409', label: '409' },
+              { value: '413', label: '413' },
+              { value: '422', label: '422' },
+              { value: '500', label: '500' },
+            ]}
+          />
+          <Button type="primary" onClick={handleSubmit}>
+            筛选
+          </Button>
+        </Flex>
+      </Card>
 
-        <input
-          type="text"
-          value={pathInput}
-          onChange={(e) => setPathInput(e.target.value)}
-          placeholder="路径包含，如 /client/ios"
-          className="min-w-[180px] flex-1 rounded-lg border border-[#334155] bg-[#0F172A] px-3 py-1.5 font-mono text-xs text-white placeholder-[#64748B] outline-none focus:border-[#22C55E]"
+      {error && <Alert type="error" showIcon title={error} />}
+
+      <Card styles={{ body: { padding: 0 } }}>
+        <Table<RequestLogItem>
+          rowKey="id"
+          columns={columns}
+          dataSource={items}
+          loading={loading}
+          pagination={false}
+          size="small"
+          scroll={{ x: 920 }}
+          locale={{ emptyText: '暂无请求记录' }}
         />
-
-        <select
-          aria-label="HTTP 方法"
-          value={method}
-          onChange={(e) => setMethod(e.target.value)}
-          className="cursor-pointer rounded-lg border border-[#334155] bg-[#0F172A] px-2.5 py-1.5 font-mono text-xs text-[#E2E8F0] outline-none focus:border-[#22C55E]"
-        >
-          <option value="">全部方法</option>
-          <option value="POST">POST</option>
-          <option value="GET">GET</option>
-          <option value="DELETE">DELETE</option>
-        </select>
-
-        <select
-          aria-label="HTTP 状态码"
-          value={statusCode}
-          onChange={(e) => setStatusCode(e.target.value)}
-          className="cursor-pointer rounded-lg border border-[#334155] bg-[#0F172A] px-2.5 py-1.5 font-mono text-xs text-[#E2E8F0] outline-none focus:border-[#22C55E]"
-        >
-          <option value="">全部状态码</option>
-          <option value="200">200</option>
-          <option value="201">201</option>
-          <option value="400">400</option>
-          <option value="401">401</option>
-          <option value="409">409</option>
-          <option value="413">413</option>
-          <option value="422">422</option>
-          <option value="500">500</option>
-        </select>
-
-        <button
-          type="submit"
-          className="cursor-pointer rounded-lg bg-[#22C55E] px-3.5 py-1.5 text-xs font-semibold text-[#0F172A] hover:bg-[#16A34A]"
-        >
-          筛选
-        </button>
-      </form>
-
-      {error && (
-        <div className="flex items-center gap-2 rounded-xl border border-[#EF4444]/40 bg-[#EF4444]/10 px-4 py-3 text-xs text-[#FCA5A5]">
-          <AlertCircle className="h-4 w-4 shrink-0 text-[#EF4444]" />
-          <span>{error}</span>
-        </div>
-      )}
-
-      <div className="overflow-hidden rounded-xl border border-[#334155]/70 bg-[#1B2336]">
-        <div className="overflow-x-auto">
-          <table className="w-full border-collapse text-left text-xs">
-            <thead>
-              <tr className="border-b border-[#334155]/70 bg-[#0F172A]/60 text-[11px] font-medium tracking-wider text-[#94A3B8] uppercase">
-                <th className="px-3.5 py-3">时间</th>
-                <th className="px-3.5 py-3">方法 / 路径</th>
-                <th className="px-3.5 py-3">状态</th>
-                <th className="px-3.5 py-3">耗时</th>
-                <th className="px-3.5 py-3">来源</th>
-                <th className="px-3.5 py-3">IMEI</th>
-                <th className="px-3.5 py-3">错误 / IP</th>
-              </tr>
-            </thead>
-            <tbody className="divide-y divide-[#334155]/50 font-mono text-[11px] tabular-nums">
-              {loading ? (
-                <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center font-sans text-xs text-[#94A3B8]">
-                    <Loader2 className="mx-auto mb-2 h-5 w-5 animate-spin text-[#22C55E]" />
-                    正在加载请求日志...
-                  </td>
-                </tr>
-              ) : items.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="px-4 py-12 text-center font-sans text-xs text-[#94A3B8]">
-                    暂无匹配的请求记录
-                  </td>
-                </tr>
-              ) : (
-                items.map((log) => (
-                  <tr key={log.id} className="hover:bg-[#272F42]/50">
-                    <td className="whitespace-nowrap px-3.5 py-2.5 text-[#94A3B8]">
-                      {formatTime(log.created_at)}
-                    </td>
-                    <td className="px-3.5 py-2.5">
-                      <span className="mr-1.5 font-semibold text-[#38BDF8]">{log.method}</span>
-                      <span className="text-[#E2E8F0]">{log.path}</span>
-                      {log.query_string && (
-                        <span className="text-[#64748B]">?{log.query_string}</span>
-                      )}
-                    </td>
-                    <td className="px-3.5 py-2.5">
-                      <StatusCodeBadge code={log.status_code} />
-                    </td>
-                    <td
-                      className={`whitespace-nowrap px-3.5 py-2.5 ${
-                        log.duration_ms > 500 ? 'text-[#FBBF24]' : 'text-[#CBD5E1]'
-                      }`}
-                    >
-                      {log.duration_ms.toFixed(1)} ms
-                    </td>
-                    <td className="px-3.5 py-2.5 text-[#CBD5E1]">{log.source || '-'}</td>
-                    <td className="px-3.5 py-2.5 text-white">{log.imei || '-'}</td>
-                    <td className="px-3.5 py-2.5">
-                      {log.error_code ? (
-                        <span className="text-[#FCA5A5]">{log.error_code}</span>
-                      ) : (
-                        <span className="text-[#64748B]">{log.client_ip || '-'}</span>
-                      )}
-                    </td>
-                  </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
-
         {nextCursor && (
-          <div className="border-t border-[#334155]/60 p-3 text-center">
-            <button
-              type="button"
-              disabled={loadingMore}
-              onClick={() => void load(nextCursor, true)}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-[#334155] bg-[#0F172A] px-4 py-1.5 font-sans text-xs font-medium text-[#E2E8F0] hover:bg-[#272F42] disabled:opacity-50"
-            >
-              {loadingMore && <Loader2 className="h-3.5 w-3.5 animate-spin" />}
-              加载更早日志
-            </button>
-          </div>
+          <Flex justify="center" style={{ padding: 16 }}>
+            <Button loading={loadingMore} onClick={() => void load(nextCursor, true)}>
+              加载更多
+            </Button>
+          </Flex>
         )}
-      </div>
-    </div>
+      </Card>
+    </Space>
   )
 }

@@ -123,7 +123,9 @@ export function App() {
   useEffect(() => {
     const meta = LOCALES.find((item) => item.code === locale)
     document.documentElement.lang = meta?.htmlLang || 'en'
-    if (location.pathname.startsWith('/desktop')) {
+    if (location.pathname.startsWith('/console')) {
+      document.title = 'Smart Tools 控制台'
+    } else if (location.pathname.startsWith('/desktop')) {
       document.title = redesignCopy.pageTitles.desktop
     } else if (location.pathname.startsWith('/check')) {
       document.title = redesignCopy.pageTitles.check
@@ -156,13 +158,28 @@ export function App() {
     [navigate]
   )
 
-  // 内部控制台采用独立 Dashboard 布局，不加载公开官网导航与页脚
+  // 内部控制台采用独立 Ant Design 布局，自动跟随系统主题
   if (location.pathname.startsWith('/console')) {
+    const prefersDark =
+      typeof window !== 'undefined' &&
+      typeof window.matchMedia === 'function' &&
+      window.matchMedia('(prefers-color-scheme: dark)').matches
+
     return (
       <Suspense
         fallback={
-          <div className="flex min-h-screen items-center justify-center bg-[#0F172A] text-sm text-[#94A3B8]">
-            正在加载内部控制台...
+          <div
+            style={{
+              minHeight: '100vh',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+              background: prefersDark ? '#000000' : '#f5f5f5',
+              color: prefersDark ? 'rgba(255,255,255,0.65)' : 'rgba(0,0,0,0.45)',
+              fontSize: 14,
+            }}
+          >
+            加载中...
           </div>
         }
       >
