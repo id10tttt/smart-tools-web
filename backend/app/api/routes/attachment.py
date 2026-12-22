@@ -1,12 +1,13 @@
 """附件上传、元数据查询与软删除接口（元数据强制 RSA 加密，文件内容存储在腾讯云 COS）。"""
 
+import asyncio
 import json
 from typing import Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, File, Form, HTTPException, Request, Response, UploadFile
 
-from app.api.deps import SessionDep, require_reader
+from app.api.deps import DEFAULT_LIMIT, DEFAULT_PAGE, Limit, Page, SessionDep, require_reader
 from app.core.rsa_crypto import RsaDecryptionError
 from app.services import attachment as attachment_service
 
@@ -32,7 +33,7 @@ async def create_attachment(
 ):
     """流式接收不超过 50MB 的附件并写入 COS；表单元数据必须通过 RSA 加密放入 data 字段。"""
     try:
-        plain = request.app.state.rsa.decrypt_chunked(data)
+        plain = await asyncio.to_thread(request.app.state.rsa.decrypt_chunked, data)
         payload = json.loads(plain.decode("utf-8"))
     except (RsaDecryptionError, ValueError, UnicodeDecodeError) as error:
         raise HTTPException(400, "附件元数据必须使用 RSA 加密传输") from error
@@ -68,6 +69,30 @@ async def create_attachment(
     )
     response.status_code = status
     return result
+
+
+@router.get("", dependencies=[Depends(require_reader)])
+async def list_attachments_route(
+    request: Request,
+    session: SessionDep,
+    limit: Limit = DEFAULT_LIMIT,
+    page: Page = DEFAULT_PAGE,
+    cursor: Optional[str] = None,
+    category: Optional[str] = None,
+    classification: Optional[str] = None,
+    include_url: bool = False,
+):
+    """分页查询全量附件列表，支持按 category 与 normal/abnormal 分类筛选（缺省 limit=80, page=1）。"""
+    return await attachment_service.list_attachments(
+        session,
+        request.app.state.cos,
+        limit=limit,
+        page=page,
+        cursor=cursor,
+        category=category,
+        classification=classification,
+        include_url=include_url,
+    )
 
 
 @router.get("/{uuid}", dependencies=[Depends(require_reader)])

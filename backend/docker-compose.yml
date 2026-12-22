@@ -37,7 +37,7 @@ services:
       POSTGRES_DB: ${POSTGRES_DB:-smart}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?请填写 backend/.env 中的 POSTGRES_PASSWORD}
       PGPORT: ${POSTGRES_PORT:-5432}
-    command: ["postgres", "-p", "${POSTGRES_PORT:-5432}"]
+    command: ["postgres", "-p", "${POSTGRES_PORT:-5432}", "-c", "max_connections=300"]
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -78,6 +78,9 @@ services:
         condition: service_started
     environment:
       <<: *common
+      WEB_CONCURRENCY: ${WEB_CONCURRENCY:-4}
+      DB_POOL_SIZE: ${DB_POOL_SIZE:-20}
+      DB_MAX_OVERFLOW: ${DB_MAX_OVERFLOW:-30}
       CONSOLE_JWT_SECRET: ${CONSOLE_JWT_SECRET:?请填写 backend/.env 中的 CONSOLE_JWT_SECRET}
       CONSOLE_JWT_EXPIRE_SECONDS: ${CONSOLE_JWT_EXPIRE_SECONDS:-43200}
       RSA_PRIVATE_KEY: ${RSA_PRIVATE_KEY:-}
@@ -91,6 +94,7 @@ services:
       COS_BUCKET: ${COS_BUCKET:-}
       COS_TOKEN: ${COS_TOKEN:-}
       COS_PREFIX: ${COS_PREFIX:-attachments}
+      COS_CAMERA_DATASET_PREFIX: ${COS_CAMERA_DATASET_PREFIX:-giggle-check/camera-dataset}
       COS_SCHEME: ${COS_SCHEME:-https}
       COS_URL_EXPIRE_SECONDS: ${COS_URL_EXPIRE_SECONDS:-900}
     volumes:

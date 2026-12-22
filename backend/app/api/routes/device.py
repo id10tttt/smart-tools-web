@@ -6,7 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import Field
 
-from app.api.deps import Limit, SessionDep, require_reader
+from app.api.deps import DEFAULT_LIMIT, DEFAULT_PAGE, Limit, Page, SessionDep, require_reader
 from app.core.config import MAX_BATCH
 from app.models import Inspection, Snapshot
 from app.models.device_identifier import Identity
@@ -40,19 +40,20 @@ async def list_or_lookup_devices(
     manufacturer: str = "Apple",
     device_class: str = "iPhone",
     sources: bool = False,
-    limit: Limit = 30,
+    limit: Limit = DEFAULT_LIMIT,
+    page: Page = DEFAULT_PAGE,
     cursor: Optional[str] = None,
     q: Optional[str] = None,
     grade: Optional[str] = None,
     erp_status: Optional[str] = None,
 ):
-    """传入 imei 或 sn 时按标识精准定位单台设备；否则按创建时间倒序分页列出设备。"""
+    """传入 imei 或 sn 时按标识精准定位单台设备；否则按创建时间倒序分页列出设备（缺省 limit=80, page=1）。"""
     if imei or sn:
         identity = _build_identity(imei, sn, manufacturer, device_class)
         _, data = await device_query.find_by_identity(session, identity, sources=sources)
         return data
     return await device_query.list_devices(
-        session, limit=limit, cursor=cursor, q=q, grade=grade, erp_status=erp_status
+        session, limit=limit, page=page, cursor=cursor, q=q, grade=grade, erp_status=erp_status
     )
 
 
@@ -63,15 +64,16 @@ async def device_lifecycle(
     sn: Optional[str] = None,
     manufacturer: str = "Apple",
     device_class: str = "iPhone",
-    limit: Limit = 30,
+    limit: Limit = DEFAULT_LIMIT,
+    page: Page = DEFAULT_PAGE,
     cursor: Optional[str] = None,
     sources: bool = False,
 ):
-    """按 IMEI 或 SN 一步查询设备主档、记录汇总及完整生命周期时间线。"""
+    """按 IMEI 或 SN 一步查询设备主档、记录汇总及完整生命周期时间线（缺省 limit=80, page=1）。"""
     identity = _build_identity(imei, sn, manufacturer, device_class)
     row, data = await device_query.find_by_identity(session, identity, sources=sources)
     summary = await device_query.device_counts(session, row.id)
-    events = await timeline(session, row.uuid, limit, cursor)
+    events = await timeline(session, row.uuid, limit, cursor, page=page)
     return {"device": data, "summary": summary, "timeline": events}
 
 
@@ -94,15 +96,27 @@ async def device(uuid: UUID, session: SessionDep, sources: bool = False):
 
 
 @router.get("/{uuid}/snapshots")
-async def snapshot_history(uuid: UUID, session: SessionDep, limit: Limit = 30, cursor: Optional[str] = None):
-    """分页读取设备采集历史。"""
-    return await device_query.history(session, Snapshot, uuid, limit, cursor)
+async def snapshot_history(
+    uuid: UUID,
+    session: SessionDep,
+    limit: Limit = DEFAULT_LIMIT,
+    page: Page = DEFAULT_PAGE,
+    cursor: Optional[str] = None,
+):
+    """分页读取设备采集历史（缺省 limit=80, page=1）。"""
+    return await device_query.history(session, Snapshot, uuid, limit, cursor, page=page)
 
 
 @router.get("/{uuid}/inspections")
-async def inspection_history(uuid: UUID, session: SessionDep, limit: Limit = 30, cursor: Optional[str] = None):
-    """分页读取设备质检历史。"""
-    return await device_query.history(session, Inspection, uuid, limit, cursor)
+async def inspection_history(
+    uuid: UUID,
+    session: SessionDep,
+    limit: Limit = DEFAULT_LIMIT,
+    page: Page = DEFAULT_PAGE,
+    cursor: Optional[str] = None,
+):
+    """分页读取设备质检历史（缺省 limit=80, page=1）。"""
+    return await device_query.history(session, Inspection, uuid, limit, cursor, page=page)
 
 
 @router.get("/{uuid}/attachments")
@@ -110,30 +124,46 @@ async def attachment_history(
     uuid: UUID,
     request: Request,
     session: SessionDep,
-    limit: Limit = 30,
+    limit: Limit = DEFAULT_LIMIT,
+    page: Page = DEFAULT_PAGE,
     cursor: Optional[str] = None,
     category: Optional[str] = None,
+    classification: Optional[str] = None,
     include_url: bool = False,
 ):
-    """分页读取设备关联附件列表，按需附带短期 COS 预签名链接。"""
+    """分页读取设备关联附件列表，按需附带短期 COS 预签名链接（缺省 limit=80, page=1）。"""
     return await attachment_service.list_attachments(
         session,
         request.app.state.cos,
         device_uuid=uuid,
         limit=limit,
+        page=page,
         cursor=cursor,
         category=category,
+        classification=classification,
         include_url=include_url,
     )
 
 
 @router.get("/{uuid}/timeline")
-async def device_timeline(uuid: UUID, session: SessionDep, limit: Limit = 30, cursor: Optional[str] = None):
-    """合并查询采集、质检、附件和部件变化。"""
-    return await timeline(session, uuid, limit, cursor)
+async def device_timeline(
+    uuid: UUID,
+    session: SessionDep,
+    limit: Limit = DEFAULT_LIMIT,
+    page: Page = DEFAULT_PAGE,
+    cursor: Optional[str] = None,
+):
+    """合并查询采集、质检、附件和部件变化（缺省 limit=80, page=1）。"""
+    return await timeline(session, uuid, limit, cursor, page=page)
 
 
 @router.get("/{uuid}/component-changes")
-async def component_changes(uuid: UUID, session: SessionDep, limit: Limit = 30, cursor: Optional[str] = None):
-    """仅返回相邻有效读数之间的变化。"""
-    return await timeline(session, uuid, limit, cursor, changes_only=True)
+async def component_changes(
+    uuid: UUID,
+    session: SessionDep,
+    limit: Limit = DEFAULT_LIMIT,
+    page: Page = DEFAULT_PAGE,
+    cursor: Optional[str] = None,
+):
+    """仅返回相邻有效读数之间的变化（缺省 limit=80, page=1）。"""
+    return await timeline(session, uuid, limit, cursor, changes_only=True, page=page)

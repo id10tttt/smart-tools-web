@@ -20,6 +20,11 @@ from app.core.config import MAX_ATTACHMENT_SIZE
 from app.models import Attachment, Device, Inspection
 from app.models.common import EventInput, event_time
 from app.models.device_identifier import Identity
+from app.services.camera_dataset import (
+    DEFAULT_CAMERA_DATASET_PREFIX,
+    is_camera_dataset_sample,
+    prepare_camera_sample,
+)
 from app.services.cos_storage import CosStorage, build_object_key, sanitize_filename
 from app.services.device_identity import bind_identity, compatible, find_identifiers
 
@@ -243,8 +248,7 @@ async def upload_attachment(
     att_uuid = attachment_id or uuid4()
 
     temp_path, size_bytes, digest = await _spool_upload(upload)
-    object_key: Optional[str] = None
-    uploaded_to_cos = False
+    uploaded_keys: list[str] = []
 
     try:
         # 第一阶段：短事务检查幂等并解析/建档设备，避免在事务内执行 COS 网络 I/O。
@@ -275,13 +279,63 @@ async def upload_attachment(
             dev_id, dev_uuid = device.id, device.uuid
             dev_imei = (identity.imei if identity else None) or device.imei
             dev_sn = (identity.serial_number if identity else None) or device.serial_number
+            dev_model = device.product_type
             insp_id = inspection.id if inspection else None
             insp_uuid = inspection.uuid if inspection else None
 
         # 第二阶段：事务外将本地临时文件上传至腾讯云 COS。
-        object_key = build_object_key(cos.prefix, category, at, dev_uuid, att_uuid, filename)
-        await cos.upload_file(object_key, temp_path, content_type)
-        uploaded_to_cos = True
+        # 若为携带 normal/abnormal 分类的 camera_sample，按与 ERP 对齐的目录结构归档原图与旁挂标注索引 JSON。
+        dataset_keys: Optional[list[str]] = None
+        stored_metadata = dict(extra_metadata)
+        if is_camera_dataset_sample(category, extra_metadata):
+            dataset_prefix = getattr(cos, "camera_dataset_prefix", DEFAULT_CAMERA_DATASET_PREFIX)
+            prepared = await prepare_camera_sample(
+                extra_metadata,
+                temp_path,
+                sha256=digest,
+                sample_uuid=att_uuid,
+                captured_at=at,
+                fallback_content_type=content_type,
+                fallback_model=dev_model,
+                fallback_imei=dev_imei,
+                fallback_sn=dev_sn,
+                prefix=dataset_prefix,
+            )
+            content_type = prepared.content_type
+            for img_key, sidecar_key in zip(prepared.image_keys, prepared.sidecar_keys):
+                await cos.upload_file(img_key, temp_path, content_type)
+                uploaded_keys.append(img_key)
+                if hasattr(cos, "put_bytes"):
+                    await cos.put_bytes(sidecar_key, prepared.index_bytes, "application/json; charset=utf-8")
+                    uploaded_keys.append(sidecar_key)
+            if hasattr(cos, "put_bytes"):
+                await cos.put_bytes(
+                    prepared.complete_index_key, prepared.index_bytes, "application/json; charset=utf-8"
+                )
+                uploaded_keys.append(prepared.complete_index_key)
+            object_key = prepared.image_keys[0]
+            dataset_keys = prepared.image_keys
+            stored_metadata.update(
+                {
+                    "classification": prepared.index_dict["classification"],
+                    "categories": prepared.index_dict["categories"],
+                    "issues": prepared.index_dict["issues"],
+                    "remarks": prepared.index_dict["remarks"],
+                    "camera": prepared.index_dict["camera"],
+                    "model": prepared.index_dict["model"],
+                    "device": prepared.index_dict["device"],
+                    "annotation_status": prepared.index_dict["annotation_status"],
+                    "width": prepared.index_dict["width"],
+                    "height": prepared.index_dict["height"],
+                    "image_keys": prepared.image_keys,
+                    "sidecar_keys": prepared.sidecar_keys,
+                    "complete_index_key": prepared.complete_index_key,
+                }
+            )
+        else:
+            object_key = build_object_key(cos.prefix, category, at, dev_uuid, att_uuid, filename)
+            await cos.upload_file(object_key, temp_path, content_type)
+            uploaded_keys.append(object_key)
 
         # 第三阶段：短事务写入附件元数据索引。
         row = Attachment(
@@ -298,7 +352,7 @@ async def upload_attachment(
             sha256=digest,
             bucket=cos.bucket,
             object_key=object_key,
-            extra_metadata=extra_metadata,
+            extra_metadata=stored_metadata,
             captured_at=at,
         )
         try:
@@ -307,9 +361,9 @@ async def upload_attachment(
                 await session.flush()
                 await session.refresh(row)
         except IntegrityError as error:
-            if uploaded_to_cos and object_key:
-                await cos.delete_object(object_key)
-                uploaded_to_cos = False
+            for key in uploaded_keys:
+                await cos.delete_object(key)
+            uploaded_keys.clear()
             async with session.begin():
                 existing = await session.scalar(select(Attachment).where(Attachment.uuid == att_uuid))
                 if existing and existing.deleted_at is None and existing.sha256 == digest:
@@ -319,13 +373,16 @@ async def upload_attachment(
                     }
             raise HTTPException(409, "attachment_conflict") from error
 
-        return 201, {
+        result = {
             "duplicate": False,
             **serialize_attachment(row, dev_uuid, insp_uuid),
         }
+        if dataset_keys is not None:
+            result["keys"] = dataset_keys
+        return 201, result
     except Exception:
-        if uploaded_to_cos and object_key:
-            await cos.delete_object(object_key)
+        for key in uploaded_keys:
+            await cos.delete_object(key)
         raise
     finally:
         temp_path.unlink(missing_ok=True)
@@ -366,12 +423,14 @@ async def list_attachments(
     *,
     device_uuid: Optional[UUID] = None,
     inspection_uuid: Optional[UUID] = None,
-    limit: int = 30,
+    limit: int = 80,
+    page: int = 1,
     cursor: Optional[str] = None,
     category: Optional[str] = None,
+    classification: Optional[str] = None,
     include_url: bool = False,
 ) -> dict:
-    """按设备或质检记录分页查询附件列表。"""
+    """按设备或质检记录分页查询附件列表（缺省 limit=80, page=1，兼容 cursor，支持按 normal/abnormal 过滤）。"""
     query = select(Attachment).where(Attachment.deleted_at.is_(None))
     fixed_device_uuid = device_uuid
     fixed_inspection_uuid = inspection_uuid
@@ -394,6 +453,9 @@ async def list_attachments(
     if category:
         query = query.where(Attachment.category == category)
 
+    if classification:
+        query = query.where(Attachment.extra_metadata["classification"].astext == classification)
+
     if cursor:
         try:
             stamp, row_id = cursor.split("|")
@@ -403,30 +465,39 @@ async def list_attachments(
         except ValueError as error:
             raise HTTPException(422, "游标无效") from error
         query = query.where(tuple_(Attachment.captured_at, Attachment.id) < (before, int(row_id)))
+        ordered = query.order_by(Attachment.captured_at.desc(), Attachment.id.desc()).limit(limit + 1)
+    else:
+        offset = (page - 1) * limit
+        ordered = query.order_by(Attachment.captured_at.desc(), Attachment.id.desc()).offset(offset).limit(limit + 1)
 
-    rows = list(await session.scalars(
-        query.order_by(Attachment.captured_at.desc(), Attachment.id.desc()).limit(limit + 1)
-    ))
+    rows = list(await session.scalars(ordered))
     following = None
-    if len(rows) > limit:
+    has_more = len(rows) > limit
+    if has_more:
         last = rows[limit - 1]
         following = f"{last.captured_at.isoformat()}|{last.id}"
-    page = rows[:limit]
+    page_rows = rows[:limit]
 
-    insp_ids = {r.inspection_id for r in page if r.inspection_id}
+    insp_ids = {r.inspection_id for r in page_rows if r.inspection_id}
     insp_uuids = {}
     if fixed_inspection_uuid is None and insp_ids:
         insp_rows = await session.execute(select(Inspection.id, Inspection.uuid).where(Inspection.id.in_(insp_ids)))
         insp_uuids = {r.id: r.uuid for r in insp_rows}
 
+    device_uuids = {}
+    if fixed_device_uuid is None and page_rows:
+        dev_ids = {r.device_id for r in page_rows}
+        dev_rows = await session.execute(select(Device.id, Device.uuid).where(Device.id.in_(dev_ids)))
+        device_uuids = {r.id: r.uuid for r in dev_rows}
+
     items = [
         serialize_attachment(
             row,
-            fixed_device_uuid,
+            fixed_device_uuid or device_uuids.get(row.device_id),
             fixed_inspection_uuid or (insp_uuids.get(row.inspection_id) if row.inspection_id else None),
             cos=cos,
             include_url=include_url,
         )
-        for row in page
+        for row in page_rows
     ]
-    return {"items": items, "next_cursor": following}
+    return {"items": items, "next_cursor": following, "page": page, "limit": limit, "has_more": has_more}

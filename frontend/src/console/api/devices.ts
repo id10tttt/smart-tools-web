@@ -14,13 +14,15 @@ export function listDevices(params: {
   erp_status?: string
   cursor?: string | null
   limit?: number
-}): Promise<{ items: DeviceListItem[]; next_cursor: string | null }> {
+  page?: number
+}): Promise<{ items: DeviceListItem[]; next_cursor: string | null; page?: number; limit?: number; has_more?: boolean }> {
   const sp = new URLSearchParams()
   if (params.q) sp.set('q', params.q)
   if (params.grade) sp.set('grade', params.grade)
   if (params.erp_status) sp.set('erp_status', params.erp_status)
   if (params.cursor) sp.set('cursor', params.cursor)
-  sp.set('limit', String(params.limit || 30))
+  sp.set('limit', String(params.limit || 80))
+  sp.set('page', String(params.page || 1))
   return authFetch(`/devices?${sp.toString()}`)
 }
 
@@ -31,25 +33,28 @@ export function getDeviceProfile(uuid: string): Promise<DeviceListItem> {
 export function getDeviceTimeline(
   uuid: string,
   cursor?: string | null,
-  limit = 50
+  limit = 80,
+  page = 1
 ): Promise<{ items: TimelineEvent[]; next_cursor: string | null }> {
-  const sp = new URLSearchParams({ limit: String(limit) })
+  const sp = new URLSearchParams({ limit: String(limit), page: String(page) })
   if (cursor) sp.set('cursor', cursor)
   return authFetch(`/devices/${uuid}/timeline?${sp.toString()}`)
 }
 
 export function getDeviceInspections(
   uuid: string,
-  limit = 30
+  limit = 80,
+  page = 1
 ): Promise<{ items: DeviceInspectionSummary[]; next_cursor: string | null }> {
-  return authFetch(`/devices/${uuid}/inspections?limit=${limit}`)
+  return authFetch(`/devices/${uuid}/inspections?limit=${limit}&page=${page}`)
 }
 
 export function getDeviceAttachments(
   uuid: string,
-  limit = 50
+  limit = 80,
+  page = 1
 ): Promise<{ items: DeviceAttachment[]; next_cursor: string | null }> {
-  return authFetch(`/devices/${uuid}/attachments?limit=${limit}&include_url=true`)
+  return authFetch(`/devices/${uuid}/attachments?limit=${limit}&page=${page}&include_url=true`)
 }
 
 export function getInspectionDetail(uuid: string): Promise<InspectionDetail> {

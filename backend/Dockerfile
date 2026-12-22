@@ -9,4 +9,5 @@ COPY scripts ./scripts
 COPY app ./app
 RUN chmod +x ./scripts/prestart.sh
 USER 65534:65534
-CMD ["python", "-m", "uvicorn", "app.main:app", "--host", "0.0.0.0", "--port", "8000"]
+ENV WEB_CONCURRENCY=4
+CMD ["sh", "-c", "exec python -m uvicorn app.main:app --host 0.0.0.0 --port 8000 --workers ${WEB_CONCURRENCY:-4} --backlog 2048 --timeout-keep-alive 30"]

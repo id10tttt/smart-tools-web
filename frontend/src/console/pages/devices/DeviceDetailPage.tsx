@@ -72,12 +72,14 @@ export function DeviceDetailPage() {
         }
       />
 
-      <DeviceSummaryCards device={device} />
+      <div className="print:hidden">
+        <DeviceSummaryCards device={device} />
+      </div>
 
       <Row gutter={[16, 16]}>
-        <Col xs={24} lg={16}>
+        <Col xs={24} lg={16} className="print:!max-w-full print:!flex-[0_0_100%]">
           <InspectionReportCard
-            imei={device.imei}
+            device={device}
             inspections={inspections}
             selectedInspection={selectedInspection}
             loadingInspection={loadingInspection}
@@ -87,7 +89,7 @@ export function DeviceDetailPage() {
           />
         </Col>
 
-        <Col xs={24} lg={8}>
+        <Col xs={24} lg={8} className="print:hidden">
           <Space orientation="vertical" size={16} style={{ width: '100%' }}>
             <AttachmentsCard attachments={attachments} />
             <LifecycleTimelineCard timeline={timeline} />

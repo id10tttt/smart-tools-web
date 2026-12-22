@@ -1,5 +1,6 @@
 """Smart Tools 内部设备数据 API（强制 POST RSA 加密传输 + 全量请求审计日志）。"""
 
+import asyncio
 import json
 import logging
 import time
@@ -8,6 +9,7 @@ from time import perf_counter
 from typing import Optional
 from uuid import uuid4
 
+import httpx
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
@@ -22,7 +24,7 @@ from app.core.config import API_V1_STR, MAX_ATTACHMENT_BODY, MAX_BODY, Settings
 from app.core.db import session_factory
 from app.core.rsa_crypto import RsaDecryptionError, RsaKeyManager
 from app.services.cos_storage import CosStorage
-from app.services.request_log import record_request_log
+from app.services.request_log import RequestLogBuffer, record_request_log
 
 logger = logging.getLogger("uvicorn.error")
 ATTACHMENT_UPLOAD_PATH = f"{API_V1_STR}/attachments"
@@ -107,14 +109,40 @@ async def lifespan(app: FastAPI):
     )
     app.state.cos = CosStorage(settings) if settings.cos_configured else None
     app.state.catalog = {}
-    cache = Redis.from_url(settings.redis_url, socket_connect_timeout=0.3, socket_timeout=0.3,
-                           decode_responses=True) if settings.redis_url else None
+    cache = Redis.from_url(
+        settings.redis_url,
+        socket_connect_timeout=0.3,
+        socket_timeout=0.3,
+        max_connections=50,
+        decode_responses=True,
+    ) if settings.redis_url else None
     app.state.cache = cache
+    erp_http_client = httpx.AsyncClient(
+        timeout=settings.ERP_SYNC_TIMEOUT_SECONDS,
+        limits=httpx.Limits(max_connections=100, max_keepalive_connections=20),
+    )
+    app.state.erp_http_client = erp_http_client
+    log_buffer: Optional[RequestLogBuffer] = None
     try:
-        async with session_factory(settings.database_url) as sessions:
+        async with session_factory(
+            settings.database_url,
+            pool_size=settings.DB_POOL_SIZE,
+            max_overflow=settings.DB_MAX_OVERFLOW,
+            pool_timeout=settings.DB_POOL_TIMEOUT,
+            pool_recycle=settings.DB_POOL_RECYCLE,
+        ) as sessions:
             app.state.sessions = sessions
+            log_buffer = RequestLogBuffer(sessions)
+            log_buffer.start()
+            app.state.log_buffer = log_buffer
             yield
     finally:
+        if log_buffer is not None:
+            await log_buffer.close()
+            app.state.log_buffer = None
+        await erp_http_client.aclose()
+        if getattr(app.state, "erp_http_client", None) is erp_http_client:
+            app.state.erp_http_client = None
         if cache:
             await cache.aclose()
 
@@ -208,7 +236,7 @@ async def security_and_audit(request: Request, call_next):
                     raw_body = await request.body()
                     request_bytes = len(raw_body)
                     try:
-                        decrypted = request.app.state.rsa.decrypt_post_json(raw_body)
+                        decrypted = await asyncio.to_thread(request.app.state.rsa.decrypt_post_json, raw_body)
                         parsed = json.loads(decrypted.decode("utf-8"))
                     except (RsaDecryptionError, ValueError, UnicodeDecodeError) as error:
                         error_code = "encryption_required"
@@ -267,22 +295,26 @@ async def security_and_audit(request: Request, call_next):
                     client_ip or "-", imei_val or "-", err_val or "-",
                 )
             should_audit = not any(path.startswith(prefix) for prefix in SKIP_AUDIT_PATHS)
+            log_buffer = getattr(request.app.state, "log_buffer", None)
             sessions = getattr(request.app.state, "sessions", None)
-            if should_audit and sessions is not None:
+            if should_audit and (log_buffer is not None or sessions is not None):
+                log_kwargs = dict(
+                    method=request.method,
+                    path=path,
+                    query_string=request.url.query or None,
+                    source=getattr(request.state, "auth_source", None),
+                    status_code=status_code,
+                    duration_ms=duration,
+                    request_bytes=request_bytes,
+                    client_ip=client_ip,
+                    imei=imei_val,
+                    error_code=err_val,
+                )
                 try:
-                    await record_request_log(
-                        sessions,
-                        method=request.method,
-                        path=path,
-                        query_string=request.url.query or None,
-                        source=getattr(request.state, "auth_source", None),
-                        status_code=status_code,
-                        duration_ms=duration,
-                        request_bytes=request_bytes,
-                        client_ip=client_ip,
-                        imei=imei_val,
-                        error_code=err_val,
-                    )
+                    if log_buffer is not None:
+                        log_buffer.enqueue(**log_kwargs)
+                    else:
+                        await record_request_log(sessions, **log_kwargs)
                 except Exception:
                     logger.exception("[%s] 写入 api_request_logs 失败 %s %s", rid, request.method, path)
     return response

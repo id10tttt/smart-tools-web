@@ -37,7 +37,8 @@ export function useRequestLogs() {
           method: filters.method || undefined,
           status_code: filters.statusCode || undefined,
           cursor,
-          limit: 50,
+          limit: 80,
+          page: 1,
         })
         setItems((prev) => (append ? [...prev, ...res.items] : res.items))
         setNextCursor(res.next_cursor)

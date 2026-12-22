@@ -50,13 +50,41 @@ async def resolve(session: AsyncSession, entries: list[Identity]) -> list:
 
 
 async def detail(session: AsyncSession, model, uuid: UUID) -> dict:
-    """返回指定快照或质检，关联信息使用公开编号。"""
-    record = await session.scalar(select(model).where(model.uuid == uuid))
-    if not record:
-        raise HTTPException(404, "记录不存在")
+    """返回指定快照或质检，关联信息使用公开编号，合并外键关联查询以降低往返开销。"""
+    if model is Inspection:
+        row_result = (
+            await session.execute(
+                select(
+                    Inspection,
+                    Device.uuid.label("device_uuid"),
+                    Snapshot.uuid.label("snapshot_uuid"),
+                    ErpSyncJob,
+                )
+                .join(Device, Device.id == Inspection.device_id)
+                .outerjoin(Snapshot, Snapshot.id == Inspection.snapshot_id)
+                .outerjoin(ErpSyncJob, ErpSyncJob.inspection_id == Inspection.id)
+                .where(Inspection.uuid == uuid)
+            )
+        ).first()
+        if not row_result:
+            raise HTTPException(404, "记录不存在")
+        record, device_uuid, snapshot_uuid, sync_job = row_result
+    else:
+        row_result = (
+            await session.execute(
+                select(model, Device.uuid.label("device_uuid"))
+                .join(Device, Device.id == model.device_id)
+                .where(model.uuid == uuid)
+            )
+        ).first()
+        if not row_result:
+            raise HTTPException(404, "记录不存在")
+        record, device_uuid = row_result
+        snapshot_uuid, sync_job = None, None
+
     hidden = {"id", "device_id", "snapshot_id", "payload_hash"}
     data = {c.name: getattr(record, c.name) for c in model.__table__.columns if c.name not in hidden}
-    data["device_id"] = await session.scalar(select(Device.uuid).where(Device.id == record.device_id))
+    data["device_id"] = device_uuid
     if model is Inspection:
         data["snapshot_status"] = record.snapshot_status
         data["items_status"] = await session.scalar(select(OutboxEvent.status).where(
@@ -67,10 +95,8 @@ async def detail(session: AsyncSession, model, uuid: UUID) -> dict:
         data["items"] = [item.model_dump(exclude={"id", "inspection_id"}) for item in items]
         if not data["items_status"]:
             data["items_status"] = "done" if data["items"] else "unknown"
-    if model is Inspection and record.snapshot_id:
-        data["snapshot_id"] = await session.scalar(select(Snapshot.uuid).where(Snapshot.id == record.snapshot_id))
-    if model is Inspection:
-        sync_job = await session.scalar(select(ErpSyncJob).where(ErpSyncJob.inspection_id == record.id))
+        if snapshot_uuid is not None:
+            data["snapshot_id"] = snapshot_uuid
         if sync_job:
             data["erp_sync"] = {
                 "status": sync_job.status,
@@ -99,35 +125,38 @@ async def find_by_identity(session: AsyncSession, identity: Identity, sources: b
 
 
 async def device_counts(session: AsyncSession, device_id: int) -> dict:
-    """汇总设备的快照、质检和有效附件数量。"""
-    snapshots_count = await session.scalar(
-        select(func.count()).select_from(Snapshot).where(Snapshot.device_id == device_id)
-    )
-    inspections_count = await session.scalar(
-        select(func.count()).select_from(Inspection).where(Inspection.device_id == device_id)
-    )
-    attachments_count = await session.scalar(
-        select(func.count()).select_from(Attachment).where(
-            Attachment.device_id == device_id, Attachment.deleted_at.is_(None)
+    """单次 SQL 标量子查询汇总设备的快照、质检和有效附件数量。"""
+    row = (
+        await session.execute(
+            select(
+                select(func.count()).select_from(Snapshot).where(Snapshot.device_id == device_id).scalar_subquery().label("snapshots_count"),
+                select(func.count()).select_from(Inspection).where(Inspection.device_id == device_id).scalar_subquery().label("inspections_count"),
+                select(func.count())
+                .select_from(Attachment)
+                .where(Attachment.device_id == device_id, Attachment.deleted_at.is_(None))
+                .scalar_subquery()
+                .label("attachments_count"),
+            )
         )
-    )
+    ).mappings().one()
     return {
-        "snapshots_count": snapshots_count or 0,
-        "inspections_count": inspections_count or 0,
-        "attachments_count": attachments_count or 0,
+        "snapshots_count": row["snapshots_count"] or 0,
+        "inspections_count": row["inspections_count"] or 0,
+        "attachments_count": row["attachments_count"] or 0,
     }
 
 
 async def list_devices(
     session: AsyncSession,
     *,
-    limit: int = 30,
+    limit: int = 80,
+    page: int = 1,
     cursor: Optional[str] = None,
     q: Optional[str] = None,
     grade: Optional[str] = None,
     erp_status: Optional[str] = None,
 ) -> dict:
-    """按创建时间倒序分页返回设备列表，附带附件数、质检数与最新 ERP 同步状态。"""
+    """按创建时间倒序分页返回设备列表（缺省 limit=80, page=1，兼容 cursor），附带附件数、质检数与最新 ERP 同步状态。"""
     query = select(Device).options(defer(Device.field_sources))
     if q and q.strip():
         pattern = f"%{q.strip()}%"
@@ -154,20 +183,23 @@ async def list_devices(
         except ValueError as error:
             raise HTTPException(422, "游标无效") from error
         query = query.where(tuple_(Device.created_at, Device.id) < (before, int(row_id)))
+        ordered = query.order_by(Device.created_at.desc(), Device.id.desc()).limit(limit + 1)
+    else:
+        offset = (page - 1) * limit
+        ordered = query.order_by(Device.created_at.desc(), Device.id.desc()).offset(offset).limit(limit + 1)
 
-    rows = list(await session.scalars(
-        query.order_by(Device.created_at.desc(), Device.id.desc()).limit(limit + 1)
-    ))
+    rows = list(await session.scalars(ordered))
     following = None
-    if len(rows) > limit:
+    has_more = len(rows) > limit
+    if has_more:
         last = rows[limit - 1]
         following = f"{last.created_at.isoformat()}|{last.id}"
-    page = rows[:limit]
-    if not page:
-        return {"items": [], "next_cursor": None}
+    page_rows = rows[:limit]
+    if not page_rows:
+        return {"items": [], "next_cursor": None, "page": page, "limit": limit, "has_more": False}
 
-    device_ids = [d.id for d in page]
-    latest_insp_ids = [d.latest_inspection_id for d in page if d.latest_inspection_id]
+    device_ids = [d.id for d in page_rows]
+    latest_insp_ids = [d.latest_inspection_id for d in page_rows if d.latest_inspection_id]
 
     insp_counts = dict((await session.execute(
         select(Inspection.device_id, func.count()).where(Inspection.device_id.in_(device_ids)).group_by(Inspection.device_id)
@@ -177,36 +209,33 @@ async def list_devices(
         .where(Attachment.device_id.in_(device_ids), Attachment.deleted_at.is_(None))
         .group_by(Attachment.device_id)
     )).all())
-    erp_map = {}
+    latest_insp_map = {}
     if latest_insp_ids:
-        sync_rows = await session.execute(
+        insp_sync_rows = await session.execute(
             select(
-                ErpSyncJob.inspection_id,
-                ErpSyncJob.status,
-                ErpSyncJob.synced_at,
-                ErpSyncJob.last_error,
-            ).where(ErpSyncJob.inspection_id.in_(latest_insp_ids))
+                Inspection.id.label("inspection_id"),
+                Inspection.uuid.label("inspection_uuid"),
+                ErpSyncJob.status.label("erp_status"),
+                ErpSyncJob.synced_at.label("erp_synced_at"),
+                ErpSyncJob.last_error.label("erp_last_error"),
+            )
+            .outerjoin(ErpSyncJob, ErpSyncJob.inspection_id == Inspection.id)
+            .where(Inspection.id.in_(latest_insp_ids))
         )
-        erp_map = {r.inspection_id: r for r in sync_rows}
-
-    insp_uuid_map = {}
-    if latest_insp_ids:
-        insp_uuid_map = dict((await session.execute(
-            select(Inspection.id, Inspection.uuid).where(Inspection.id.in_(latest_insp_ids))
-        )).all())
+        latest_insp_map = {r.inspection_id: r for r in insp_sync_rows}
 
     items = []
-    for row in page:
+    for row in page_rows:
         item = profile(row, sources=False)
         item["inspections_count"] = insp_counts.get(row.id, 0)
         item["attachments_count"] = att_counts.get(row.id, 0)
-        item["latest_inspection_uuid"] = insp_uuid_map.get(row.latest_inspection_id) if row.latest_inspection_id else None
-        sync_info = erp_map.get(row.latest_inspection_id) if row.latest_inspection_id else None
-        item["erp_sync_status"] = sync_info.status if sync_info else None
-        item["erp_synced_at"] = sync_info.synced_at if sync_info else None
-        item["erp_last_error"] = sync_info.last_error if sync_info else None
+        latest_info = latest_insp_map.get(row.latest_inspection_id) if row.latest_inspection_id else None
+        item["latest_inspection_uuid"] = latest_info.inspection_uuid if latest_info else None
+        item["erp_sync_status"] = latest_info.erp_status if latest_info else None
+        item["erp_synced_at"] = latest_info.erp_synced_at if latest_info else None
+        item["erp_last_error"] = latest_info.erp_last_error if latest_info else None
         items.append(item)
-    return {"items": items, "next_cursor": following}
+    return {"items": items, "next_cursor": following, "page": page, "limit": limit, "has_more": has_more}
 
 
 async def backlog(session: AsyncSession) -> list[dict]:
@@ -217,8 +246,16 @@ async def backlog(session: AsyncSession) -> list[dict]:
     return [dict(row) for row in rows.mappings()]
 
 
-async def history(session: AsyncSession, model, uuid: UUID, limit: int, cursor: Optional[str]) -> dict:
-    """用时间和行号共同翻页，同一时刻的多条事件不会漏读。"""
+async def history(
+    session: AsyncSession,
+    model,
+    uuid: UUID,
+    limit: int = 80,
+    cursor: Optional[str] = None,
+    *,
+    page: int = 1,
+) -> dict:
+    """用时间和行号共同翻页，同一时刻的多条事件不会漏读（缺省 limit=80, page=1，兼容 cursor）。"""
     device_id = await session.scalar(select(Device.id).where(Device.uuid == uuid))
     if device_id is None:
         raise HTTPException(404, "设备不存在")
@@ -237,10 +274,20 @@ async def history(session: AsyncSession, model, uuid: UUID, limit: int, cursor: 
         except ValueError as error:
             raise HTTPException(422, "游标无效") from error
         query = query.where(tuple_(time, model.id) < (before, int(row_id)))
-    rows = (await session.execute(query.order_by(time.desc(), model.id.desc()).limit(limit + 1))).mappings().all()
+        ordered = query.order_by(time.desc(), model.id.desc()).limit(limit + 1)
+    else:
+        offset = (page - 1) * limit
+        ordered = query.order_by(time.desc(), model.id.desc()).offset(offset).limit(limit + 1)
+    rows = (await session.execute(ordered)).mappings().all()
     following = None
-    if len(rows) > limit:
+    has_more = len(rows) > limit
+    if has_more:
         last = rows[limit - 1]
         following = f"{last[time.key].isoformat()}|{last['id']}"
-    return {"items": [{k: v for k, v in row.items() if k != "id"} for row in rows[:limit]],
-            "next_cursor": following}
+    return {
+        "items": [{k: v for k, v in row.items() if k != "id"} for row in rows[:limit]],
+        "next_cursor": following,
+        "page": page,
+        "limit": limit,
+        "has_more": has_more,
+    }

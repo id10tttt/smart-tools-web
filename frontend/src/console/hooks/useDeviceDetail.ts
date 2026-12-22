@@ -55,9 +55,9 @@ export function useDeviceDetail(uuid?: string) {
     try {
       const [profileRes, timelineRes, inspRes, attRes] = await Promise.all([
         getDeviceProfile(uuid),
-        getDeviceTimeline(uuid, null, 50),
-        getDeviceInspections(uuid, 30),
-        getDeviceAttachments(uuid, 50),
+        getDeviceTimeline(uuid, null, 80, 1),
+        getDeviceInspections(uuid, 80, 1),
+        getDeviceAttachments(uuid, 80, 1),
       ])
       setDevice(profileRes)
       setTimeline(timelineRes.items)

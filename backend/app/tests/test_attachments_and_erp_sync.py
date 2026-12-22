@@ -28,10 +28,14 @@ class FakeCosStorage:
     def __init__(self, bucket: str = "smart-test-1250000000", prefix: str = "attachments"):
         self.bucket = bucket
         self.prefix = prefix
+        self.camera_dataset_prefix = "giggle-check/camera-dataset"
         self.objects: dict[str, tuple[bytes, str]] = {}
 
     async def upload_file(self, object_key: str, file_path: Path, content_type: str) -> None:
         self.objects[object_key] = (file_path.read_bytes(), content_type)
+
+    async def put_bytes(self, object_key: str, data: bytes, content_type: str) -> None:
+        self.objects[object_key] = (data, content_type)
 
     def presign_get_url(self, object_key: str, expires: int | None = None) -> str:
         return f"https://{self.bucket}.cos.ap-guangzhou.myqcloud.com/{object_key}?sign=fake"

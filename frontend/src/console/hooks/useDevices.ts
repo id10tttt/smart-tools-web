@@ -25,7 +25,8 @@ export function useDevices() {
           q: query || undefined,
           erp_status: erpStatus || undefined,
           cursor,
-          limit: 30,
+          limit: 80,
+          page: 1,
         })
         setItems((prev) => (append ? [...prev, ...res.items] : res.items))
         setNextCursor(res.next_cursor)

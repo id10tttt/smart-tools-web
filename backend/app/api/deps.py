@@ -13,8 +13,11 @@ from app.core.config import MAX_BATCH
 from app.core.security import verify_console_jwt
 
 bearer = HTTPBearer(auto_error=False)
+DEFAULT_LIMIT = 80
+DEFAULT_PAGE = 1
 BatchBody = Annotated[list[dict], Field(min_length=1, max_length=MAX_BATCH)]
 Limit = Annotated[int, Query(ge=1, le=MAX_BATCH)]
+Page = Annotated[int, Query(ge=1, le=10000)]
 
 
 async def get_db(request: Request) -> AsyncIterator[AsyncSession]:

@@ -31,6 +31,10 @@ class ServiceSettings(BaseSettings):
     POSTGRES_USER: str = "smart"
     POSTGRES_PASSWORD: str = Field(repr=False, min_length=1)
     POSTGRES_DB: str = "smart"
+    DB_POOL_SIZE: int = Field(default=20, ge=2, le=200)
+    DB_MAX_OVERFLOW: int = Field(default=30, ge=0, le=200)
+    DB_POOL_TIMEOUT: int = Field(default=30, ge=5, le=120)
+    DB_POOL_RECYCLE: int = Field(default=1800, ge=60, le=86400)
 
     REDIS_HOST: Optional[str] = None
     REDIS_PORT: int = Field(default=6379, ge=1, le=65535)
@@ -105,6 +109,7 @@ class Settings(ServiceSettings):
     COS_BUCKET: Optional[str] = None
     COS_TOKEN: Optional[str] = Field(default=None, repr=False)
     COS_PREFIX: str = "attachments"
+    COS_CAMERA_DATASET_PREFIX: str = "giggle-check/camera-dataset"
     COS_SCHEME: str = "https"
     COS_URL_EXPIRE_SECONDS: int = Field(default=900, ge=60, le=86400)
 

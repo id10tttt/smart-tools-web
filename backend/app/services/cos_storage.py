@@ -44,6 +44,7 @@ class CosStorage:
     def __init__(self, settings: Settings):
         self.bucket = settings.COS_BUCKET
         self.prefix = settings.COS_PREFIX
+        self.camera_dataset_prefix = settings.COS_CAMERA_DATASET_PREFIX
         self.default_expires = settings.COS_URL_EXPIRE_SECONDS
         config = CosConfig(
             Region=settings.COS_REGION,
@@ -62,6 +63,17 @@ class CosStorage:
             Key=object_key,
             LocalFilePath=str(file_path),
             ContentType=content_type,
+        )
+
+    async def put_bytes(self, object_key: str, data: bytes, content_type: str) -> None:
+        """将内存字节内容（如标注索引 JSON）写入 COS。"""
+        await asyncio.to_thread(
+            self.client.put_object,
+            Bucket=self.bucket,
+            Key=object_key,
+            Body=data,
+            ContentType=content_type,
+            EnableMD5=True,
         )
 
     def presign_get_url(self, object_key: str, expires: Optional[int] = None) -> str:

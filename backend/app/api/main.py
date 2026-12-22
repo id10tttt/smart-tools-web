@@ -3,9 +3,9 @@
 from typing import Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, Request
 
-from app.api.deps import Limit, SessionDep, require_reader
+from app.api.deps import DEFAULT_LIMIT, DEFAULT_PAGE, Limit, Page, SessionDep, require_reader
 from app.api.routes import attachment, auth, client, device, device_inspection, device_snapshot
 from app.services.device_query import backlog
 from app.services.erp_sync import erp_sync_overview, retry_erp_sync
@@ -27,9 +27,14 @@ async def event_backlog(session: SessionDep):
 
 
 @api_router.get("/operations/erp-sync", dependencies=[Depends(require_reader)])
-async def erp_sync_status(session: SessionDep, status: Optional[str] = None, limit: Limit = 50):
-    """查看质检报告向 ERP 同步的队列统计与明细。"""
-    return await erp_sync_overview(session, status=status, limit=limit)
+async def erp_sync_status(
+    session: SessionDep,
+    status: Optional[str] = None,
+    limit: Limit = DEFAULT_LIMIT,
+    page: Page = DEFAULT_PAGE,
+):
+    """查看质检报告向 ERP 同步的队列统计与明细（缺省 limit=80, page=1）。"""
+    return await erp_sync_overview(session, status=status, limit=limit, page=page)
 
 
 @api_router.post("/operations/erp-sync/{uuid}/retry", dependencies=[Depends(require_reader)])
@@ -40,8 +45,10 @@ async def erp_sync_retry(uuid: UUID, session: SessionDep):
 
 @api_router.get("/operations/request-logs", dependencies=[Depends(require_reader)])
 async def request_logs(
+    request: Request,
     session: SessionDep,
-    limit: Limit = 50,
+    limit: Limit = DEFAULT_LIMIT,
+    page: Page = DEFAULT_PAGE,
     cursor: Optional[str] = None,
     status_code: Optional[int] = None,
     method: Optional[str] = None,
@@ -49,10 +56,14 @@ async def request_logs(
     source: Optional[str] = None,
     imei: Optional[str] = None,
 ):
-    """按创建时间倒序分页检索 API 请求日志。"""
+    """按创建时间倒序分页检索 API 请求日志（缺省 limit=80, page=1）。"""
+    log_buffer = getattr(request.app.state, "log_buffer", None)
+    if log_buffer is not None:
+        await log_buffer.flush()
     return await list_request_logs(
         session,
         limit=limit,
+        page=page,
         cursor=cursor,
         status_code=status_code,
         method=method,

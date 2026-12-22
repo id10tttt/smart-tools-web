@@ -6,7 +6,7 @@ from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request, Response
 
-from app.api.deps import BatchBody, Limit, SessionDep, require_reader
+from app.api.deps import BatchBody, DEFAULT_LIMIT, DEFAULT_PAGE, Limit, Page, SessionDep, require_reader
 from app.models.device_inspection import Inspection, InspectionInput
 from app.services import attachment as attachment_service
 from app.services.device_ingest import submit
@@ -64,16 +64,20 @@ async def inspection_attachments(
     uuid: UUID,
     request: Request,
     session: SessionDep,
-    limit: Limit = 30,
+    limit: Limit = DEFAULT_LIMIT,
+    page: Page = DEFAULT_PAGE,
     cursor: Optional[str] = None,
+    classification: Optional[str] = None,
     include_url: bool = False,
 ):
-    """分页读取指定质检记录的关联附件。"""
+    """分页读取指定质检记录的关联附件（缺省 limit=80, page=1）。"""
     return await attachment_service.list_attachments(
         session,
         request.app.state.cos,
         inspection_uuid=uuid,
         limit=limit,
+        page=page,
         cursor=cursor,
+        classification=classification,
         include_url=include_url,
     )

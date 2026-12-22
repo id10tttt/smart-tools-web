@@ -16,7 +16,7 @@ export function useErpSync() {
     setLoading(true)
     setError(null)
     try {
-      const res = await listErpSync(statusFilter, 100)
+      const res = await listErpSync(statusFilter, 80, 1)
       setData(res)
     } catch (err) {
       if (err instanceof ConsoleApiError && err.status === 401) {

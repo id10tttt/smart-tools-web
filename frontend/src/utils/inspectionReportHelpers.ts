@@ -350,3 +350,143 @@ export function normalizeSecurityChecks(report: InspectionReport): NormalizedSec
 
   return { icloud, mdm, oem }
 }
+
+export interface BackendInspectionSource {
+  grade?: string | null
+  remark?: string | null
+  completed_at: string
+  report: Record<string, unknown>
+}
+
+export interface BackendDeviceFallback {
+  imei?: string | null
+  serial_number?: string | null
+  product_type?: string | null
+  model_number?: string | null
+  model_number_raw?: string | null
+  version?: string | null
+  regulatory_model?: string | null
+  total_disk_capacity?: number | null
+  enclosure_color_code?: string | null
+  device_color_code?: string | null
+  battery_capacity?: number | null
+  cycle_count?: number | null
+  product_version?: string | null
+  oem_status?: string | null
+  mdm_status?: string | null
+  icloud_status?: string | null
+}
+
+/**
+ * 将后台 `/api/v1/inspections/{uuid}` 详情记录转换为与官网 `/report` 完全一致的 `InspectionReport` 结构，
+ * 与 ERP `StockLotInspectionReport._build_inspection_report_fields` 保持同一套解析规则，避免维护两套报告数据。
+ */
+export function buildInspectionReportFromDetail(
+  detail: BackendInspectionSource,
+  device?: BackendDeviceFallback | null
+): InspectionReport {
+  const envelope = asRecord(detail.report) || {}
+  const rawReport = asRecord(envelope.report) || envelope
+  const rawContent = asRecord(envelope.content) || {}
+  const content: Record<string, unknown> = { ...rawContent }
+
+  // 仅在原始 content 缺失对应字段时，用设备主档补全基础信息，避免重复展示不同来源数据
+  if (device) {
+    if (!asString(content.ProductType) && device.product_type) content.ProductType = device.product_type
+    if (!asString(content.ModelNumber) && (device.model_number_raw || device.model_number)) {
+      content.ModelNumber = device.model_number_raw || device.model_number
+    }
+    if (!asString(content.RegionInfo) && device.version) content.RegionInfo = device.version
+    if (!asString(content.RegulatoryModelNumber) && device.regulatory_model) {
+      content.RegulatoryModelNumber = device.regulatory_model
+    }
+    if (!content.TotalDiskCapacity && device.total_disk_capacity) {
+      content.TotalDiskCapacity = device.total_disk_capacity
+    }
+    if (!asString(content.DeviceEnclosureColor) && device.enclosure_color_code) {
+      content.DeviceEnclosureColor = device.enclosure_color_code
+    }
+    if (!asString(content.DeviceColor) && device.device_color_code) {
+      content.DeviceColor = device.device_color_code
+    }
+    if (typeof content.BatteryCapacity !== 'number' && typeof device.battery_capacity === 'number') {
+      content.BatteryCapacity = device.battery_capacity
+    }
+    if (typeof content.CycleCount !== 'number' && typeof device.cycle_count === 'number') {
+      content.CycleCount = device.cycle_count
+    }
+    if (!asString(content.ProductVersion) && device.product_version) {
+      content.ProductVersion = device.product_version
+    }
+  }
+
+  const testsObj = asRecord(rawReport.tests)
+  const testEntries = testsObj
+    ? Object.entries(testsObj)
+        .filter(([, item]) => Boolean(asRecord(item)))
+        .map(([key, item]) => ({ key, item: item as Record<string, unknown> }))
+    : []
+  const gradingRaw = Array.isArray(rawReport.grading_items) ? rawReport.grading_items : []
+  const gradingEntries = gradingRaw
+    .filter((item) => Boolean(asRecord(item)))
+    .map((item, idx) => ({ key: String((item as Record<string, unknown>).key || idx), item: item as Record<string, unknown> }))
+
+  const items: InspectionReport['items'] = []
+  const itemRemarks: string[] = []
+
+  for (const { key, item } of [...testEntries, ...gradingEntries]) {
+    const title = asString(item.title) || asString(item.name) || key
+    if (!title) continue
+
+    const remark = asString(item.remark)
+    if (remark) itemRemarks.push(remark)
+
+    const detailsSet = new Set<string>()
+    const notes = asString(item.notes)
+    if (notes) detailsSet.add(notes)
+    if (remark) detailsSet.add(remark)
+    if (Array.isArray(item.defect_ids)) {
+      for (const defect of item.defect_ids) {
+        const rec = asRecord(defect)
+        const name = rec ? asString(rec.name) : ''
+        if (name) detailsSet.add(name)
+      }
+    }
+
+    let status = asString(item.status)
+    if (status === 'skipped') status = 'skip'
+    if (!status && typeof item.inspected === 'boolean') {
+      status = item.inspected ? 'inspected' : 'pending'
+    }
+
+    items.push({
+      title,
+      status,
+      details: Array.from(detailsSet),
+    })
+  }
+
+  const topRemark = asString(rawReport.remark) || asString(envelope.remark) || asString(detail.remark)
+  const finalRemark = topRemark || Array.from(new Set(itemRemarks)).join('；')
+  const grade = asString(rawReport.grade) || asString(detail.grade)
+  const completedAt = asString(rawReport.completed_at) || detail.completed_at
+
+  const draft: InspectionReport = {
+    grade,
+    remark: finalRemark,
+    completed_at: completedAt,
+    items,
+    report_json: rawReport,
+    content,
+  }
+
+  const embeddedOem = readEmbeddedExtension<OemCheck>(draft, 'OEM')
+  const embeddedMdm = readEmbeddedExtension<MdmCheck>(draft, 'MDM')
+  const embeddedIcloud = readEmbeddedExtension<IcloudCheck>(draft, 'iCloud')
+
+  draft.oem = embeddedOem || (device?.oem_status ? { Status: device.oem_status } : null)
+  draft.mdm = embeddedMdm || (device?.mdm_status ? { Status: device.mdm_status } : null)
+  draft.icloud = embeddedIcloud || (device?.icloud_status ? { Status: device.icloud_status } : null)
+
+  return draft
+}

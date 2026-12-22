@@ -189,8 +189,13 @@ async def drain_erp_sync(
     return synced
 
 
-async def erp_sync_overview(session: AsyncSession, status: Optional[str] = None, limit: int = 50) -> dict:
-    """查看 ERP 同步各状态汇总以及按需列出指定状态的明细任务。"""
+async def erp_sync_overview(
+    session: AsyncSession,
+    status: Optional[str] = None,
+    limit: int = 80,
+    page: int = 1,
+) -> dict:
+    """查看 ERP 同步各状态汇总以及按需分页列出指定状态的明细任务（缺省 limit=80, page=1）。"""
     counts_rows = await session.execute(select(
         ErpSyncJob.status,
         func.count().label("count"),
@@ -221,8 +226,16 @@ async def erp_sync_overview(session: AsyncSession, status: Optional[str] = None,
         query = query.where(ErpSyncJob.status == status)
     elif status is None:
         query = query.where(ErpSyncJob.status.in_(["pending", "running", "failed"]))
-    rows = await session.execute(query.order_by(ErpSyncJob.id.desc()).limit(limit))
-    return {"summary": summary, "items": [dict(row) for row in rows.mappings()]}
+    offset = (page - 1) * limit
+    rows = list((await session.execute(query.order_by(ErpSyncJob.id.desc()).offset(offset).limit(limit + 1))).mappings().all())
+    has_more = len(rows) > limit
+    return {
+        "summary": summary,
+        "items": [dict(row) for row in rows[:limit]],
+        "page": page,
+        "limit": limit,
+        "has_more": has_more,
+    }
 
 
 async def retry_erp_sync(session: AsyncSession, inspection_uuid: UUID) -> dict:

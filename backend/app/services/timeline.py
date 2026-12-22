@@ -49,14 +49,22 @@ FROM device_attachments WHERE device_id = :device AND deleted_at IS NULL
 """
 
 
-async def timeline(session: AsyncSession, uuid: UUID, limit: int, cursor: Optional[str],
-                   changes_only: bool = False) -> dict:
-    """按时间和稳定复合键分页，避免同一快照的多项变化跨页遗漏。"""
+async def timeline(
+    session: AsyncSession,
+    uuid: UUID,
+    limit: int = 80,
+    cursor: Optional[str] = None,
+    changes_only: bool = False,
+    *,
+    page: int = 1,
+) -> dict:
+    """按时间和稳定复合键分页，避免同一快照的多项变化跨页遗漏（缺省 limit=80, page=1，兼容 cursor）。"""
     device = await session.scalar(select(Device.id).where(Device.uuid == uuid))
     if not device:
         raise HTTPException(404, "设备不存在")
-    params = {"device": device, "size": limit + 1}
+    params: dict = {"device": device, "size": limit + 1}
     where = ""
+    offset_clause = ""
     if cursor:
         try:
             stamp, kind, row_id, part = cursor.split("|")
@@ -67,16 +75,27 @@ async def timeline(session: AsyncSession, uuid: UUID, limit: int, cursor: Option
             raise HTTPException(422, "游标无效") from exc
         params.update(moment=moment, kind=kind, row_id=int(row_id), part=part)
         where = "WHERE (moment, kind, id, part) < (:moment, :kind, :row_id, :part)"
+    elif page > 1:
+        params["offset"] = (page - 1) * limit
+        offset_clause = " OFFSET :offset"
     union = CHANGES if changes_only else CHANGES + EVENTS
-    statement = text(f"SELECT * FROM ({union}) events {where} "
-                     "ORDER BY moment DESC, kind DESC, id DESC, part DESC LIMIT :size")
+    statement = text(
+        f"SELECT * FROM ({union}) events {where} "
+        f"ORDER BY moment DESC, kind DESC, id DESC, part DESC LIMIT :size{offset_clause}"
+    )
     rows = (await session.execute(statement, params)).mappings().all()
     following = None
-    if len(rows) > limit:
+    has_more = len(rows) > limit
+    if has_more:
         last = rows[limit - 1]
         following = f"{last.moment.isoformat()}|{last.kind}|{last.id}|{last.part}"
-    return {"items": [{k: v for k, v in row.items() if k != "id"} for row in rows[:limit]],
-            "next_cursor": following}
+    return {
+        "items": [{k: v for k, v in row.items() if k != "id"} for row in rows[:limit]],
+        "next_cursor": following,
+        "page": page,
+        "limit": limit,
+        "has_more": has_more,
+    }
 
 
 async def compare(session: AsyncSession, pair: SnapshotComparison) -> dict:
