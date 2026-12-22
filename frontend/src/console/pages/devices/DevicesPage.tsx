@@ -18,6 +18,7 @@ import type { DeviceListItem } from '../../api/types'
 import { DataTableShell } from '../../components/DataTableShell'
 import { ErpStatusBadge } from '../../components/ErpStatusBadge'
 import { useDevices } from '../../hooks/useDevices'
+import { resolveDeviceDisplay } from '../../utils/deviceDisplay'
 import { formatTime } from '../../utils/format'
 import { DeviceFilterBar } from './DeviceFilterBar'
 
@@ -60,18 +61,21 @@ export function DevicesPage() {
       ),
     },
     {
-      title: '机型与规格',
+      title: '机型 / SKU',
       key: 'model',
-      render: (_, dev) => (
-        <div>
-          <Text>{dev.marketing_name || dev.product_type || '未映射机型'}</Text>
+      render: (_, dev) => {
+        const display = resolveDeviceDisplay(dev)
+        return (
           <div>
-            <Text type="secondary" style={{ fontSize: 12 }}>
-              {[dev.color, dev.storage_label, dev.sku].filter(Boolean).join(' · ') || '-'}
-            </Text>
+            <Text strong>{display.marketingName}</Text>
+            <div>
+              <Text type="secondary" style={{ fontSize: 12 }}>
+                {display.specSummary || display.productType || '-'}
+              </Text>
+            </div>
           </div>
-        </div>
-      ),
+        )
+      },
     },
     {
       title: '最新评级',

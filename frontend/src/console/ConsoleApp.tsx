@@ -4,7 +4,10 @@ import { App as AntdApp, ConfigProvider } from 'antd'
 import zhCN from 'antd/locale/zh_CN'
 import { getStoredToken } from './api/session'
 import { ConsoleLayout } from './components/ConsoleLayout'
-import { useSystemTheme } from './hooks/useSystemTheme'
+import {
+  useConsoleTheme,
+  type ConsoleThemePreference,
+} from './hooks/useSystemTheme'
 import { DeviceDetailPage } from './pages/devices/DeviceDetailPage'
 import { DevicesPage } from './pages/devices/DevicesPage'
 import { ErpSyncPage } from './pages/erp-sync/ErpSyncPage'
@@ -12,24 +15,43 @@ import { ConsoleLoginPage } from './pages/login/ConsoleLoginPage'
 import { RequestLogsPage } from './pages/logs/RequestLogsPage'
 import { createConsoleTheme } from './theme/consoleTheme'
 
-function RequireConsoleAuth({ children }: { children: ReactNode }) {
+function RequireConsoleAuth({
+  children,
+  themePreference,
+  onThemePreferenceChange,
+}: {
+  children: ReactNode
+  themePreference: ConsoleThemePreference
+  onThemePreferenceChange: (next: ConsoleThemePreference) => void
+}) {
   if (!getStoredToken()) {
     return <Navigate to="/console/login" replace />
   }
-  return <ConsoleLayout>{children}</ConsoleLayout>
+  return (
+    <ConsoleLayout
+      themePreference={themePreference}
+      onThemePreferenceChange={onThemePreferenceChange}
+    >
+      {children}
+    </ConsoleLayout>
+  )
 }
 
 export default function ConsoleApp() {
-  const systemTheme = useSystemTheme()
-  const themeConfig = useMemo(() => createConsoleTheme(systemTheme), [systemTheme])
+  const { preference, setPreference, resolvedTheme } = useConsoleTheme()
+  const themeConfig = useMemo(() => createConsoleTheme(resolvedTheme), [resolvedTheme])
 
   useEffect(() => {
-    const prev = document.documentElement.style.colorScheme
-    document.documentElement.style.colorScheme = systemTheme
+    const root = document.documentElement
+    const prevScheme = root.style.colorScheme
+    const hadDark = root.classList.contains('dark')
+    root.style.colorScheme = resolvedTheme
+    root.classList.toggle('dark', resolvedTheme === 'dark')
     return () => {
-      document.documentElement.style.colorScheme = prev
+      root.style.colorScheme = prevScheme
+      root.classList.toggle('dark', hadDark)
     }
-  }, [systemTheme])
+  }, [resolvedTheme])
 
   return (
     <ConfigProvider locale={zhCN} theme={themeConfig}>
@@ -39,7 +61,10 @@ export default function ConsoleApp() {
           <Route
             path="/devices"
             element={
-              <RequireConsoleAuth>
+              <RequireConsoleAuth
+                themePreference={preference}
+                onThemePreferenceChange={setPreference}
+              >
                 <DevicesPage />
               </RequireConsoleAuth>
             }
@@ -47,7 +72,10 @@ export default function ConsoleApp() {
           <Route
             path="/devices/:uuid"
             element={
-              <RequireConsoleAuth>
+              <RequireConsoleAuth
+                themePreference={preference}
+                onThemePreferenceChange={setPreference}
+              >
                 <DeviceDetailPage />
               </RequireConsoleAuth>
             }
@@ -55,7 +83,10 @@ export default function ConsoleApp() {
           <Route
             path="/erp-sync"
             element={
-              <RequireConsoleAuth>
+              <RequireConsoleAuth
+                themePreference={preference}
+                onThemePreferenceChange={setPreference}
+              >
                 <ErpSyncPage />
               </RequireConsoleAuth>
             }
@@ -63,7 +94,10 @@ export default function ConsoleApp() {
           <Route
             path="/logs"
             element={
-              <RequireConsoleAuth>
+              <RequireConsoleAuth
+                themePreference={preference}
+                onThemePreferenceChange={setPreference}
+              >
                 <RequestLogsPage />
               </RequireConsoleAuth>
             }

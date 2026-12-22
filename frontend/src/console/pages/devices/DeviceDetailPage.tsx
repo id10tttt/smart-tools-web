@@ -3,6 +3,7 @@ import { Alert, Button, Col, Flex, Row, Space, Spin } from 'antd'
 import { ArrowLeftOutlined, ReloadOutlined } from '@ant-design/icons'
 import { PageHeader } from '../../components/PageHeader'
 import { useDeviceDetail } from '../../hooks/useDeviceDetail'
+import { resolveDeviceDisplay } from '../../utils/deviceDisplay'
 import { AttachmentsCard } from './components/AttachmentsCard'
 import { DeviceSummaryCards } from './components/DeviceSummaryCards'
 import { InspectionReportCard } from './components/InspectionReportCard'
@@ -45,13 +46,9 @@ export function DeviceDetailPage() {
     )
   }
 
-  const specSummary = [
-    device.marketing_name || device.product_type,
-    device.color,
-    device.storage_label,
-    device.sku,
-  ]
-    .filter(Boolean)
+  const display = resolveDeviceDisplay(device)
+  const specSummary = [display.marketingName, display.colorLabel, display.storageLabel, display.skuLabel]
+    .filter((v, idx, arr) => Boolean(v) && arr.indexOf(v) === idx)
     .join(' · ')
 
   return (

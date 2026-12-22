@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { createPortal } from 'react-dom'
 import {
   Check,
   CheckCircle2,
@@ -452,19 +453,22 @@ export function InspectionReportView({
         </div>
       </div>
 
-      {renderPrintable && (
-        <PrintableInspectionReport
-          imei={imei}
-          sn={sn}
-          report={report}
-          deviceInfo={deviceInfo}
-          checks={securityChecks}
-          sortedItems={sortedItems}
-          stats={stats}
-          copy={copy}
-          locale={locale}
-        />
-      )}
+      {renderPrintable &&
+        typeof document !== 'undefined' &&
+        createPortal(
+          <PrintableInspectionReport
+            imei={imei}
+            sn={sn}
+            report={report}
+            deviceInfo={deviceInfo}
+            checks={securityChecks}
+            sortedItems={sortedItems}
+            stats={stats}
+            copy={copy}
+            locale={locale}
+          />,
+          document.body
+        )}
     </>
   )
 }

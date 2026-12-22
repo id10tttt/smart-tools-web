@@ -158,7 +158,7 @@ export function InspectionReportCard({
               copy={reportPageCopy[CONSOLE_LOCALE]}
               locale={CONSOLE_LOCALE}
               embedded
-              showDeviceFields={false}
+              showDeviceFields
               showExportPdfButton={false}
             />
           </>

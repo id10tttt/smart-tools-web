@@ -9,6 +9,7 @@ import {
   Grid,
   Layout,
   Menu,
+  Segmented,
   Space,
   Tooltip,
   Typography,
@@ -18,15 +19,19 @@ import {
 import {
   ApiOutlined,
   CloudSyncOutlined,
+  DesktopOutlined,
   HomeOutlined,
   LogoutOutlined,
   MenuFoldOutlined,
   MenuOutlined,
   MenuUnfoldOutlined,
   MobileOutlined,
+  MoonOutlined,
+  SunOutlined,
   UserOutlined,
 } from '@ant-design/icons'
 import { clearConsoleSession, getStoredUser } from '../api/session'
+import type { ConsoleThemePreference } from '../hooks/useSystemTheme'
 import { BrandLogo } from './BrandLogo'
 
 const { Sider, Header, Content } = Layout
@@ -34,6 +39,8 @@ const { Text } = Typography
 
 interface ConsoleLayoutProps {
   children: ReactNode
+  themePreference: ConsoleThemePreference
+  onThemePreferenceChange: (next: ConsoleThemePreference) => void
 }
 
 const NAV_ITEMS: MenuProps['items'] = [
@@ -78,7 +85,11 @@ function resolveRouteMeta(pathname: string): {
   return { key: '/console/devices', crumbs: [{ title: '设备与 IMEI' }], isListWorkspace: true }
 }
 
-export function ConsoleLayout({ children }: ConsoleLayoutProps) {
+export function ConsoleLayout({
+  children,
+  themePreference,
+  onThemePreferenceChange,
+}: ConsoleLayoutProps) {
   const navigate = useNavigate()
   const location = useLocation()
   const screens = Grid.useBreakpoint()
@@ -135,7 +146,10 @@ export function ConsoleLayout({ children }: ConsoleLayoutProps) {
   )
 
   return (
-    <Layout style={{ minHeight: '100dvh', height: isListWorkspace ? '100dvh' : undefined }}>
+    <Layout
+      className="print:hidden"
+      style={{ minHeight: '100dvh', height: isListWorkspace ? '100dvh' : undefined }}
+    >
       {isDesktop ? (
         <Sider
           collapsible
@@ -240,18 +254,53 @@ export function ConsoleLayout({ children }: ConsoleLayoutProps) {
             )}
           </Space>
 
-          <Dropdown menu={{ items: userMenuItems }} placement="bottomRight" trigger={['click']}>
-            <Button type="text" style={{ height: 38, paddingInline: 10 }}>
-              <Space size={8}>
-                <Avatar
-                  size={24}
-                  icon={<UserOutlined />}
-                  style={{ backgroundColor: token.colorPrimary }}
-                />
-                <Text>{displayName}</Text>
-              </Space>
-            </Button>
-          </Dropdown>
+          <Space size={10} align="center">
+            <Segmented
+              size="small"
+              aria-label="切换主题模式"
+              value={themePreference}
+              onChange={(val) => onThemePreferenceChange(val as ConsoleThemePreference)}
+              options={[
+                {
+                  value: 'light',
+                  icon: (
+                    <Tooltip title="亮色模式">
+                      <SunOutlined />
+                    </Tooltip>
+                  ),
+                },
+                {
+                  value: 'dark',
+                  icon: (
+                    <Tooltip title="暗色模式">
+                      <MoonOutlined />
+                    </Tooltip>
+                  ),
+                },
+                {
+                  value: 'auto',
+                  icon: (
+                    <Tooltip title="跟随系统 (Auto)">
+                      <DesktopOutlined />
+                    </Tooltip>
+                  ),
+                },
+              ]}
+            />
+
+            <Dropdown menu={{ items: userMenuItems }} placement="bottomRight" trigger={['click']}>
+              <Button type="text" style={{ height: 36, paddingInline: 10 }}>
+                <Space size={8}>
+                  <Avatar
+                    size={24}
+                    icon={<UserOutlined />}
+                    style={{ backgroundColor: token.colorPrimary }}
+                  />
+                  <Text>{displayName}</Text>
+                </Space>
+              </Button>
+            </Dropdown>
+          </Space>
         </Header>
 
         <Content

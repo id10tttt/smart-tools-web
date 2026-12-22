@@ -7,6 +7,7 @@ import {
   ThunderboltOutlined,
 } from '@ant-design/icons'
 import type { DeviceListItem } from '../../../api/types'
+import { resolveDeviceDisplay } from '../../../utils/deviceDisplay'
 import { formatTime } from '../../../utils/format'
 
 const { Text } = Typography
@@ -15,15 +16,8 @@ interface DeviceSummaryCardsProps {
   device: DeviceListItem
 }
 
-function formatCapacity(device: DeviceListItem): string {
-  if (device.storage_label) return device.storage_label
-  if (!device.total_disk_capacity || device.total_disk_capacity <= 0) return '-'
-  const gb = device.total_disk_capacity / 1_000_000_000
-  if (gb >= 1000) return `${Number((gb / 1000).toFixed(1))} TB`
-  return `${Math.round(gb)} GB`
-}
-
 export function DeviceSummaryCards({ device }: DeviceSummaryCardsProps) {
+  const display = resolveDeviceDisplay(device)
   const osVersion = [device.product_version, device.build_version ? `(${device.build_version})` : '']
     .filter(Boolean)
     .join(' ')
@@ -77,7 +71,7 @@ export function DeviceSummaryCards({ device }: DeviceSummaryCardsProps) {
                 <Text className="font-mono">{device.cycle_count ?? '-'}</Text>
               </Descriptions.Item>
               <Descriptions.Item label="SKU">
-                <Text className="font-mono">{device.sku || '-'}</Text>
+                <Text className="font-mono">{display.skuLabel || '-'}</Text>
               </Descriptions.Item>
             </Descriptions>
           </Card>
@@ -148,7 +142,7 @@ export function DeviceSummaryCards({ device }: DeviceSummaryCardsProps) {
         }
       >
         <Descriptions column={{ xs: 1, sm: 2, lg: 4 }} size="small">
-          <Descriptions.Item label="机型">{device.marketing_name || device.product_type || '-'}</Descriptions.Item>
+          <Descriptions.Item label="机型">{display.marketingName}</Descriptions.Item>
           <Descriptions.Item label="机型标识">
             <Text className="font-mono">{device.product_type || '-'}</Text>
           </Descriptions.Item>
@@ -161,9 +155,9 @@ export function DeviceSummaryCards({ device }: DeviceSummaryCardsProps) {
           <Descriptions.Item label="销售地区">
             <Text className="font-mono">{device.version || '-'}</Text>
           </Descriptions.Item>
-          <Descriptions.Item label="存储容量">{formatCapacity(device)}</Descriptions.Item>
+          <Descriptions.Item label="存储容量">{display.storageLabel || '-'}</Descriptions.Item>
           <Descriptions.Item label="颜色">
-            {device.color || device.enclosure_color_code || device.device_color_code || '-'}
+            {display.colorLabel || device.enclosure_color_code || device.device_color_code || '-'}
           </Descriptions.Item>
           <Descriptions.Item label="系统版本">
             <Text className="font-mono">{osVersion || '-'}</Text>

@@ -58,6 +58,16 @@
     font-family: var(--font-mono);
     font-variant-numeric: tabular-nums;
   }
+
+  ::selection {
+    background-color: rgba(0, 113, 227, 0.22);
+    color: #1D1D1F;
+  }
+
+  .dark ::selection {
+    background-color: rgba(41, 151, 255, 0.42);
+    color: #FFFFFF;
+  }
 }
 
 /* Apple-style elevated card surfaces */
