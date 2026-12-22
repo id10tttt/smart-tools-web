@@ -1,5 +1,6 @@
-"""质检上报、详情与关联附件查询。"""
+"""质检上报、详情、报告下载与关联附件查询。"""
 
+import json
 from typing import Optional
 from uuid import UUID
 
@@ -9,7 +10,7 @@ from app.api.deps import BatchBody, CurrentSource, Limit, SessionDep, require_re
 from app.models.device_inspection import Inspection, InspectionInput
 from app.services import attachment as attachment_service
 from app.services.device_ingest import submit
-from app.services.device_query import detail
+from app.services.device_query import detail, get_profile
 
 router = APIRouter(prefix="/inspections", tags=["inspections"])
 
@@ -35,6 +36,25 @@ async def inspections(body: BatchBody, request: Request, session: SessionDep, so
 async def inspection_detail(uuid: UUID, session: SessionDep):
     """读取指定质检记录。"""
     return await detail(session, Inspection, uuid)
+
+
+@router.get("/{uuid}/download", dependencies=[Depends(require_reader)])
+async def download_inspection_report(uuid: UUID, session: SessionDep):
+    """以 JSON 文件附件形式下载完整质检报告及设备主档摘要。"""
+    record = await detail(session, Inspection, uuid)
+    device = await get_profile(session, record["device_id"], sources=False)
+    tag = device.get("imei") or device.get("serial_number") or str(uuid)[:8]
+    filename = f"inspection-report-{tag}-{str(uuid)[:8]}.json"
+    bundle = {
+        "device": device,
+        "inspection": record,
+    }
+    content = json.dumps(bundle, ensure_ascii=False, indent=2, default=str).encode("utf-8")
+    return Response(
+        content=content,
+        media_type="application/json; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )
 
 
 @router.get("/{uuid}/attachments", dependencies=[Depends(require_reader)])

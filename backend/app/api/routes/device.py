@@ -1,4 +1,4 @@
-"""设备识别、主档、附件和生命周期查询。"""
+"""设备列表、识别、主档、附件和生命周期查询。"""
 
 from typing import Annotated, Optional
 from uuid import UUID
@@ -33,18 +33,27 @@ def _build_identity(
 
 
 @router.get("")
-async def lookup_device(
+async def list_or_lookup_devices(
     session: SessionDep,
     imei: Optional[str] = None,
     sn: Optional[str] = None,
     manufacturer: str = "Apple",
     device_class: str = "iPhone",
     sources: bool = False,
+    limit: Limit = 30,
+    cursor: Optional[str] = None,
+    q: Optional[str] = None,
+    grade: Optional[str] = None,
+    erp_status: Optional[str] = None,
 ):
-    """按 IMEI 或 SN 直接查询设备主档，未命中返回 404。"""
-    identity = _build_identity(imei, sn, manufacturer, device_class)
-    _, data = await device_query.find_by_identity(session, identity, sources=sources)
-    return data
+    """传入 imei 或 sn 时按标识精准定位单台设备；否则按创建时间倒序分页列出设备。"""
+    if imei or sn:
+        identity = _build_identity(imei, sn, manufacturer, device_class)
+        _, data = await device_query.find_by_identity(session, identity, sources=sources)
+        return data
+    return await device_query.list_devices(
+        session, limit=limit, cursor=cursor, q=q, grade=grade, erp_status=erp_status
+    )
 
 
 @router.get("/lifecycle")

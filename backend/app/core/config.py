@@ -1,5 +1,6 @@
 """服务配置由运行环境提供。"""
 
+import hashlib
 from pathlib import Path
 from typing import Optional, Self
 
@@ -36,10 +37,27 @@ class ServiceSettings(BaseSettings):
     REDIS_PORT: int = Field(default=6379, ge=1, le=65535)
     REDIS_DB: int = Field(default=0, ge=0)
 
-    ERP_REPORT_URL: Optional[str] = None
-    ERP_API_TOKEN: Optional[str] = Field(default=None, repr=False)
+    # ERP RSA+JWT 认证配置（与 Android PDA 保持一致）
+    ERP_BASE_URL: Optional[str] = None
+    ERP_USERNAME: Optional[str] = None
+    ERP_PASSWORD: Optional[str] = Field(default=None, repr=False)
+    ERP_REPORT_PATH: str = "/api/v1/giggle/check/report"
     ERP_SYNC_TIMEOUT_SECONDS: float = Field(default=30.0, gt=0, le=300)
     ERP_SYNC_RATE_LIMIT: str = "30/m"
+
+    @property
+    def erp_sync_enabled(self) -> bool:
+        """ERP 地址与用户名密码齐全时启用质检报告自动同步。"""
+        return all((self.ERP_BASE_URL, self.ERP_USERNAME, self.ERP_PASSWORD))
+
+    @property
+    def erp_report_url(self) -> Optional[str]:
+        """拼接质检报告同步地址。"""
+        if not self.ERP_BASE_URL:
+            return None
+        base = self.ERP_BASE_URL.rstrip("/")
+        path = "/" + self.ERP_REPORT_PATH.lstrip("/")
+        return f"{base}{path}"
 
     @property
     def database_url(self) -> str:
@@ -62,9 +80,16 @@ class ServiceSettings(BaseSettings):
             "redis", host=self.REDIS_HOST, port=self.REDIS_PORT, database=str(self.REDIS_DB)
         ).render_as_string()
 
+    @model_validator(mode="after")
+    def validate_erp(self) -> Self:
+        """避免 ERP 同步凭据只填写用户名或密码其中一项。"""
+        if bool(self.ERP_USERNAME) != bool(self.ERP_PASSWORD):
+            raise ValueError("ERP_USERNAME 和 ERP_PASSWORD 必须同时配置")
+        return self
+
 
 class Settings(ServiceSettings):
-    """API 专用调用凭据、对象存储、商品字典和读取限制。"""
+    """API 专用调用凭据、RSA 密钥、对象存储、商品字典和读取限制。"""
 
     DESKTOP_API_TOKEN: str = Field(repr=False, min_length=32)
     IOS_API_TOKEN: str = Field(repr=False, min_length=32)
@@ -72,6 +97,12 @@ class Settings(ServiceSettings):
     smart_catalog: Optional[dict] = None
     smart_catalog_file: Optional[Path] = None
     read_limit_per_minute: int = Field(default=0, ge=0)
+
+    RSA_PRIVATE_KEY: Optional[str] = Field(default=None, repr=False)
+    RSA_PRIVATE_KEY_FILE: Optional[Path] = None
+
+    CONSOLE_JWT_SECRET: Optional[str] = Field(default=None, repr=False)
+    CONSOLE_JWT_EXPIRE_SECONDS: int = Field(default=43200, ge=300, le=604800)
 
     COS_SECRET_ID: Optional[str] = Field(default=None, repr=False)
     COS_SECRET_KEY: Optional[str] = Field(default=None, repr=False)
@@ -95,6 +126,13 @@ class Settings(ServiceSettings):
     def cos_configured(self) -> bool:
         """腾讯云 COS 四项核心参数全部配置后才启用对象存储。"""
         return all((self.COS_SECRET_ID, self.COS_SECRET_KEY, self.COS_REGION, self.COS_BUCKET))
+
+    @property
+    def jwt_signing_secret(self) -> str:
+        """优先使用显式配置的控制台 JWT 密钥，未配置时从只读令牌派生。"""
+        if self.CONSOLE_JWT_SECRET:
+            return self.CONSOLE_JWT_SECRET
+        return hashlib.sha256(f"smart-tools-console:{self.READER_API_TOKEN}".encode()).hexdigest()
 
     @model_validator(mode="after")
     def validate_tokens(self) -> Self:

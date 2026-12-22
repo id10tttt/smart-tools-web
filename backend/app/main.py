@@ -1,9 +1,11 @@
-"""Smart Tools 内部设备数据 API。"""
+"""Smart Tools 内部设备数据 API（强制 POST RSA 加密传输 + 全量请求审计日志）。"""
 
 import json
 import logging
+import time
 from contextlib import asynccontextmanager
 from time import perf_counter
+from typing import Optional
 
 from fastapi import FastAPI, Request
 from fastapi.exceptions import RequestValidationError
@@ -16,20 +18,26 @@ from sqlalchemy.exc import SQLAlchemyError
 from app.api.main import api_router
 from app.core.config import API_V1_STR, MAX_ATTACHMENT_BODY, MAX_BODY, Settings
 from app.core.db import session_factory
+from app.core.rsa_crypto import RsaDecryptionError, RsaKeyManager
 from app.services.catalog import load_catalog
 from app.services.cos_storage import CosStorage
+from app.services.request_log import record_request_log
 
 logger = logging.getLogger("uvicorn.error")
 ATTACHMENT_UPLOAD_PATH = f"{API_V1_STR}/attachments"
+MAX_CLOCK_SKEW_MS = 10 * 60 * 1000
+SKIP_AUDIT_PATHS = ("/health/", f"{API_V1_STR}/operations/request-logs")
 
 
 async def invalid_request(request, exc):
     """避免默认校验错误响应携带原始报文。"""
+    request.state.log_error = "invalid_request"
     return JSONResponse({"error": "invalid_request"}, status_code=422)
 
 
 async def unavailable(request, exc):
     """数据库无法完成事务时提示调用方按相同事件号重试。"""
+    request.state.log_error = "storage_unavailable"
     return JSONResponse({"error": "storage_unavailable"}, status_code=503)
 
 
@@ -38,6 +46,7 @@ async def lifespan(app: FastAPI):
     """启动时校验运行配置并初始化进程内共享资源。"""
     settings = Settings()
     app.state.settings = settings
+    app.state.rsa = RsaKeyManager(settings.RSA_PRIVATE_KEY, settings.RSA_PRIVATE_KEY_FILE)
     app.state.cos = CosStorage(settings) if settings.cos_configured else None
     catalog = settings.smart_catalog
     if settings.smart_catalog_file:
@@ -73,10 +82,10 @@ async def ready(request: Request):
     """检查业务表可访问性，缓存故障只报告降级。"""
     async with request.app.state.sessions() as session:
         await session.execute(text("SELECT d.uuid, s.cycle_count, i.defect_ids, o.lease_until, t.item_key, "
-                                   "a.object_key, e.synced_at "
+                                   "a.object_key, e.synced_at, r.status_code "
                                    "FROM devices d, device_snapshots s, device_inspections i, "
                                    "outbox_events o, device_inspection_items t, "
-                                   "device_attachments a, erp_sync_jobs e LIMIT 0"))
+                                   "device_attachments a, erp_sync_jobs e, api_request_logs r LIMIT 0"))
     cache = request.app.state.cache
     try:
         status = "ok" if cache and await cache.ping() else "disabled"
@@ -85,19 +94,118 @@ async def ready(request: Request):
     return {"database": "ok", "redis": status, "cos": "ok" if request.app.state.cos else "disabled"}
 
 
+def _extract_imei_from_payload(payload: object) -> Optional[str]:
+    """从已解密的业务报文提取 IMEI 供请求日志检索，不记录其他敏感信息。"""
+    if isinstance(payload, dict):
+        for key in ("imei", "IMEI"):
+            value = payload.get(key)
+            if isinstance(value, str) and value.strip():
+                return value.strip()
+        for nested in ("device_info", "content"):
+            sub = payload.get(nested)
+            if isinstance(sub, dict):
+                val = sub.get("IMEI") or sub.get("imei") or sub.get("InternationalMobileEquipmentIdentity")
+                if isinstance(val, str) and val.strip():
+                    return val.strip()
+    elif isinstance(payload, list) and payload:
+        return _extract_imei_from_payload(payload[0])
+    return None
+
+
+def _replace_body(request: Request, decrypted: bytes) -> None:
+    """将解密后的明文 JSON 注入当前请求体供 FastAPI 路由正常解析。"""
+    request._body = decrypted
+    consumed = False
+
+    async def receive():
+        nonlocal consumed
+        if not consumed:
+            consumed = True
+            return {"type": "http.request", "body": decrypted, "more_body": False}
+        return {"type": "http.request", "body": b"", "more_body": False}
+
+    request._receive = receive
+
+
 @app.middleware("http")
-async def limit_body(request: Request, call_next):
-    """按路由分级限制单次请求大小：普通 JSON 10MB，附件上传 50MB。"""
-    if request.method == "POST":
-        limit = MAX_ATTACHMENT_BODY if request.url.path == ATTACHMENT_UPLOAD_PATH else MAX_BODY
-        length = request.headers.get("content-length", "")
-        if not length.isdecimal() or len(length) > 10 or int(length) > limit:
-            return JSONResponse({"error": "size_limit"}, status_code=413)
+async def security_and_audit(request: Request, call_next):
+    """统一执行体量限制、强制 POST RSA 解密与请求审计落库。"""
     start = perf_counter()
-    response = await call_next(request)
-    duration = (perf_counter() - start) * 1000
-    response.headers["Server-Timing"] = f"app;dur={duration:.2f}"
-    if duration > 500 or response.status_code >= 500:
-        logger.warning("接口异常或耗时偏高 route=%s status=%s elapsed_ms=%.1f",
-                       getattr(request.scope.get("route"), "path", ""), response.status_code, duration)
+    path = request.url.path
+    request_bytes = 0
+    error_code: Optional[str] = None
+    response = None
+
+    try:
+        if request.method == "POST":
+            is_attachment = path == ATTACHMENT_UPLOAD_PATH
+            limit = MAX_ATTACHMENT_BODY if is_attachment else MAX_BODY
+            length = request.headers.get("content-length", "")
+            if not length.isdecimal() or len(length) > 10 or int(length) > limit:
+                error_code = "size_limit"
+                response = JSONResponse({"error": "size_limit"}, status_code=413)
+            else:
+                request_bytes = int(length)
+                if not is_attachment:
+                    raw_body = await request.body()
+                    request_bytes = len(raw_body)
+                    try:
+                        decrypted = request.app.state.rsa.decrypt_post_json(raw_body)
+                        parsed = json.loads(decrypted.decode("utf-8"))
+                    except (RsaDecryptionError, ValueError, UnicodeDecodeError) as error:
+                        error_code = "encryption_required"
+                        response = JSONResponse(
+                            {"error": "encryption_required", "detail": str(error)}, status_code=400
+                        )
+                    else:
+                        if isinstance(parsed, dict) and "timestamp" in parsed:
+                            ts = parsed.get("timestamp")
+                            now_ms = int(time.time() * 1000)
+                            if not isinstance(ts, (int, float)) or abs(now_ms - int(ts)) > MAX_CLOCK_SKEW_MS:
+                                error_code = "timestamp_expired"
+                                response = JSONResponse({"error": "timestamp_expired"}, status_code=400)
+                            else:
+                                parsed.pop("timestamp", None)
+                                decrypted = json.dumps(parsed, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+                        if response is None:
+                            imei = _extract_imei_from_payload(parsed)
+                            if imei:
+                                request.state.log_imei = imei
+                            _replace_body(request, decrypted)
+
+        if response is None:
+            response = await call_next(request)
+    finally:
+        duration = (perf_counter() - start) * 1000
+        if response is not None:
+            response.headers["Server-Timing"] = f"app;dur={duration:.2f}"
+            status_code = response.status_code
+            if duration > 500 or status_code >= 500:
+                logger.warning("接口异常或耗时偏高 route=%s status=%s elapsed_ms=%.1f",
+                               getattr(request.scope.get("route"), "path", path), status_code, duration)
+            should_audit = not any(path.startswith(prefix) for prefix in SKIP_AUDIT_PATHS)
+            sessions = getattr(request.app.state, "sessions", None)
+            if should_audit and sessions is not None:
+                imei_val = getattr(request.state, "log_imei", None) or request.query_params.get("imei")
+                err_val = error_code or getattr(request.state, "log_error", None)
+                if err_val is None and status_code >= 400:
+                    err_val = f"http_{status_code}"
+                client_ip = (
+                    request.headers.get("x-real-ip")
+                    or (request.headers.get("x-forwarded-for", "").split(",")[0].strip() or None)
+                    or (request.client.host if request.client else None)
+                )
+                await record_request_log(
+                    sessions,
+                    method=request.method,
+                    path=path,
+                    query_string=request.url.query or None,
+                    source=getattr(request.state, "auth_source", None),
+                    status_code=status_code,
+                    duration_ms=duration,
+                    request_bytes=request_bytes,
+                    client_ip=client_ip,
+                    imei=imei_val,
+                    error_code=err_val,
+                )
     return response

@@ -5,7 +5,7 @@ from typing import Optional
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy import func, select, tuple_
+from sqlalchemy import func, or_, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer
 
@@ -116,6 +116,97 @@ async def device_counts(session: AsyncSession, device_id: int) -> dict:
         "inspections_count": inspections_count or 0,
         "attachments_count": attachments_count or 0,
     }
+
+
+async def list_devices(
+    session: AsyncSession,
+    *,
+    limit: int = 30,
+    cursor: Optional[str] = None,
+    q: Optional[str] = None,
+    grade: Optional[str] = None,
+    erp_status: Optional[str] = None,
+) -> dict:
+    """按创建时间倒序分页返回设备列表，附带附件数、质检数与最新 ERP 同步状态。"""
+    query = select(Device).options(defer(Device.field_sources))
+    if q and q.strip():
+        pattern = f"%{q.strip()}%"
+        query = query.where(or_(
+            Device.imei.ilike(pattern),
+            Device.imei2.ilike(pattern),
+            Device.serial_number.ilike(pattern),
+            Device.marketing_name.ilike(pattern),
+            Device.product_name.ilike(pattern),
+            Device.sku.ilike(pattern),
+        ))
+    if grade:
+        query = query.where(Device.latest_grade == grade)
+    if erp_status:
+        query = query.join(ErpSyncJob, ErpSyncJob.inspection_id == Device.latest_inspection_id).where(
+            ErpSyncJob.status == erp_status
+        )
+    if cursor:
+        try:
+            stamp, row_id = cursor.split("|")
+            before = datetime.fromisoformat(stamp)
+            if not before.tzinfo or not 0 < int(row_id) < 2**63:
+                raise ValueError
+        except ValueError as error:
+            raise HTTPException(422, "游标无效") from error
+        query = query.where(tuple_(Device.created_at, Device.id) < (before, int(row_id)))
+
+    rows = list(await session.scalars(
+        query.order_by(Device.created_at.desc(), Device.id.desc()).limit(limit + 1)
+    ))
+    following = None
+    if len(rows) > limit:
+        last = rows[limit - 1]
+        following = f"{last.created_at.isoformat()}|{last.id}"
+    page = rows[:limit]
+    if not page:
+        return {"items": [], "next_cursor": None}
+
+    device_ids = [d.id for d in page]
+    latest_insp_ids = [d.latest_inspection_id for d in page if d.latest_inspection_id]
+
+    insp_counts = dict((await session.execute(
+        select(Inspection.device_id, func.count()).where(Inspection.device_id.in_(device_ids)).group_by(Inspection.device_id)
+    )).all())
+    att_counts = dict((await session.execute(
+        select(Attachment.device_id, func.count())
+        .where(Attachment.device_id.in_(device_ids), Attachment.deleted_at.is_(None))
+        .group_by(Attachment.device_id)
+    )).all())
+    erp_map = {}
+    if latest_insp_ids:
+        sync_rows = await session.execute(
+            select(
+                ErpSyncJob.inspection_id,
+                ErpSyncJob.status,
+                ErpSyncJob.synced_at,
+                ErpSyncJob.last_error,
+            ).where(ErpSyncJob.inspection_id.in_(latest_insp_ids))
+        )
+        erp_map = {r.inspection_id: r for r in sync_rows}
+
+    insp_uuid_map = {}
+    if latest_insp_ids:
+        insp_uuid_map = dict((await session.execute(
+            select(Inspection.id, Inspection.uuid).where(Inspection.id.in_(latest_insp_ids))
+        )).all())
+
+    items = []
+    for row in page:
+        item = profile(row, sources=False)
+        item["inspections_count"] = insp_counts.get(row.id, 0)
+        item["attachments_count"] = att_counts.get(row.id, 0)
+        item["latest_inspection_uuid"] = insp_uuid_map.get(row.latest_inspection_id) if row.latest_inspection_id else None
+        sync_info = erp_map.get(row.latest_inspection_id) if row.latest_inspection_id else None
+        item["erp_sync_status"] = sync_info.status if sync_info else None
+        item["erp_synced_at"] = sync_info.synced_at if sync_info else None
+        item["erp_last_error"] = sync_info.last_error if sync_info else None
+        items.append(item)
+    return {"items": items, "next_cursor": following}
 
 
 async def backlog(session: AsyncSession) -> list[dict]:

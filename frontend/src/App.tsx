@@ -23,6 +23,7 @@ import { OverviewPage } from './pages/OverviewPage'
 import { ReportLookupPage } from './pages/ReportLookupPage'
 
 const DocsPage = lazy(() => import('./pages/DocsPage'))
+const ConsoleApp = lazy(() => import('./console/ConsoleApp'))
 
 function getInitialTheme(): 'dark' | 'light' {
   if (typeof window === 'undefined') return 'light'
@@ -154,6 +155,23 @@ export function App() {
     },
     [navigate]
   )
+
+  // 内部控制台采用独立 Dashboard 布局，不加载公开官网导航与页脚
+  if (location.pathname.startsWith('/console')) {
+    return (
+      <Suspense
+        fallback={
+          <div className="flex min-h-screen items-center justify-center bg-[#0F172A] text-sm text-[#94A3B8]">
+            正在加载内部控制台...
+          </div>
+        }
+      >
+        <Routes>
+          <Route path="/console/*" element={<ConsoleApp />} />
+        </Routes>
+      </Suspense>
+    )
+  }
 
   return (
     <div className="flex min-h-screen flex-col overflow-x-clip bg-white text-[#1D1D1F] dark:bg-black dark:text-[#F5F5F7]">

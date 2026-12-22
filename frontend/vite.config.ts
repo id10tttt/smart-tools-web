@@ -33,6 +33,11 @@ export default defineConfig(({ mode }) => {
           target: omsOrigin,
           changeOrigin: true,
         },
+        '/internal-api': {
+          target: (env.VITE_BACKEND_API_ORIGIN || 'http://127.0.0.1:8100').replace(/\/$/, ''),
+          changeOrigin: true,
+          rewrite: (path) => path.replace(/^\/internal-api/, '/api/v1'),
+        },
       },
     },
   }

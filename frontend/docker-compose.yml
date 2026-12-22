@@ -1,0 +1,25 @@
+name: smart-tools-frontend
+
+services:
+  frontend:
+    build:
+      context: .
+      dockerfile: Dockerfile
+      args:
+        NODE_IMAGE: "${NODE_IMAGE:-node:22-alpine}"
+        NGINX_IMAGE: "${NGINX_IMAGE:-nginx:stable-alpine}"
+    image: smart-tools-frontend:local
+    container_name: smart-tools-frontend
+    restart: unless-stopped
+    ports:
+      - "${PORT:-8173}:80"
+    environment:
+      COS_HOST: "${COS_HOST:-giggletrade-1257877234.cos.ap-hongkong.myqcloud.com}"
+      OMS_API_HOST: "${OMS_API_HOST:-oms.gigglefone.com}"
+      BACKEND_API_HOST: "${BACKEND_API_HOST:-api:8000}"
+    networks:
+      - smart-tools-net
+
+networks:
+  smart-tools-net:
+    name: smart-tools-net

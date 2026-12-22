@@ -14,6 +14,7 @@ from sqlalchemy import func, select
 from pydantic import ValidationError
 
 from app.core.config import Settings
+from app.core.rsa_crypto import encrypt_rsa_chunked
 from app.main import app
 from app.models import Base, OutboxEvent
 from app.services.catalog import load_catalog
@@ -80,10 +81,19 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
             headers={"Authorization": "Bearer " + TOKENS["reader"]}))
         self.sn = uuid4().hex[:12].upper()
         self.imei = str(uuid4().int)[:15]
+        rsa_resp = await self.client.get("utils/rsa/public")
+        self.assertEqual(rsa_resp.status_code, 200)
+        self.public_pem = rsa_resp.json()["data"]["rsa_public"]
+
+    def encrypt_body(self, data):
+        raw = json.dumps(data, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        return {"data": encrypt_rsa_chunked(self.public_pem, raw)}
 
     async def post(self, path, data, role="desktop", status=201):
-        """以指定来源提交请求并验证 HTTP 状态。"""
-        response = await self.client.post(path, json=data, headers={"Authorization": "Bearer " + TOKENS[role]})
+        """以指定来源加密提交请求并验证 HTTP 状态。"""
+        response = await self.client.post(
+            path, json=self.encrypt_body(data), headers={"Authorization": "Bearer " + TOKENS[role]}
+        )
         self.assertEqual(response.status_code, status, response.text)
         return response.json()
 
@@ -242,7 +252,8 @@ class ApiTest(unittest.IsolatedAsyncioTestCase):
         data = snapshot(self.sn, IMEI=self.imei)
         async with app.state.sessions() as session:
             before = await session.scalar(select(func.count()).select_from(OutboxEvent))
-        responses = await asyncio.gather(*(self.client.post("device-snapshots", json=data, headers={
+        encrypted = self.encrypt_body(data)
+        responses = await asyncio.gather(*(self.client.post("device-snapshots", json=encrypted, headers={
             "Authorization": "Bearer " + TOKENS["desktop"]}) for _ in range(6)))
         self.assertEqual(sorted(r.status_code for r in responses), [200] * 5 + [201])
         self.assertEqual(len({r.json()["snapshot_id"] for r in responses}), 1)

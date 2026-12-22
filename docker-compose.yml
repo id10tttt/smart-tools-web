@@ -1,16 +1,9 @@
-services:
-  giggle-web:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      args:
-        NODE_IMAGE: "${NODE_IMAGE:-node:22-alpine}"
-        NGINX_IMAGE: "${NGINX_IMAGE:-nginx:stable-alpine}"
-    image: giggle-downloads-web:latest
-    container_name: giggle-downloads-web
-    restart: unless-stopped
-    ports:
-      - "${PORT:-8173}:80"
-    environment:
-      COS_HOST: "${COS_HOST:-giggletrade-1257877234.cos.ap-hongkong.myqcloud.com}"
-      OMS_API_HOST: "${OMS_API_HOST:-oms.gigglefone.com}"
+name: smart-tools-web
+
+# 最外层一键编排：支持在仓库根目录直接执行
+#   docker compose --env-file backend/.env up -d --build
+#   docker compose --env-file backend/.env restart
+#   docker compose --env-file backend/.env down
+include:
+  - ./backend/docker-compose.yml
+  - ./frontend/docker-compose.yml

@@ -8,6 +8,7 @@ from .device_inspection import Inspection
 from .device_snapshot import Snapshot
 from .erp_sync import ErpSyncJob
 from .outbox_event import OutboxEvent
+from .request_log import RequestLog
 
 __all__ = [
     "Attachment",
@@ -16,6 +17,7 @@ __all__ = [
     "ErpSyncJob",
     "Identifier",
     "Inspection",
+    "RequestLog",
     "Snapshot",
     "OutboxEvent",
 ]

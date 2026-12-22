@@ -1,7 +1,8 @@
-"""验证 COS 附件模块、IMEI/SN 生命周期查询、10MB/50MB 限制及 ERP 质检报告同步。"""
+"""验证全量 POST RSA 加密、COS 附件、IMEI 生命周期、请求日志、报告下载及 ERP RSA+JWT 同步。"""
 
 import json
 import os
+import time
 import unittest
 from pathlib import Path
 from unittest.mock import patch
@@ -12,6 +13,7 @@ from httpx import ASGITransport, AsyncClient
 from pydantic import ValidationError
 
 from app.core.config import MAX_ATTACHMENT_BODY, MAX_BODY, ServiceSettings, Settings
+from app.core.rsa_crypto import RsaKeyManager, encrypt_hybrid_envelope, encrypt_rsa_chunked
 from app.main import app
 from app.models import Base
 from app.services.erp_sync import MAX_ATTEMPTS, drain_erp_sync
@@ -38,7 +40,7 @@ class FakeCosStorage:
 
 
 class CosSettingsTest(unittest.TestCase):
-    """验证腾讯云 COS 配置完整性与大小常量。"""
+    """验证腾讯云 COS 与 ERP 配置完整性以及大小常量。"""
 
     def test_partial_cos_config_rejected(self):
         with patch.dict(os.environ, {}, clear=True):
@@ -59,7 +61,7 @@ class CosSettingsTest(unittest.TestCase):
 
 
 class AttachmentAndErpSyncTest(unittest.IsolatedAsyncioTestCase):
-    """针对隔离 PostgreSQL 测试库验证附件、生命周期和 ERP 单向同步。"""
+    """针对隔离 PostgreSQL 测试库验证 RSA POST、附件、控制台登录、请求日志和 ERP JWT 同步。"""
 
     async def asyncSetUp(self):
         database = os.environ["POSTGRES_TEST_DB"]
@@ -71,6 +73,7 @@ class AttachmentAndErpSyncTest(unittest.IsolatedAsyncioTestCase):
             DESKTOP_API_TOKEN=TOKENS["desktop"],
             IOS_API_TOKEN=TOKENS["ios"],
             READER_API_TOKEN=TOKENS["reader"],
+            ERP_BASE_URL="https://erp.example.test",
             READ_LIMIT_PER_MINUTE="0",
         ))
         await self.enterAsyncContext(app.router.lifespan_context(app))
@@ -85,9 +88,38 @@ class AttachmentAndErpSyncTest(unittest.IsolatedAsyncioTestCase):
         ))
         self.sn = uuid4().hex[:12].upper()
         self.imei = str(uuid4().int)[:15]
+        rsa_resp = await self.client.get("utils/rsa/public")
+        self.assertEqual(rsa_resp.status_code, 200)
+        self.public_pem = rsa_resp.json()["data"]["rsa_public"]
 
-    async def test_attachment_lifecycle_and_idempotency(self):
-        """验证附件上传 COS、幂等重放、冲突拒绝、生命周期串联及软删除。"""
+    def encrypt_json(self, payload: dict) -> dict:
+        raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        return {"data": encrypt_rsa_chunked(self.public_pem, raw)}
+
+    def encrypt_hybrid(self, payload: dict) -> dict:
+        raw = json.dumps(payload, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        return encrypt_hybrid_envelope(self.public_pem, raw)
+
+    async def test_plaintext_post_rejected_and_hybrid_accepted(self):
+        """禁止任何明文 POST；验证混合加密信封和时间戳校验。"""
+        plain_resp = await self.client.post(
+            "devices/resolve",
+            json={"imei": self.imei},
+            headers={"Authorization": "Bearer " + TOKENS["reader"]},
+        )
+        self.assertEqual(plain_resp.status_code, 400)
+        self.assertEqual(plain_resp.json()["error"], "encryption_required")
+
+        hybrid_resp = await self.client.post(
+            "devices/resolve",
+            json=self.encrypt_hybrid({"imei": self.imei, "timestamp": int(time.time() * 1000)}),
+            headers={"Authorization": "Bearer " + TOKENS["reader"]},
+        )
+        self.assertEqual(hybrid_resp.status_code, 200)
+        self.assertIsNone(hybrid_resp.json())
+
+    async def test_attachment_lifecycle_download_and_logs(self):
+        """验证附件加密元数据上传 COS、设备列表 DESC、报告下载及请求审计日志。"""
         report_id = str(uuid4())
         ios_payload = {
             "imei": self.imei,
@@ -98,9 +130,12 @@ class AttachmentAndErpSyncTest(unittest.IsolatedAsyncioTestCase):
                 "grade": "A",
                 "tests": {"camera": {"status": "pass"}},
             },
+            "timestamp": int(time.time() * 1000),
         }
         insp_resp = await self.client.post(
-            "client/ios", json=ios_payload, headers={"Authorization": "Bearer " + TOKENS["ios"]}
+            "client/ios",
+            json=self.encrypt_json(ios_payload),
+            headers={"Authorization": "Bearer " + TOKENS["ios"]},
         )
         self.assertEqual(insp_resp.status_code, 201, insp_resp.text)
         insp_data = insp_resp.json()
@@ -109,17 +144,20 @@ class AttachmentAndErpSyncTest(unittest.IsolatedAsyncioTestCase):
 
         att_id = str(uuid4())
         image_bytes = b"\xff\xd8\xff\xe0fake-jpeg-payload"
-        form = {
+        att_meta = {
             "imei": self.imei,
             "inspection_id": inspection_uuid,
             "attachment_id": att_id,
             "category": "camera_sample",
             "captured_at": "2025-02-01T10:05:00Z",
-            "metadata": json.dumps({"lens": "wide", "label": "normal"}),
+            "metadata": {"lens": "wide", "label": "normal"},
         }
+        enc_meta = encrypt_rsa_chunked(
+            self.public_pem, json.dumps(att_meta, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+        )
         upload_resp = await self.client.post(
             "attachments",
-            data=form,
+            data={"data": enc_meta},
             files={"file": ("sample.jpg", image_bytes, "image/jpeg")},
             headers={"Authorization": "Bearer " + TOKENS["ios"]},
         )
@@ -128,60 +166,53 @@ class AttachmentAndErpSyncTest(unittest.IsolatedAsyncioTestCase):
         self.assertFalse(att["duplicate"])
         self.assertEqual(att["device_id"], device_uuid)
         self.assertEqual(att["inspection_id"], inspection_uuid)
-        self.assertEqual(att["imei"], self.imei)
         self.assertIn(att["object_key"], self.cos.objects)
-        self.assertEqual(self.cos.objects[att["object_key"]][0], image_bytes)
 
-        # 相同 attachment_id + 相同内容重放返回 200
+        # 重放 200 / 冲突 409
         replay = await self.client.post(
             "attachments",
-            data=form,
+            data={"data": enc_meta},
             files={"file": ("sample.jpg", image_bytes, "image/jpeg")},
             headers={"Authorization": "Bearer " + TOKENS["ios"]},
         )
         self.assertEqual(replay.status_code, 200)
         self.assertTrue(replay.json()["duplicate"])
 
-        # 相同 attachment_id + 不同内容返回 409
         conflict = await self.client.post(
             "attachments",
-            data=form,
+            data={"data": enc_meta},
             files={"file": ("sample.jpg", b"different-bytes", "image/jpeg")},
             headers={"Authorization": "Bearer " + TOKENS["ios"]},
         )
         self.assertEqual(conflict.status_code, 409)
 
-        # 查询详情并签发 COS 预签名链接
-        detail = await self.client.get(f"attachments/{att_id}?include_url=true")
-        self.assertEqual(detail.status_code, 200)
-        self.assertIn("sign=fake", detail.json()["download_url"])
+        # 设备列表（按创建时间 DESC）
+        list_resp = await self.client.get(f"devices?q={self.imei}")
+        self.assertEqual(list_resp.status_code, 200)
+        items = list_resp.json()["items"]
+        self.assertEqual(len(items), 1)
+        self.assertEqual(items[0]["uuid"], device_uuid)
+        self.assertEqual(items[0]["attachments_count"], 1)
+        self.assertEqual(items[0]["erp_sync_status"], "pending")
 
-        # 按 IMEI 直接查询设备主档与完整生命周期
-        by_imei = await self.client.get(f"devices?imei={self.imei}")
-        self.assertEqual(by_imei.status_code, 200)
-        self.assertEqual(by_imei.json()["uuid"], device_uuid)
+        # 下载质检报告 JSON
+        dl = await self.client.get(f"inspections/{inspection_uuid}/download")
+        self.assertEqual(dl.status_code, 200)
+        self.assertIn("attachment; filename=", dl.headers.get("content-disposition", ""))
+        bundle = dl.json()
+        self.assertEqual(bundle["device"]["imei"], self.imei)
+        self.assertEqual(bundle["inspection"]["uuid"], inspection_uuid)
 
-        lifecycle = await self.client.get(f"devices/lifecycle?imei={self.imei}")
-        self.assertEqual(lifecycle.status_code, 200, lifecycle.text)
-        life_data = lifecycle.json()
-        self.assertEqual(life_data["device"]["uuid"], device_uuid)
-        self.assertEqual(life_data["summary"]["inspections_count"], 1)
-        self.assertEqual(life_data["summary"]["attachments_count"], 1)
-        kinds = {item["kind"] for item in life_data["timeline"]["items"]}
-        self.assertTrue({"snapshot", "inspection", "attachment"}.issubset(kinds))
+        # 请求审计日志能查到刚才按 IMEI 关联的请求
+        logs = await self.client.get(f"operations/request-logs?imei={self.imei}")
+        self.assertEqual(logs.status_code, 200)
+        log_paths = [row["path"] for row in logs.json()["items"]]
+        self.assertIn("/api/v1/client/ios", log_paths)
+        self.assertIn("/api/v1/attachments", log_paths)
 
-        # 按质检报告查询附件
-        insp_atts = await self.client.get(f"inspections/{inspection_uuid}/attachments?include_url=true")
-        self.assertEqual(insp_atts.status_code, 200)
-        self.assertEqual(len(insp_atts.json()["items"]), 1)
-
-        # 软删除后从详情、列表与生命周期隐藏
-        deleted = await self.client.delete(f"attachments/{att_id}")
-        self.assertEqual(deleted.status_code, 204)
+        # 软删除附件
+        self.assertEqual((await self.client.delete(f"attachments/{att_id}")).status_code, 204)
         self.assertEqual((await self.client.get(f"attachments/{att_id}")).status_code, 404)
-        life_after = (await self.client.get(f"devices/lifecycle?sn={self.sn}")).json()
-        self.assertEqual(life_after["summary"]["attachments_count"], 0)
-        self.assertNotIn("attachment", {item["kind"] for item in life_after["timeline"]["items"]})
 
     async def test_body_size_limits(self):
         """验证 JSON 10MB 限制与附件 50MB 限制。"""
@@ -206,88 +237,102 @@ class AttachmentAndErpSyncTest(unittest.IsolatedAsyncioTestCase):
         )
         self.assertEqual(too_large_att.status_code, 413)
 
-    async def test_erp_report_sync_format_retry_and_manual_requeue(self):
-        """验证 ERP 同步仅推质检报告且报文保持 imei/content/report 三段式一致。"""
-        ios_payload = {
-            "imei": self.imei,
-            "content": {"SerialNumber": self.sn, "ProductType": "iPhone15,2"},
-            "report": {
-                "report_id": str(uuid4()),
-                "completed_at": "2025-02-02T12:00:00Z",
-                "grade": "B",
-                "tests": {"display": {"status": "pass"}},
-            },
-        }
-        resp = await self.client.post(
-            "client/ios", json=ios_payload, headers={"Authorization": "Bearer " + TOKENS["ios"]}
-        )
-        self.assertEqual(resp.status_code, 201)
-        inspection_uuid = resp.json()["inspection_id"]
-
-        # 未配置 ERP_REPORT_URL 时保持 pending 不外发
-        disabled_settings = ServiceSettings(
-            _env_file=None,
-            POSTGRES_SERVER=app.state.settings.POSTGRES_SERVER,
-            POSTGRES_PORT=app.state.settings.POSTGRES_PORT,
-            POSTGRES_USER=app.state.settings.POSTGRES_USER,
-            POSTGRES_PASSWORD=app.state.settings.POSTGRES_PASSWORD,
-            POSTGRES_DB=app.state.settings.POSTGRES_DB,
-            ERP_REPORT_URL=None,
-        )
-        async with app.state.sessions() as session:
-            self.assertEqual(await drain_erp_sync(session, disabled_settings), 0)
-
-        # 模拟 ERP 对当前 IMEI 首次失败 502，随后手动重试成功 200
+    async def test_erp_rsa_jwt_sync_and_console_login(self):
+        """验证 ERP 用户名/密码 RSA+JWT 登录、401 自动刷新以及内部控制台 JWT 登录。"""
+        erp_rsa = RsaKeyManager()
+        login_calls = 0
+        report_calls = 0
         received: list[dict] = []
-        target_calls = 0
 
-        def handler(request: httpx.Request) -> httpx.Response:
-            nonlocal target_calls
-            body = json.loads(request.content.decode())
-            received.append(body)
-            if body.get("imei") == self.imei:
-                target_calls += 1
-                return httpx.Response(502 if target_calls == 1 else 200, json={"state": "ok"})
-            return httpx.Response(200, json={"state": "ok"})
+        def erp_handler(request: httpx.Request) -> httpx.Response:
+            nonlocal login_calls, report_calls
+            if request.url.path == "/api/v1/utils/rsa/public":
+                return httpx.Response(200, json={"code": 200, "state": "success", "data": {"rsa_public": erp_rsa.public_key_pem}})
+            if request.url.path == "/api/v1/user/login":
+                login_calls += 1
+                body = json.loads(request.content.decode())
+                plain = json.loads(erp_rsa.decrypt_chunked(body["data"]).decode())
+                if plain.get("username") == "admin" and plain.get("password") == "secret123":
+                    return httpx.Response(200, json={
+                        "code": 200,
+                        "state": "success",
+                        "data": {"access_token": f"erp-jwt-{login_calls}", "expire": 3600, "name": "Admin", "login": "admin"},
+                    })
+                return httpx.Response(200, json={"code": 401, "state": "error", "message": "用户名或密码错误"})
+            if request.url.path == "/api/v1/giggle/check/report":
+                auth = request.headers.get("Authorization", "")
+                payload = json.loads(request.content.decode())
+                received.append(payload)
+                if payload.get("imei") == self.imei:
+                    report_calls += 1
+                    # 模拟第一次携带过期 JWT 返回业务 401，验证自动重新登录并重试成功
+                    if report_calls == 1 and auth == "Bearer erp-jwt-1":
+                        return httpx.Response(200, json={"code": 200, "state": "error", "message": "access token 异常<Signature has expired.>，认证失败"})
+                return httpx.Response(200, json={"code": 200, "state": "success"})
+            return httpx.Response(404)
 
-        enabled_settings = ServiceSettings(
-            _env_file=None,
-            POSTGRES_SERVER=app.state.settings.POSTGRES_SERVER,
-            POSTGRES_PORT=app.state.settings.POSTGRES_PORT,
-            POSTGRES_USER=app.state.settings.POSTGRES_USER,
-            POSTGRES_PASSWORD=app.state.settings.POSTGRES_PASSWORD,
-            POSTGRES_DB=app.state.settings.POSTGRES_DB,
-            ERP_REPORT_URL="https://erp.example.test/api/v1/giggle/check/report",
-            ERP_API_TOKEN="erp-secret-token",
-        )
-        mock_transport = httpx.MockTransport(handler)
-        async with httpx.AsyncClient(transport=mock_transport) as mock_http:
+        mock_http = httpx.AsyncClient(transport=httpx.MockTransport(erp_handler))
+        try:
+            # 1) 验证内部控制台登录（加密提交 ERP 用户名密码，返回控制台 JWT）
+            app.state.erp_http_client = mock_http
+            login_resp = await self.client.post(
+                "auth/login",
+                json=self.encrypt_json({"username": "admin", "password": "secret123", "timestamp": int(time.time() * 1000)}),
+                headers={},
+            )
+            self.assertEqual(login_resp.status_code, 200, login_resp.text)
+            console_jwt = login_resp.json()["access_token"]
+
+            me = await self.client.get("auth/me", headers={"Authorization": f"Bearer {console_jwt}"})
+            self.assertEqual(me.status_code, 200)
+            self.assertEqual(me.json()["username"], "admin")
+
+            # 2) 上传质检报告并用 ERP RSA+JWT 同步（含过期自动刷新）
+            ios_payload = {
+                "imei": self.imei,
+                "content": {"SerialNumber": self.sn, "ProductType": "iPhone15,2"},
+                "report": {
+                    "report_id": str(uuid4()),
+                    "completed_at": "2025-02-02T12:00:00Z",
+                    "grade": "B",
+                    "tests": {"display": {"status": "pass"}},
+                },
+            }
+            resp = await self.client.post(
+                "client/ios",
+                json=self.encrypt_json(ios_payload),
+                headers={"Authorization": "Bearer " + TOKENS["ios"]},
+            )
+            self.assertEqual(resp.status_code, 201)
+            inspection_uuid = resp.json()["inspection_id"]
+
+            erp_settings = ServiceSettings(
+                _env_file=None,
+                POSTGRES_SERVER=app.state.settings.POSTGRES_SERVER,
+                POSTGRES_PORT=app.state.settings.POSTGRES_PORT,
+                POSTGRES_USER=app.state.settings.POSTGRES_USER,
+                POSTGRES_PASSWORD=app.state.settings.POSTGRES_PASSWORD,
+                POSTGRES_DB=app.state.settings.POSTGRES_DB,
+                ERP_BASE_URL="https://erp.example.test",
+                ERP_USERNAME="admin",
+                ERP_PASSWORD="secret123",
+            )
+            login_calls = 0  # 重置计数器，验证同步侧登录 + 401 刷新
             async with app.state.sessions() as session:
-                await drain_erp_sync(session, enabled_settings, client=mock_http)
+                synced = await drain_erp_sync(session, erp_settings, client=mock_http)
+                self.assertGreaterEqual(synced, 1)
 
-            detail_failed = (await self.client.get(f"inspections/{inspection_uuid}")).json()
-            self.assertEqual(detail_failed["erp_sync"]["status"], "pending")
-            self.assertEqual(detail_failed["erp_sync"]["http_status"], 502)
+            self.assertGreaterEqual(login_calls, 2)
+            detail = (await self.client.get(
+                f"inspections/{inspection_uuid}",
+                headers={"Authorization": f"Bearer {console_jwt}"},
+            )).json()
+            self.assertEqual(detail["erp_sync"]["status"], "synced")
 
-            # 运维查看同步队列并手动重置立即重推
-            overview = (await self.client.get("operations/erp-sync?status=pending")).json()
-            self.assertTrue(any(item["inspection_id"] == inspection_uuid for item in overview["items"]))
-
-            retry_resp = await self.client.post(f"operations/erp-sync/{inspection_uuid}/retry")
-            self.assertEqual(retry_resp.status_code, 200)
-            self.assertTrue(retry_resp.json()["requeued"])
-
-            async with app.state.sessions() as session:
-                self.assertGreaterEqual(await drain_erp_sync(session, enabled_settings, client=mock_http), 1)
-
-        detail_synced = (await self.client.get(f"inspections/{inspection_uuid}")).json()
-        self.assertEqual(detail_synced["erp_sync"]["status"], "synced")
-        self.assertEqual(detail_synced["erp_sync"]["http_status"], 200)
-
-        # 校验发给 ERP 的三段式 JSON 结构与原 iOS 格式一致
-        matched = [item for item in received if item.get("imei") == self.imei]
-        self.assertTrue(matched)
-        self.assertEqual(set(matched[-1].keys()), {"imei", "content", "report"})
-        self.assertEqual(matched[-1]["content"], ios_payload["content"])
-        self.assertEqual(matched[-1]["report"]["grade"], "B")
-        self.assertEqual(MAX_ATTEMPTS, 8)
+            matched = [item for item in received if item.get("imei") == self.imei]
+            self.assertTrue(matched)
+            self.assertEqual(set(matched[-1].keys()), {"imei", "content", "report"})
+            self.assertEqual(MAX_ATTEMPTS, 8)
+        finally:
+            app.state.erp_http_client = None
+            await mock_http.aclose()

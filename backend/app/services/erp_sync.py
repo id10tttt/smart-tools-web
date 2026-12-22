@@ -1,4 +1,4 @@
-"""独立异步推送质检报告到 ERP，事务外执行 HTTP 请求并保持与现有 ERP 报文格式一致。"""
+"""独立异步推送质检报告到 ERP，使用用户名/密码 RSA+JWT 认证并保持与现有 ERP 报文格式一致。"""
 
 import logging
 from datetime import UTC, datetime, timedelta
@@ -7,11 +7,18 @@ from uuid import UUID
 
 import httpx
 from fastapi import HTTPException
+from redis.asyncio import Redis
 from sqlalchemy import func, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import ServiceSettings
 from app.models import Device, ErpSyncJob, Inspection
+from app.services.erp_auth import (
+    ErpAuthError,
+    clear_cached_erp_token,
+    get_cached_erp_token,
+    is_erp_unauthorized_response,
+)
 
 MAX_ATTEMPTS = 8
 BATCH_SIZE = 20
@@ -114,30 +121,48 @@ async def drain_erp_sync(
     session: AsyncSession,
     settings: ServiceSettings,
     client: Optional[httpx.AsyncClient] = None,
+    cache: Optional[Redis] = None,
     batch_size: int = BATCH_SIZE,
 ) -> int:
-    """在数据库事务外向 ERP 推送质检报告；未配置 ERP_REPORT_URL 时跳过不消费。"""
-    if not settings.ERP_REPORT_URL:
+    """在数据库事务外通过 ERP JWT 认证推送质检报告；未配置 ERP 凭据时跳过不消费。"""
+    if not settings.erp_sync_enabled or not settings.erp_report_url:
         return 0
     jobs = await claim_erp_jobs(session, batch_size=batch_size)
     if not jobs:
         return 0
 
-    headers = {"Content-Type": "application/json"}
-    if settings.ERP_API_TOKEN:
-        headers["Authorization"] = f"Bearer {settings.ERP_API_TOKEN}"
-
     synced = 0
     owns_client = client is None
     http = client or httpx.AsyncClient(timeout=settings.ERP_SYNC_TIMEOUT_SECONDS)
+    token: Optional[str] = None
     try:
         for item in jobs:
             if item["missing"]:
                 await _record_result(session, item["job_id"], item["attempt"], ok=False, error="inspection_not_found")
                 continue
             try:
-                response = await http.post(settings.ERP_REPORT_URL, json=item["payload"], headers=headers)
-                if 200 <= response.status_code < 300:
+                if token is None:
+                    token = await get_cached_erp_token(
+                        settings.ERP_BASE_URL, settings.ERP_USERNAME, settings.ERP_PASSWORD, http, cache=cache
+                    )
+                headers = {"Content-Type": "application/json", "Authorization": f"Bearer {token}"}
+                response = await http.post(settings.erp_report_url, json=item["payload"], headers=headers)
+                if is_erp_unauthorized_response(response.status_code, response.text):
+                    await clear_cached_erp_token(cache)
+                    token = await get_cached_erp_token(
+                        settings.ERP_BASE_URL,
+                        settings.ERP_USERNAME,
+                        settings.ERP_PASSWORD,
+                        http,
+                        cache=cache,
+                        force_refresh=True,
+                    )
+                    headers["Authorization"] = f"Bearer {token}"
+                    response = await http.post(settings.erp_report_url, json=item["payload"], headers=headers)
+
+                if 200 <= response.status_code < 300 and not is_erp_unauthorized_response(
+                    response.status_code, response.text
+                ):
                     await _record_result(
                         session, item["job_id"], item["attempt"], ok=True, http_status=response.status_code
                     )
@@ -151,6 +176,9 @@ async def drain_erp_sync(
                         http_status=response.status_code,
                         error=f"http_{response.status_code}",
                     )
+            except ErpAuthError as error:
+                token = None
+                await _record_result(session, item["job_id"], item["attempt"], ok=False, error=f"auth:{error}")
             except Exception as error:
                 await _record_result(
                     session, item["job_id"], item["attempt"], ok=False, error=type(error).__name__
@@ -176,6 +204,8 @@ async def erp_sync_overview(session: AsyncSession, status: Optional[str] = None,
             Device.uuid.label("device_id"),
             Device.imei,
             Device.serial_number,
+            Device.marketing_name,
+            Inspection.grade,
             ErpSyncJob.status,
             ErpSyncJob.retry_count,
             ErpSyncJob.http_status,
@@ -187,9 +217,9 @@ async def erp_sync_overview(session: AsyncSession, status: Optional[str] = None,
         .join(Inspection, Inspection.id == ErpSyncJob.inspection_id)
         .join(Device, Device.id == Inspection.device_id)
     )
-    if status:
+    if status and status != "all":
         query = query.where(ErpSyncJob.status == status)
-    else:
+    elif status is None:
         query = query.where(ErpSyncJob.status.in_(["pending", "running", "failed"]))
     rows = await session.execute(query.order_by(ErpSyncJob.id.desc()).limit(limit))
     return {"summary": summary, "items": [dict(row) for row in rows.mappings()]}

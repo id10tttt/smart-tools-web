@@ -15,10 +15,11 @@ RUN npm run build
 # 阶段 2：轻量 Nginx 运行时
 FROM ${NGINX_IMAGE}
 
-# 仅替换 COS_HOST 和 OMS_API_HOST，避免误替换 Nginx 内置的 $uri / $host 变量
+# 仅替换 COS_HOST、OMS_API_HOST 和 BACKEND_API_HOST，避免误替换 Nginx 内置的 $uri / $host 变量
 ENV COS_HOST=giggletrade-1257877234.cos.ap-hongkong.myqcloud.com
 ENV OMS_API_HOST=oms.gigglefone.com
-ENV NGINX_ENVSUBST_FILTER="COS_HOST|OMS_API_HOST"
+ENV BACKEND_API_HOST=api:8000
+ENV NGINX_ENVSUBST_FILTER="COS_HOST|OMS_API_HOST|BACKEND_API_HOST"
 
 COPY nginx/default.conf.template /etc/nginx/templates/default.conf.template
 COPY --from=builder /app/dist /usr/share/nginx/html

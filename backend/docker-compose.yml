@@ -3,6 +3,8 @@ name: smart-tools-backend
 x-service: &service
   image: smart-tools-backend:local
   restart: unless-stopped
+  networks:
+    - smart-tools-net
   environment: &common
     POSTGRES_SERVER: ${POSTGRES_SERVER:-db}
     POSTGRES_PORT: ${POSTGRES_PORT:-5432}
@@ -12,8 +14,10 @@ x-service: &service
     REDIS_HOST: ${REDIS_HOST:-redis}
     REDIS_PORT: ${REDIS_PORT:-6379}
     REDIS_DB: ${REDIS_DB:-0}
-    ERP_REPORT_URL: ${ERP_REPORT_URL:-}
-    ERP_API_TOKEN: ${ERP_API_TOKEN:-}
+    ERP_BASE_URL: ${ERP_BASE_URL:-}
+    ERP_USERNAME: ${ERP_USERNAME:-}
+    ERP_PASSWORD: ${ERP_PASSWORD:-}
+    ERP_REPORT_PATH: ${ERP_REPORT_PATH:-/api/v1/giggle/check/report}
     ERP_SYNC_TIMEOUT_SECONDS: ${ERP_SYNC_TIMEOUT_SECONDS:-30}
     ERP_SYNC_RATE_LIMIT: ${ERP_SYNC_RATE_LIMIT:-30/m}
   depends_on:
@@ -26,6 +30,8 @@ services:
   db:
     image: postgres:15
     restart: unless-stopped
+    networks:
+      - smart-tools-net
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-smart}
       POSTGRES_DB: ${POSTGRES_DB:-smart}
@@ -42,6 +48,8 @@ services:
   redis:
     image: redis:7.4-alpine
     restart: unless-stopped
+    networks:
+      - smart-tools-net
     command: ["redis-server", "--port", "${REDIS_PORT:-6379}", "--appendonly", "yes", "--maxmemory-policy", "noeviction"]
     volumes:
       - redisdata:/data
@@ -59,6 +67,10 @@ services:
       DESKTOP_API_TOKEN: ${DESKTOP_API_TOKEN:?请填写 backend/.env 中的 DESKTOP_API_TOKEN}
       IOS_API_TOKEN: ${IOS_API_TOKEN:?请填写 backend/.env 中的 IOS_API_TOKEN}
       READER_API_TOKEN: ${READER_API_TOKEN:?请填写 backend/.env 中的 READER_API_TOKEN}
+      RSA_PRIVATE_KEY: ${RSA_PRIVATE_KEY:-}
+      RSA_PRIVATE_KEY_FILE: ${RSA_PRIVATE_KEY_FILE:-}
+      CONSOLE_JWT_SECRET: ${CONSOLE_JWT_SECRET:-}
+      CONSOLE_JWT_EXPIRE_SECONDS: ${CONSOLE_JWT_EXPIRE_SECONDS:-43200}
       SMART_CATALOG: ${SMART_CATALOG:-}
       SMART_CATALOG_FILE: ${SMART_CATALOG_FILE:-}
       READ_LIMIT_PER_MINUTE: ${READ_LIMIT_PER_MINUTE:-0}
@@ -93,3 +105,7 @@ services:
 volumes:
   pgdata:
   redisdata:
+
+networks:
+  smart-tools-net:
+    name: smart-tools-net

@@ -1,4 +1,4 @@
-"""统一注册设备服务路由。"""
+"""统一注册设备服务路由与运维监控接口。"""
 
 from typing import Optional
 from uuid import UUID
@@ -6,11 +6,13 @@ from uuid import UUID
 from fastapi import APIRouter, Depends
 
 from app.api.deps import Limit, SessionDep, require_reader
-from app.api.routes import attachment, client, device, device_inspection, device_snapshot
+from app.api.routes import attachment, auth, client, device, device_inspection, device_snapshot
 from app.services.device_query import backlog
 from app.services.erp_sync import erp_sync_overview, retry_erp_sync
+from app.services.request_log import list_request_logs
 
 api_router = APIRouter()
+api_router.include_router(auth.router)
 api_router.include_router(client.router)
 api_router.include_router(device.router)
 api_router.include_router(device_snapshot.router)
@@ -34,3 +36,27 @@ async def erp_sync_status(session: SessionDep, status: Optional[str] = None, lim
 async def erp_sync_retry(uuid: UUID, session: SessionDep):
     """将指定质检报告的 ERP 同步任务重置为立即重试。"""
     return await retry_erp_sync(session, uuid)
+
+
+@api_router.get("/operations/request-logs", dependencies=[Depends(require_reader)])
+async def request_logs(
+    session: SessionDep,
+    limit: Limit = 50,
+    cursor: Optional[str] = None,
+    status_code: Optional[int] = None,
+    method: Optional[str] = None,
+    path: Optional[str] = None,
+    source: Optional[str] = None,
+    imei: Optional[str] = None,
+):
+    """按创建时间倒序分页检索 API 请求日志。"""
+    return await list_request_logs(
+        session,
+        limit=limit,
+        cursor=cursor,
+        status_code=status_code,
+        method=method,
+        path_contains=path,
+        source=source,
+        imei=imei,
+    )

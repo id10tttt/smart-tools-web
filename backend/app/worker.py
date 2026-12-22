@@ -3,6 +3,7 @@
 import asyncio
 
 from celery import Celery
+from redis.asyncio import Redis
 
 from app.core.config import ServiceSettings
 from app.core.db import session_factory
@@ -45,12 +46,16 @@ async def consume(prune: bool) -> int:
 
 
 async def consume_erp_sync() -> int:
-    """异步将已完成质检报告推送至 ERP，按配置限流并自动退避重试。"""
-    if not settings.ERP_REPORT_URL:
+    """异步将已完成质检报告通过 ERP RSA+JWT 认证推送至 ERP。"""
+    if not settings.erp_sync_enabled:
         return 0
-    async with session_factory(settings.database_url) as sessions:
-        async with sessions() as session:
-            return await drain_erp_sync(session, settings)
+    cache = Redis.from_url(settings.redis_url, socket_connect_timeout=0.5, socket_timeout=0.5, decode_responses=True)
+    try:
+        async with session_factory(settings.database_url) as sessions:
+            async with sessions() as session:
+                return await drain_erp_sync(session, settings, cache=cache)
+    finally:
+        await cache.aclose()
 
 
 @celery.task(name="smart.drain")
