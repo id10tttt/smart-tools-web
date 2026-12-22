@@ -1,11 +1,12 @@
-import { useState } from 'react'
-import { Button, Card, Flex, Input, Select } from 'antd'
+import { useState, type ReactNode } from 'react'
+import { Button, Flex, Input, Select } from 'antd'
 import { FilterOutlined, SearchOutlined } from '@ant-design/icons'
 import type { LogFilters } from '../../hooks/useRequestLogs'
 
 interface RequestLogFilterBarProps {
   filters: LogFilters
   onApply: (next: LogFilters) => void
+  extra?: ReactNode
 }
 
 const METHOD_OPTIONS = [
@@ -27,7 +28,7 @@ const STATUS_OPTIONS = [
   { value: '500', label: '500' },
 ]
 
-export function RequestLogFilterBar({ filters, onApply }: RequestLogFilterBarProps) {
+export function RequestLogFilterBar({ filters, onApply, extra }: RequestLogFilterBarProps) {
   const [imeiInput, setImeiInput] = useState(filters.imei)
   const [pathInput, setPathInput] = useState(filters.path)
 
@@ -42,8 +43,8 @@ export function RequestLogFilterBar({ filters, onApply }: RequestLogFilterBarPro
   }
 
   return (
-    <Card size="small">
-      <Flex gap={12} wrap="wrap" align="center">
+    <Flex justify="space-between" align="center" wrap="wrap" gap={10}>
+      <Flex gap={10} wrap="wrap" align="center" style={{ flex: '1 1 420px' }}>
         <Input
           allowClear
           prefix={<SearchOutlined />}
@@ -51,7 +52,7 @@ export function RequestLogFilterBar({ filters, onApply }: RequestLogFilterBarPro
           value={imeiInput}
           onChange={(e) => setImeiInput(e.target.value)}
           onPressEnter={() => submit()}
-          style={{ flex: '1 1 180px', maxWidth: 260 }}
+          style={{ flex: '1 1 160px', maxWidth: 220 }}
         />
         <Input
           allowClear
@@ -59,26 +60,27 @@ export function RequestLogFilterBar({ filters, onApply }: RequestLogFilterBarPro
           value={pathInput}
           onChange={(e) => setPathInput(e.target.value)}
           onPressEnter={() => submit()}
-          style={{ flex: '1 1 180px', maxWidth: 280 }}
+          style={{ flex: '1 1 160px', maxWidth: 240 }}
         />
         <Select
           aria-label="HTTP 方法"
           value={filters.method}
           onChange={(method) => submit({ method })}
-          style={{ width: 120 }}
+          style={{ width: 112 }}
           options={METHOD_OPTIONS}
         />
         <Select
           aria-label="HTTP 状态码"
           value={filters.statusCode}
           onChange={(statusCode) => submit({ statusCode })}
-          style={{ width: 130 }}
+          style={{ width: 122 }}
           options={STATUS_OPTIONS}
         />
         <Button type="primary" icon={<FilterOutlined />} onClick={() => submit()}>
           筛选
         </Button>
       </Flex>
-    </Card>
+      {extra && <Flex align="center" gap={8}>{extra}</Flex>}
+    </Flex>
   )
 }

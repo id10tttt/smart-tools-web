@@ -54,12 +54,16 @@ const NAV_ITEMS: MenuProps['items'] = [
   },
 ]
 
-function resolveRouteMeta(pathname: string): { key: string; crumbs: Array<{ title: string; path?: string }> } {
+function resolveRouteMeta(pathname: string): {
+  key: string
+  crumbs: Array<{ title: string; path?: string }>
+  isListWorkspace: boolean
+} {
   if (pathname.startsWith('/console/erp-sync')) {
-    return { key: '/console/erp-sync', crumbs: [{ title: 'ERP 同步' }] }
+    return { key: '/console/erp-sync', crumbs: [{ title: 'ERP 同步' }], isListWorkspace: true }
   }
   if (pathname.startsWith('/console/logs')) {
-    return { key: '/console/logs', crumbs: [{ title: '请求日志' }] }
+    return { key: '/console/logs', crumbs: [{ title: '请求日志' }], isListWorkspace: true }
   }
   if (pathname.startsWith('/console/devices/')) {
     return {
@@ -68,9 +72,10 @@ function resolveRouteMeta(pathname: string): { key: string; crumbs: Array<{ titl
         { title: '设备与 IMEI', path: '/console/devices' },
         { title: '设备详情' },
       ],
+      isListWorkspace: false,
     }
   }
-  return { key: '/console/devices', crumbs: [{ title: '设备与 IMEI' }] }
+  return { key: '/console/devices', crumbs: [{ title: '设备与 IMEI' }], isListWorkspace: true }
 }
 
 export function ConsoleLayout({ children }: ConsoleLayoutProps) {
@@ -84,7 +89,7 @@ export function ConsoleLayout({ children }: ConsoleLayoutProps) {
   const [mobileOpen, setMobileOpen] = useState(false)
 
   const isDesktop = Boolean(screens.lg)
-  const { key: selectedKey, crumbs } = resolveRouteMeta(location.pathname)
+  const { key: selectedKey, crumbs, isListWorkspace } = resolveRouteMeta(location.pathname)
   const displayName = user?.name || user?.username || '管理员'
 
   const handleLogout = () => {
@@ -117,34 +122,34 @@ export function ConsoleLayout({ children }: ConsoleLayoutProps) {
   const siderBrand = (isCollapsed: boolean) => (
     <div
       style={{
-        height: 56,
+        height: 48,
         display: 'flex',
         alignItems: 'center',
         justifyContent: isCollapsed ? 'center' : 'flex-start',
-        padding: isCollapsed ? '0 12px' : '0 18px',
+        padding: isCollapsed ? '0 12px' : '0 16px',
         borderBottom: `1px solid ${token.colorBorderSecondary}`,
       }}
     >
-      <BrandLogo collapsed={isCollapsed} size={28} />
+      <BrandLogo collapsed={isCollapsed} size={26} />
     </div>
   )
 
   return (
-    <Layout style={{ minHeight: '100vh' }}>
+    <Layout style={{ minHeight: '100dvh', height: isListWorkspace ? '100dvh' : undefined }}>
       {isDesktop ? (
         <Sider
           collapsible
           collapsed={collapsed}
           trigger={null}
-          width={224}
-          collapsedWidth={68}
+          width={208}
+          collapsedWidth={64}
           theme="light"
           className="print:hidden"
           style={{
             borderInlineEnd: `1px solid ${token.colorBorderSecondary}`,
             position: 'sticky',
             top: 0,
-            height: '100vh',
+            height: '100dvh',
             overflow: 'auto',
           }}
         >
@@ -154,7 +159,7 @@ export function ConsoleLayout({ children }: ConsoleLayoutProps) {
             selectedKeys={[selectedKey]}
             items={NAV_ITEMS}
             onClick={handleMenuClick}
-            style={{ borderInlineEnd: 'none', paddingTop: 10 }}
+            style={{ borderInlineEnd: 'none', paddingTop: 8 }}
           />
         </Sider>
       ) : (
@@ -172,18 +177,18 @@ export function ConsoleLayout({ children }: ConsoleLayoutProps) {
             selectedKeys={[selectedKey]}
             items={NAV_ITEMS}
             onClick={handleMenuClick}
-            style={{ borderInlineEnd: 'none', paddingTop: 10 }}
+            style={{ borderInlineEnd: 'none', paddingTop: 8 }}
           />
         </Drawer>
       )}
 
-      <Layout>
+      <Layout style={{ minWidth: 0, height: isListWorkspace ? '100dvh' : undefined, overflow: isListWorkspace ? 'hidden' : undefined }}>
         <Header
           className="print:hidden"
           style={{
-            height: 56,
-            lineHeight: '56px',
-            padding: isDesktop ? '0 24px 0 16px' : '0 16px',
+            height: 48,
+            lineHeight: '48px',
+            padding: isDesktop ? '0 16px 0 12px' : '0 12px',
             borderBottom: `1px solid ${token.colorBorderSecondary}`,
             display: 'flex',
             alignItems: 'center',
@@ -191,6 +196,7 @@ export function ConsoleLayout({ children }: ConsoleLayoutProps) {
             position: 'sticky',
             top: 0,
             zIndex: 10,
+            flexShrink: 0,
           }}
         >
           <Space size={12} align="center">
@@ -249,12 +255,24 @@ export function ConsoleLayout({ children }: ConsoleLayoutProps) {
         </Header>
 
         <Content
-          style={{
-            padding: isDesktop ? 24 : 16,
-            maxWidth: 1440,
-            width: '100%',
-            margin: '0 auto',
-          }}
+          style={
+            isListWorkspace
+              ? {
+                  padding: isDesktop ? '12px 16px' : '10px 12px',
+                  width: '100%',
+                  flex: 1,
+                  minHeight: 0,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  overflow: 'hidden',
+                }
+              : {
+                  padding: isDesktop ? 20 : 14,
+                  maxWidth: 1600,
+                  width: '100%',
+                  margin: '0 auto',
+                }
+          }
         >
           {children}
         </Content>

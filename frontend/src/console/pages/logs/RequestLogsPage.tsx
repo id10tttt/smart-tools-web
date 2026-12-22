@@ -1,18 +1,15 @@
 import {
-  Alert,
   Button,
-  Card,
-  Space,
   Table,
   Tag,
+  Tooltip,
   Typography,
   type TableColumnsType,
 } from 'antd'
-import { ApiOutlined, ReloadOutlined } from '@ant-design/icons'
+import { ReloadOutlined } from '@ant-design/icons'
 import type { RequestLogItem } from '../../api/types'
-import { PageHeader } from '../../components/PageHeader'
+import { DataTableShell } from '../../components/DataTableShell'
 import { StatusCodeBadge } from '../../components/StatusCodeBadge'
-import { TablePaginationBar } from '../../components/TablePaginationBar'
 import { useRequestLogs } from '../../hooks/useRequestLogs'
 import { formatTime } from '../../utils/format'
 import { RequestLogFilterBar } from './RequestLogFilterBar'
@@ -24,7 +21,7 @@ const LOG_COLUMNS: TableColumnsType<RequestLogItem> = [
     title: '时间',
     dataIndex: 'created_at',
     key: 'created_at',
-    width: 170,
+    width: 168,
     render: (value: string) => (
       <Text type="secondary" className="font-mono" style={{ fontSize: 12 }}>
         {formatTime(value)}
@@ -48,14 +45,14 @@ const LOG_COLUMNS: TableColumnsType<RequestLogItem> = [
     title: '状态',
     dataIndex: 'status_code',
     key: 'status_code',
-    width: 80,
+    width: 78,
     render: (code: number) => <StatusCodeBadge code={code} />,
   },
   {
     title: '耗时',
     dataIndex: 'duration_ms',
     key: 'duration_ms',
-    width: 100,
+    width: 96,
     render: (ms: number) => (
       <Text
         type={ms > 500 ? 'warning' : undefined}
@@ -81,7 +78,7 @@ const LOG_COLUMNS: TableColumnsType<RequestLogItem> = [
     title: 'IMEI',
     dataIndex: 'imei',
     key: 'imei',
-    width: 160,
+    width: 156,
     render: (value?: string | null) => (
       <Text className="font-mono" style={{ fontSize: 12 }}>
         {value || '-'}
@@ -91,7 +88,7 @@ const LOG_COLUMNS: TableColumnsType<RequestLogItem> = [
   {
     title: '错误 / IP',
     key: 'error_ip',
-    width: 160,
+    width: 156,
     render: (_, log) =>
       log.error_code ? (
         <Text type="danger" className="font-mono" style={{ fontSize: 12 }}>
@@ -122,42 +119,46 @@ export function RequestLogsPage() {
   } = useRequestLogs()
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <PageHeader
-        icon={<ApiOutlined />}
-        title="请求日志"
-        extra={
-          <Button icon={<ReloadOutlined />} loading={loading} onClick={() => void refresh()}>
-            刷新
-          </Button>
-        }
-      />
-
-      <RequestLogFilterBar filters={filters} onApply={setFilters} />
-
-      {error && <Alert type="error" showIcon title={error} />}
-
-      <Card styles={{ body: { padding: 0 } }}>
+    <DataTableShell
+      error={error}
+      toolbar={
+        <RequestLogFilterBar
+          filters={filters}
+          onApply={setFilters}
+          extra={
+            <Tooltip title="刷新">
+              <Button
+                icon={<ReloadOutlined />}
+                aria-label="刷新"
+                loading={loading}
+                onClick={() => void refresh()}
+              />
+            </Tooltip>
+          }
+        />
+      }
+      pagination={{
+        page,
+        limit,
+        total,
+        totalPages,
+        loading,
+        onPageChange: setPage,
+        onLimitChange: setLimit,
+      }}
+    >
+      {(bodyHeight) => (
         <Table<RequestLogItem>
           rowKey="id"
+          size="small"
           columns={LOG_COLUMNS}
           dataSource={items}
           loading={loading}
           pagination={false}
-          size="small"
-          scroll={{ x: 920 }}
+          scroll={{ x: 920, y: bodyHeight }}
           locale={{ emptyText: '暂无请求记录' }}
         />
-        <TablePaginationBar
-          page={page}
-          limit={limit}
-          total={total}
-          totalPages={totalPages}
-          loading={loading}
-          onPageChange={setPage}
-          onLimitChange={setLimit}
-        />
-      </Card>
-    </Space>
+      )}
+    </DataTableShell>
   )
 }

@@ -1,25 +1,22 @@
 import { Link, useNavigate } from 'react-router-dom'
 import {
-  Alert,
   Button,
-  Card,
   Space,
   Table,
   Tag,
+  Tooltip,
   Typography,
   type TableColumnsType,
 } from 'antd'
 import {
   FileDoneOutlined,
-  MobileOutlined,
   PaperClipOutlined,
   ReloadOutlined,
   RightOutlined,
 } from '@ant-design/icons'
 import type { DeviceListItem } from '../../api/types'
+import { DataTableShell } from '../../components/DataTableShell'
 import { ErpStatusBadge } from '../../components/ErpStatusBadge'
-import { PageHeader } from '../../components/PageHeader'
-import { TablePaginationBar } from '../../components/TablePaginationBar'
 import { useDevices } from '../../hooks/useDevices'
 import { formatTime } from '../../utils/format'
 import { DeviceFilterBar } from './DeviceFilterBar'
@@ -48,6 +45,7 @@ export function DevicesPage() {
     {
       title: 'IMEI / 序列号',
       key: 'imei',
+      width: 220,
       render: (_, dev) => (
         <div>
           <Text strong className="font-mono">
@@ -79,7 +77,7 @@ export function DevicesPage() {
       title: '最新评级',
       dataIndex: 'latest_grade',
       key: 'latest_grade',
-      width: 100,
+      width: 96,
       render: (grade?: string | null) =>
         grade ? (
           <Tag color="green" variant="filled">
@@ -92,7 +90,7 @@ export function DevicesPage() {
     {
       title: '质检 / 附件',
       key: 'counts',
-      width: 140,
+      width: 124,
       render: (_, dev) => (
         <Space size={10} className="font-mono">
           <Text>
@@ -110,14 +108,14 @@ export function DevicesPage() {
       title: 'ERP 同步',
       dataIndex: 'erp_sync_status',
       key: 'erp_sync_status',
-      width: 120,
+      width: 116,
       render: (status?: string | null) => <ErpStatusBadge status={status} />,
     },
     {
       title: '创建时间',
       dataIndex: 'created_at',
       key: 'created_at',
-      width: 180,
+      width: 170,
       render: (value: string) => (
         <Text type="secondary" className="font-mono" style={{ fontSize: 12 }}>
           {formatTime(value)}
@@ -127,7 +125,7 @@ export function DevicesPage() {
     {
       title: '操作',
       key: 'actions',
-      width: 88,
+      width: 80,
       align: 'right',
       render: (_, dev) => (
         <Link to={`/console/devices/${dev.uuid}`} onClick={(e) => e.stopPropagation()}>
@@ -138,49 +136,51 @@ export function DevicesPage() {
   ]
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <PageHeader
-        icon={<MobileOutlined />}
-        title="设备与 IMEI"
-        extra={
-          <Button icon={<ReloadOutlined />} loading={loading} onClick={() => void refresh()}>
-            刷新
-          </Button>
-        }
-      />
-
-      <DeviceFilterBar
-        erpStatus={erpStatus}
-        onSearch={setQuery}
-        onErpStatusChange={setErpStatus}
-      />
-
-      {error && <Alert type="error" showIcon title={error} />}
-
-      <Card styles={{ body: { padding: 0 } }}>
+    <DataTableShell
+      error={error}
+      toolbar={
+        <DeviceFilterBar
+          erpStatus={erpStatus}
+          onSearch={setQuery}
+          onErpStatusChange={setErpStatus}
+          extra={
+            <Tooltip title="刷新">
+              <Button
+                icon={<ReloadOutlined />}
+                aria-label="刷新"
+                loading={loading}
+                onClick={() => void refresh()}
+              />
+            </Tooltip>
+          }
+        />
+      }
+      pagination={{
+        page,
+        limit,
+        total,
+        totalPages,
+        loading,
+        onPageChange: setPage,
+        onLimitChange: setLimit,
+      }}
+    >
+      {(bodyHeight) => (
         <Table<DeviceListItem>
           rowKey="uuid"
+          size="small"
           columns={columns}
           dataSource={items}
           loading={loading}
           pagination={false}
-          scroll={{ x: 860 }}
+          scroll={{ x: 860, y: bodyHeight }}
           locale={{ emptyText: '暂无设备记录' }}
           onRow={(record) => ({
             onClick: () => navigate(`/console/devices/${record.uuid}`),
             style: { cursor: 'pointer' },
           })}
         />
-        <TablePaginationBar
-          page={page}
-          limit={limit}
-          total={total}
-          totalPages={totalPages}
-          loading={loading}
-          onPageChange={setPage}
-          onLimitChange={setLimit}
-        />
-      </Card>
-    </Space>
+      )}
+    </DataTableShell>
   )
 }

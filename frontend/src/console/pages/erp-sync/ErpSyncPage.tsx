@@ -1,23 +1,27 @@
 import { Link } from 'react-router-dom'
 import {
-  Alert,
   Button,
-  Card,
+  Flex,
   Segmented,
   Space,
   Table,
   Tag,
+  Tooltip,
   Typography,
   type TableColumnsType,
 } from 'antd'
-import { CloudSyncOutlined, ReloadOutlined, SyncOutlined } from '@ant-design/icons'
+import {
+  CheckCircleOutlined,
+  ClockCircleOutlined,
+  CloseCircleOutlined,
+  ReloadOutlined,
+  SyncOutlined,
+} from '@ant-design/icons'
 import type { ErpSyncItem } from '../../api/types'
+import { DataTableShell } from '../../components/DataTableShell'
 import { ErpStatusBadge } from '../../components/ErpStatusBadge'
-import { PageHeader } from '../../components/PageHeader'
-import { TablePaginationBar } from '../../components/TablePaginationBar'
 import { useErpSync } from '../../hooks/useErpSync'
 import { formatTime } from '../../utils/format'
-import { ErpSyncStats } from './ErpSyncStats'
 
 const { Text } = Typography
 
@@ -47,11 +51,15 @@ export function ErpSyncPage() {
   } = useErpSync()
 
   const countBy = (st: string) => data?.summary.find((s) => s.status === st)?.count ?? 0
+  const syncedCount = countBy('synced')
+  const pendingCount = countBy('pending') + countBy('running')
+  const failedCount = countBy('failed')
 
   const columns: TableColumnsType<ErpSyncItem> = [
     {
       title: 'IMEI / 序列号',
       key: 'imei',
+      width: 220,
       render: (_, item) => (
         <div>
           <Link to={`/console/devices/${item.device_id}`} className="font-mono">
@@ -69,7 +77,7 @@ export function ErpSyncPage() {
       title: '评级',
       dataIndex: 'grade',
       key: 'grade',
-      width: 90,
+      width: 84,
       render: (grade?: string | null) =>
         grade ? (
           <Tag color="green" variant="filled">
@@ -83,13 +91,13 @@ export function ErpSyncPage() {
       title: '同步状态',
       dataIndex: 'status',
       key: 'status',
-      width: 120,
+      width: 116,
       render: (status: string) => <ErpStatusBadge status={status} />,
     },
     {
       title: '重试 / HTTP',
       key: 'retry',
-      width: 130,
+      width: 126,
       render: (_, item) => (
         <Text className="font-mono" style={{ fontSize: 12 }}>
           第 {item.retry_count} 次 / {item.http_status ?? '-'}
@@ -113,7 +121,7 @@ export function ErpSyncPage() {
     {
       title: '时间',
       key: 'time',
-      width: 170,
+      width: 168,
       render: (_, item) => (
         <Text type="secondary" className="font-mono" style={{ fontSize: 12 }}>
           {formatTime(item.synced_at || item.created_at)}
@@ -123,7 +131,7 @@ export function ErpSyncPage() {
     {
       title: '操作',
       key: 'actions',
-      width: 110,
+      width: 96,
       align: 'right',
       render: (_, item) =>
         item.status !== 'synced' ? (
@@ -144,51 +152,64 @@ export function ErpSyncPage() {
   ]
 
   return (
-    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
-      <PageHeader
-        icon={<CloudSyncOutlined />}
-        title="ERP 同步"
-        extra={
-          <Button icon={<ReloadOutlined />} loading={loading} onClick={() => void refresh()}>
-            刷新
-          </Button>
-        }
-      />
+    <DataTableShell
+      error={error}
+      toolbar={
+        <Flex justify="space-between" align="center" wrap="wrap" gap={10}>
+          <Space size={10} wrap align="center">
+            <Segmented
+              value={statusFilter}
+              onChange={(value) => setStatusFilter(String(value))}
+              options={FILTER_OPTIONS}
+            />
+            <Tag icon={<CheckCircleOutlined />} color="success" variant="filled" style={{ margin: 0 }}>
+              已同步 <span className="font-mono">{syncedCount}</span>
+            </Tag>
+            <Tag icon={<ClockCircleOutlined />} color="processing" variant="filled" style={{ margin: 0 }}>
+              待同步 <span className="font-mono">{pendingCount}</span>
+            </Tag>
+            <Tag
+              icon={<CloseCircleOutlined />}
+              color={failedCount > 0 ? 'error' : 'default'}
+              variant="filled"
+              style={{ margin: 0 }}
+            >
+              失败 <span className="font-mono">{failedCount}</span>
+            </Tag>
+          </Space>
 
-      <ErpSyncStats
-        synced={countBy('synced')}
-        pending={countBy('pending') + countBy('running')}
-        failed={countBy('failed')}
-      />
-
-      <Segmented
-        value={statusFilter}
-        onChange={(value) => setStatusFilter(String(value))}
-        options={FILTER_OPTIONS}
-      />
-
-      {error && <Alert type="error" showIcon title={error} />}
-
-      <Card styles={{ body: { padding: 0 } }}>
+          <Tooltip title="刷新">
+            <Button
+              icon={<ReloadOutlined />}
+              aria-label="刷新"
+              loading={loading}
+              onClick={() => void refresh()}
+            />
+          </Tooltip>
+        </Flex>
+      }
+      pagination={{
+        page,
+        limit,
+        total,
+        totalPages,
+        loading,
+        onPageChange: setPage,
+        onLimitChange: setLimit,
+      }}
+    >
+      {(bodyHeight) => (
         <Table<ErpSyncItem>
           rowKey="inspection_id"
+          size="small"
           columns={columns}
           dataSource={data?.items ?? []}
           loading={loading}
           pagination={false}
-          scroll={{ x: 860 }}
+          scroll={{ x: 860, y: bodyHeight }}
           locale={{ emptyText: '暂无同步记录' }}
         />
-        <TablePaginationBar
-          page={page}
-          limit={limit}
-          total={total}
-          totalPages={totalPages}
-          loading={loading}
-          onPageChange={setPage}
-          onLimitChange={setLimit}
-        />
-      </Card>
-    </Space>
+      )}
+    </DataTableShell>
   )
 }

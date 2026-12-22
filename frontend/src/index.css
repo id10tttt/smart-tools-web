@@ -124,3 +124,26 @@
     display: none !important;
   }
 }
+
+/* Console full-viewport data table shell: frozen header + full-height body */
+.console-table-body-wrap .ant-table-wrapper,
+.console-table-body-wrap .ant-spin-nested-loading,
+.console-table-body-wrap .ant-spin-container,
+.console-table-body-wrap .ant-table {
+  height: 100%;
+  border-radius: 0 !important;
+}
+
+.console-table-body-wrap .ant-table-container {
+  border-start-start-radius: 0 !important;
+  border-start-end-radius: 0 !important;
+}
+
+.console-table-body-wrap .ant-table-thead > tr > th {
+  white-space: nowrap;
+  font-weight: 600;
+}
+
+.console-table-body-wrap .ant-table-tbody > tr > td {
+  transition: background-color 150ms ease;
+}
