@@ -1,15 +1,16 @@
-import { useEffect, type ReactNode } from 'react'
+import { useEffect, useMemo, type ReactNode } from 'react'
 import { Navigate, Route, Routes } from 'react-router-dom'
-import { App as AntdApp, ConfigProvider, theme as antdTheme } from 'antd'
+import { App as AntdApp, ConfigProvider } from 'antd'
 import zhCN from 'antd/locale/zh_CN'
-import { getStoredToken } from './consoleApi'
-import { ConsoleLayout } from './ConsoleLayout'
-import { ConsoleLoginPage } from './ConsoleLoginPage'
-import { DeviceDetailPage } from './DeviceDetailPage'
-import { DevicesPage } from './DevicesPage'
-import { ErpSyncPage } from './ErpSyncPage'
-import { RequestLogsPage } from './RequestLogsPage'
-import { useSystemTheme } from './useSystemTheme'
+import { getStoredToken } from './api/session'
+import { ConsoleLayout } from './components/ConsoleLayout'
+import { useSystemTheme } from './hooks/useSystemTheme'
+import { DeviceDetailPage } from './pages/devices/DeviceDetailPage'
+import { DevicesPage } from './pages/devices/DevicesPage'
+import { ErpSyncPage } from './pages/erp-sync/ErpSyncPage'
+import { ConsoleLoginPage } from './pages/login/ConsoleLoginPage'
+import { RequestLogsPage } from './pages/logs/RequestLogsPage'
+import { createConsoleTheme } from './theme/consoleTheme'
 
 function RequireConsoleAuth({ children }: { children: ReactNode }) {
   if (!getStoredToken()) {
@@ -20,7 +21,7 @@ function RequireConsoleAuth({ children }: { children: ReactNode }) {
 
 export default function ConsoleApp() {
   const systemTheme = useSystemTheme()
-  const isDark = systemTheme === 'dark'
+  const themeConfig = useMemo(() => createConsoleTheme(systemTheme), [systemTheme])
 
   useEffect(() => {
     const prev = document.documentElement.style.colorScheme
@@ -31,12 +32,7 @@ export default function ConsoleApp() {
   }, [systemTheme])
 
   return (
-    <ConfigProvider
-      locale={zhCN}
-      theme={{
-        algorithm: isDark ? antdTheme.darkAlgorithm : antdTheme.defaultAlgorithm,
-      }}
-    >
+    <ConfigProvider locale={zhCN} theme={themeConfig}>
       <AntdApp>
         <Routes>
           <Route path="/login" element={<ConsoleLoginPage />} />

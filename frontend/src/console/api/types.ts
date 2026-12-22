@@ -1,0 +1,142 @@
+export interface ConsoleUser {
+  username: string
+  name: string
+}
+
+export interface DeviceListItem {
+  uuid: string
+  imei?: string | null
+  imei2?: string | null
+  serial_number?: string | null
+  marketing_name?: string | null
+  product_name?: string | null
+  product_type?: string | null
+  color?: string | null
+  storage_label?: string | null
+  sku?: string | null
+  battery_capacity?: number | null
+  cycle_count?: number | null
+  oem_status?: string | null
+  mdm_status?: string | null
+  icloud_status?: string | null
+  latest_grade?: string | null
+  latest_inspection_status?: string | null
+  latest_inspected_at?: string | null
+  latest_inspection_uuid?: string | null
+  inspections_count: number
+  attachments_count: number
+  erp_sync_status?: string | null
+  erp_synced_at?: string | null
+  erp_last_error?: string | null
+  first_seen_at: string
+  last_seen_at: string
+  created_at: string
+}
+
+export interface TimelineEvent {
+  moment: string
+  kind: 'snapshot' | 'inspection' | 'attachment' | 'component'
+  part: string
+  uuid: string
+  details: Record<string, unknown>
+}
+
+export interface DeviceAttachment {
+  uuid: string
+  device_id: string
+  inspection_id?: string | null
+  source: string
+  imei?: string | null
+  serial_number?: string | null
+  category: string
+  filename: string
+  content_type: string
+  size_bytes: number
+  sha256: string
+  bucket: string
+  object_key: string
+  metadata: Record<string, unknown>
+  captured_at: string
+  created_at: string
+  download_url?: string
+}
+
+export interface DeviceInspectionSummary {
+  uuid: string
+  completed_at: string
+  grade?: string | null
+  status: string
+  counts: Record<string, number>
+}
+
+export interface InspectionItem {
+  item_type: string
+  item_key: string
+  sequence: number
+  title?: string | null
+  status: string
+  inspected?: boolean | null
+  remark?: string | null
+  defect_ids: number[]
+  details: Record<string, unknown>
+}
+
+export interface InspectionDetail {
+  uuid: string
+  device_id: string
+  source: string
+  grade?: string | null
+  status: string
+  remark?: string | null
+  counts: Record<string, number>
+  defect_ids: number[]
+  report_id?: string | null
+  completed_at: string
+  report: Record<string, unknown>
+  snapshot_status: string
+  items_status: string
+  items: InspectionItem[]
+  erp_sync?: {
+    status: string
+    retry_count: number
+    http_status?: number | null
+    synced_at?: string | null
+    last_error?: string | null
+  } | null
+}
+
+export interface ErpSyncItem {
+  inspection_id: string
+  device_id: string
+  imei?: string | null
+  serial_number?: string | null
+  marketing_name?: string | null
+  grade?: string | null
+  status: string
+  retry_count: number
+  http_status?: number | null
+  last_error?: string | null
+  next_retry_at?: string | null
+  synced_at?: string | null
+  created_at: string
+}
+
+export interface ErpSyncOverview {
+  summary: Array<{ status: string; count: number; oldest?: string | null }>
+  items: ErpSyncItem[]
+}
+
+export interface RequestLogItem {
+  id: number
+  method: string
+  path: string
+  query_string?: string | null
+  source?: string | null
+  status_code: number
+  duration_ms: number
+  request_bytes: number
+  client_ip?: string | null
+  imei?: string | null
+  error_code?: string | null
+  created_at: string
+}

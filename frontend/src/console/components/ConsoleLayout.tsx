@@ -2,6 +2,7 @@ import { useState, type ReactNode } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
 import {
   Avatar,
+  Breadcrumb,
   Button,
   Drawer,
   Dropdown,
@@ -9,20 +10,24 @@ import {
   Layout,
   Menu,
   Space,
+  Tooltip,
   Typography,
   theme,
   type MenuProps,
 } from 'antd'
 import {
-  FileTextOutlined,
+  ApiOutlined,
+  CloudSyncOutlined,
   HomeOutlined,
   LogoutOutlined,
+  MenuFoldOutlined,
   MenuOutlined,
+  MenuUnfoldOutlined,
   MobileOutlined,
-  SyncOutlined,
   UserOutlined,
 } from '@ant-design/icons'
-import { clearConsoleSession, getStoredUser } from './consoleApi'
+import { clearConsoleSession, getStoredUser } from '../api/session'
+import { BrandLogo } from './BrandLogo'
 
 const { Sider, Header, Content } = Layout
 const { Text } = Typography
@@ -39,20 +44,33 @@ const NAV_ITEMS: MenuProps['items'] = [
   },
   {
     key: '/console/erp-sync',
-    icon: <SyncOutlined />,
+    icon: <CloudSyncOutlined />,
     label: 'ERP 同步',
   },
   {
     key: '/console/logs',
-    icon: <FileTextOutlined />,
+    icon: <ApiOutlined />,
     label: '请求日志',
   },
 ]
 
-function resolveSelectedKey(pathname: string): string {
-  if (pathname.startsWith('/console/erp-sync')) return '/console/erp-sync'
-  if (pathname.startsWith('/console/logs')) return '/console/logs'
-  return '/console/devices'
+function resolveRouteMeta(pathname: string): { key: string; crumbs: Array<{ title: string; path?: string }> } {
+  if (pathname.startsWith('/console/erp-sync')) {
+    return { key: '/console/erp-sync', crumbs: [{ title: 'ERP 同步' }] }
+  }
+  if (pathname.startsWith('/console/logs')) {
+    return { key: '/console/logs', crumbs: [{ title: '请求日志' }] }
+  }
+  if (pathname.startsWith('/console/devices/')) {
+    return {
+      key: '/console/devices',
+      crumbs: [
+        { title: '设备与 IMEI', path: '/console/devices' },
+        { title: '设备详情' },
+      ],
+    }
+  }
+  return { key: '/console/devices', crumbs: [{ title: '设备与 IMEI' }] }
 }
 
 export function ConsoleLayout({ children }: ConsoleLayoutProps) {
@@ -66,7 +84,7 @@ export function ConsoleLayout({ children }: ConsoleLayoutProps) {
   const [mobileOpen, setMobileOpen] = useState(false)
 
   const isDesktop = Boolean(screens.lg)
-  const selectedKey = resolveSelectedKey(location.pathname)
+  const { key: selectedKey, crumbs } = resolveRouteMeta(location.pathname)
   const displayName = user?.name || user?.username || '管理员'
 
   const handleLogout = () => {
@@ -96,38 +114,18 @@ export function ConsoleLayout({ children }: ConsoleLayoutProps) {
     },
   ]
 
-  const brandHeader = (showTitle: boolean) => (
+  const siderBrand = (isCollapsed: boolean) => (
     <div
       style={{
         height: 56,
         display: 'flex',
         alignItems: 'center',
-        justifyContent: showTitle ? 'flex-start' : 'center',
-        padding: showTitle ? '0 16px' : '0 8px',
-        gap: 10,
+        justifyContent: isCollapsed ? 'center' : 'flex-start',
+        padding: isCollapsed ? '0 12px' : '0 18px',
         borderBottom: `1px solid ${token.colorBorderSecondary}`,
       }}
     >
-      <div
-        style={{
-          width: 30,
-          height: 30,
-          borderRadius: token.borderRadius,
-          background: token.colorPrimaryBg,
-          color: token.colorPrimary,
-          display: 'flex',
-          alignItems: 'center',
-          justifyContent: 'center',
-          flexShrink: 0,
-        }}
-      >
-        <MobileOutlined style={{ fontSize: 16 }} />
-      </div>
-      {showTitle && (
-        <Text strong ellipsis style={{ fontSize: 15 }}>
-          Smart Tools
-        </Text>
-      )}
+      <BrandLogo collapsed={isCollapsed} size={28} />
     </div>
   )
 
@@ -137,12 +135,12 @@ export function ConsoleLayout({ children }: ConsoleLayoutProps) {
         <Sider
           collapsible
           collapsed={collapsed}
-          onCollapse={setCollapsed}
-          width={220}
+          trigger={null}
+          width={224}
+          collapsedWidth={68}
           theme="light"
           className="print:hidden"
           style={{
-            background: token.colorBgContainer,
             borderInlineEnd: `1px solid ${token.colorBorderSecondary}`,
             position: 'sticky',
             top: 0,
@@ -150,13 +148,13 @@ export function ConsoleLayout({ children }: ConsoleLayoutProps) {
             overflow: 'auto',
           }}
         >
-          {brandHeader(!collapsed)}
+          {siderBrand(collapsed)}
           <Menu
             mode="inline"
             selectedKeys={[selectedKey]}
             items={NAV_ITEMS}
             onClick={handleMenuClick}
-            style={{ borderInlineEnd: 'none', paddingTop: 8 }}
+            style={{ borderInlineEnd: 'none', paddingTop: 10 }}
           />
         </Sider>
       ) : (
@@ -164,17 +162,17 @@ export function ConsoleLayout({ children }: ConsoleLayoutProps) {
           placement="left"
           open={mobileOpen}
           onClose={() => setMobileOpen(false)}
-          width={240}
+          size={240}
           styles={{ body: { padding: 0 } }}
           closable={false}
         >
-          {brandHeader(true)}
+          {siderBrand(false)}
           <Menu
             mode="inline"
             selectedKeys={[selectedKey]}
             items={NAV_ITEMS}
             onClick={handleMenuClick}
-            style={{ borderInlineEnd: 'none', paddingTop: 8 }}
+            style={{ borderInlineEnd: 'none', paddingTop: 10 }}
           />
         </Drawer>
       )}
@@ -185,8 +183,7 @@ export function ConsoleLayout({ children }: ConsoleLayoutProps) {
           style={{
             height: 56,
             lineHeight: '56px',
-            padding: '0 20px',
-            background: token.colorBgContainer,
+            padding: isDesktop ? '0 24px 0 16px' : '0 16px',
             borderBottom: `1px solid ${token.colorBorderSecondary}`,
             display: 'flex',
             alignItems: 'center',
@@ -196,8 +193,17 @@ export function ConsoleLayout({ children }: ConsoleLayoutProps) {
             zIndex: 10,
           }}
         >
-          <Space>
-            {!isDesktop && (
+          <Space size={12} align="center">
+            {isDesktop ? (
+              <Tooltip title={collapsed ? '展开侧边栏' : '收起侧边栏'}>
+                <Button
+                  type="text"
+                  icon={collapsed ? <MenuUnfoldOutlined /> : <MenuFoldOutlined />}
+                  aria-label={collapsed ? '展开侧边栏' : '收起侧边栏'}
+                  onClick={() => setCollapsed((prev) => !prev)}
+                />
+              </Tooltip>
+            ) : (
               <Button
                 type="text"
                 icon={<MenuOutlined />}
@@ -205,13 +211,37 @@ export function ConsoleLayout({ children }: ConsoleLayoutProps) {
                 onClick={() => setMobileOpen(true)}
               />
             )}
-            {!isDesktop && <Text strong>Smart Tools</Text>}
+
+            {isDesktop ? (
+              <Breadcrumb
+                items={crumbs.map((c) => ({
+                  title: c.path ? (
+                    <a
+                      onClick={(e) => {
+                        e.preventDefault()
+                        navigate(c.path!)
+                      }}
+                    >
+                      {c.title}
+                    </a>
+                  ) : (
+                    c.title
+                  ),
+                }))}
+              />
+            ) : (
+              <BrandLogo size={24} />
+            )}
           </Space>
 
           <Dropdown menu={{ items: userMenuItems }} placement="bottomRight" trigger={['click']}>
-            <Button type="text" style={{ height: 40, paddingInline: 8 }}>
+            <Button type="text" style={{ height: 38, paddingInline: 10 }}>
               <Space size={8}>
-                <Avatar size="small" icon={<UserOutlined />} />
+                <Avatar
+                  size={24}
+                  icon={<UserOutlined />}
+                  style={{ backgroundColor: token.colorPrimary }}
+                />
                 <Text>{displayName}</Text>
               </Space>
             </Button>

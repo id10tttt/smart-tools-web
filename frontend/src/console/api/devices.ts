@@ -1,0 +1,83 @@
+import { API_BASE, authFetch, ConsoleApiError, parseErrorMessage } from './client'
+import { clearConsoleSession, getStoredToken } from './session'
+import type {
+  DeviceAttachment,
+  DeviceInspectionSummary,
+  DeviceListItem,
+  InspectionDetail,
+  TimelineEvent,
+} from './types'
+
+export function listDevices(params: {
+  q?: string
+  grade?: string
+  erp_status?: string
+  cursor?: string | null
+  limit?: number
+}): Promise<{ items: DeviceListItem[]; next_cursor: string | null }> {
+  const sp = new URLSearchParams()
+  if (params.q) sp.set('q', params.q)
+  if (params.grade) sp.set('grade', params.grade)
+  if (params.erp_status) sp.set('erp_status', params.erp_status)
+  if (params.cursor) sp.set('cursor', params.cursor)
+  sp.set('limit', String(params.limit || 30))
+  return authFetch(`/devices?${sp.toString()}`)
+}
+
+export function getDeviceProfile(uuid: string): Promise<DeviceListItem> {
+  return authFetch(`/devices/${uuid}`)
+}
+
+export function getDeviceTimeline(
+  uuid: string,
+  cursor?: string | null,
+  limit = 50
+): Promise<{ items: TimelineEvent[]; next_cursor: string | null }> {
+  const sp = new URLSearchParams({ limit: String(limit) })
+  if (cursor) sp.set('cursor', cursor)
+  return authFetch(`/devices/${uuid}/timeline?${sp.toString()}`)
+}
+
+export function getDeviceInspections(
+  uuid: string,
+  limit = 30
+): Promise<{ items: DeviceInspectionSummary[]; next_cursor: string | null }> {
+  return authFetch(`/devices/${uuid}/inspections?limit=${limit}`)
+}
+
+export function getDeviceAttachments(
+  uuid: string,
+  limit = 50
+): Promise<{ items: DeviceAttachment[]; next_cursor: string | null }> {
+  return authFetch(`/devices/${uuid}/attachments?limit=${limit}&include_url=true`)
+}
+
+export function getInspectionDetail(uuid: string): Promise<InspectionDetail> {
+  return authFetch(`/inspections/${uuid}`)
+}
+
+export async function downloadInspectionJson(
+  uuid: string,
+  imei?: string | null
+): Promise<void> {
+  const token = getStoredToken()
+  const resp = await fetch(`${API_BASE}/inspections/${uuid}/download`, {
+    headers: token ? { Authorization: `Bearer ${token}` } : {},
+  })
+  if (resp.status === 401) {
+    clearConsoleSession()
+    throw new ConsoleApiError(401, '登录已过期，请重新登录')
+  }
+  if (!resp.ok) {
+    throw new ConsoleApiError(resp.status, await parseErrorMessage(resp))
+  }
+  const blob = await resp.blob()
+  const url = URL.createObjectURL(blob)
+  const a = document.createElement('a')
+  a.href = url
+  a.download = `inspection-report-${imei || uuid.slice(0, 8)}.json`
+  document.body.appendChild(a)
+  a.click()
+  a.remove()
+  URL.revokeObjectURL(url)
+}

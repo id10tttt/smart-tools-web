@@ -1,0 +1,99 @@
+import { useNavigate, useParams } from 'react-router-dom'
+import { Alert, Button, Col, Flex, Row, Space, Spin } from 'antd'
+import { ArrowLeftOutlined, ReloadOutlined } from '@ant-design/icons'
+import { PageHeader } from '../../components/PageHeader'
+import { useDeviceDetail } from '../../hooks/useDeviceDetail'
+import { AttachmentsCard } from './components/AttachmentsCard'
+import { DeviceSummaryCards } from './components/DeviceSummaryCards'
+import { InspectionReportCard } from './components/InspectionReportCard'
+import { LifecycleTimelineCard } from './components/LifecycleTimelineCard'
+
+export function DeviceDetailPage() {
+  const { uuid } = useParams<{ uuid: string }>()
+  const navigate = useNavigate()
+  const {
+    device,
+    timeline,
+    inspections,
+    attachments,
+    selectedInspection,
+    loadingInspection,
+    retryingSync,
+    loading,
+    error,
+    refresh,
+    selectInspection,
+    retrySync,
+  } = useDeviceDetail(uuid)
+
+  if (loading) {
+    return (
+      <Flex justify="center" align="center" style={{ minHeight: '50vh' }}>
+        <Spin size="large" />
+      </Flex>
+    )
+  }
+
+  if (error || !device) {
+    return (
+      <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+        <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/console/devices')}>
+          返回列表
+        </Button>
+        <Alert type="error" showIcon title={error || '设备不存在'} />
+      </Space>
+    )
+  }
+
+  const specSummary = [
+    device.marketing_name || device.product_type,
+    device.color,
+    device.storage_label,
+    device.sku,
+  ]
+    .filter(Boolean)
+    .join(' · ')
+
+  return (
+    <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+      <PageHeader
+        className="print:hidden"
+        prefix={
+          <Button icon={<ArrowLeftOutlined />} onClick={() => navigate('/console/devices')}>
+            返回
+          </Button>
+        }
+        title={<span className="font-mono">{device.imei || device.serial_number || device.uuid}</span>}
+        subtitle={specSummary || undefined}
+        extra={
+          <Button icon={<ReloadOutlined />} onClick={() => void refresh()}>
+            刷新
+          </Button>
+        }
+      />
+
+      <DeviceSummaryCards device={device} />
+
+      <Row gutter={[16, 16]}>
+        <Col xs={24} lg={16}>
+          <InspectionReportCard
+            imei={device.imei}
+            inspections={inspections}
+            selectedInspection={selectedInspection}
+            loadingInspection={loadingInspection}
+            retryingSync={retryingSync}
+            onSelectInspection={(id) => void selectInspection(id)}
+            onRetrySync={() => void retrySync()}
+          />
+        </Col>
+
+        <Col xs={24} lg={8}>
+          <Space orientation="vertical" size={16} style={{ width: '100%' }}>
+            <AttachmentsCard attachments={attachments} />
+            <LifecycleTimelineCard timeline={timeline} />
+          </Space>
+        </Col>
+      </Row>
+    </Space>
+  )
+}

@@ -1,8 +1,10 @@
 import { useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Alert, Button, Card, Form, Input, Space, Typography, theme } from 'antd'
-import { LockOutlined, MobileOutlined, UserOutlined } from '@ant-design/icons'
-import { ConsoleApiError, loginWithErp } from './consoleApi'
+import { Alert, Button, Card, Flex, Form, Input, Space, Typography, theme } from 'antd'
+import { LockOutlined, UserOutlined } from '@ant-design/icons'
+import { loginWithErp } from '../../api/auth'
+import { ConsoleApiError } from '../../api/client'
+import { BrandLogo } from '../../components/BrandLogo'
 
 const { Title } = Typography
 
@@ -31,37 +33,30 @@ export function ConsoleLoginPage() {
   }
 
   return (
-    <div
+    <Flex
+      align="center"
+      justify="center"
       style={{
         minHeight: '100vh',
-        display: 'flex',
-        alignItems: 'center',
-        justifyContent: 'center',
         padding: '24px 16px',
         background: token.colorBgLayout,
       }}
     >
-      <Card style={{ width: '100%', maxWidth: 400 }} styles={{ body: { padding: 32 } }}>
+      <Card
+        style={{
+          width: '100%',
+          maxWidth: 400,
+          boxShadow: token.boxShadowSecondary,
+        }}
+        styles={{ body: { padding: 32 } }}
+      >
         <Space orientation="vertical" size={24} style={{ width: '100%' }}>
-          <Space size={12} align="center">
-            <div
-              style={{
-                width: 40,
-                height: 40,
-                borderRadius: token.borderRadiusLG,
-                background: token.colorPrimaryBg,
-                color: token.colorPrimary,
-                display: 'flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <MobileOutlined style={{ fontSize: 20 }} />
-            </div>
+          <Flex vertical align="center" gap={12}>
+            <BrandLogo collapsed size={44} />
             <Title level={4} style={{ margin: 0 }}>
               Smart Tools 控制台
             </Title>
-          </Space>
+          </Flex>
 
           {error && <Alert type="error" showIcon title={error} />}
 
@@ -78,7 +73,7 @@ export function ConsoleLoginPage() {
             >
               <Input
                 size="large"
-                prefix={<UserOutlined />}
+                prefix={<UserOutlined style={{ color: token.colorTextQuaternary }} />}
                 placeholder="请输入用户名"
                 autoComplete="username"
               />
@@ -91,7 +86,7 @@ export function ConsoleLoginPage() {
             >
               <Input.Password
                 size="large"
-                prefix={<LockOutlined />}
+                prefix={<LockOutlined style={{ color: token.colorTextQuaternary }} />}
                 placeholder="请输入密码"
                 autoComplete="current-password"
               />
@@ -105,6 +100,6 @@ export function ConsoleLoginPage() {
           </Form>
         </Space>
       </Card>
-    </div>
+    </Flex>
   )
 }
