@@ -1,7 +1,11 @@
 *
 !requirements.txt
+!alembic.ini
+!scripts/
+!scripts/*.sh
 !app/
 !app/**/*.py
+!app/**/*.mako
 app/tests/
 **/__pycache__/
 **/*.pyc

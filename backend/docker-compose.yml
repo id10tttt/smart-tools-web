@@ -58,10 +58,24 @@ services:
       interval: 5s
       timeout: 3s
       retries: 10
+  prestart:
+    <<: *service
+    build:
+      context: .
+    restart: "no"
+    depends_on:
+      db:
+        condition: service_healthy
+    command: ["bash", "scripts/prestart.sh"]
   api:
     <<: *service
     build:
       context: .
+    depends_on:
+      prestart:
+        condition: service_completed_successfully
+      redis:
+        condition: service_started
     environment:
       <<: *common
       CONSOLE_JWT_SECRET: ${CONSOLE_JWT_SECRET:?请填写 backend/.env 中的 CONSOLE_JWT_SECRET}
