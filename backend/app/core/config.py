@@ -96,6 +96,7 @@ class Settings(ServiceSettings):
 
     RSA_PRIVATE_KEY: Optional[str] = Field(default=None, repr=False)
     RSA_PRIVATE_KEY_FILE: Optional[Path] = None
+    RSA_PUBLIC_KEY_FILE: Optional[Path] = None
     RSA_ENCRYPT_PWD: Optional[str] = Field(default=None, repr=False)
 
     COS_SECRET_ID: Optional[str] = Field(default=None, repr=False)

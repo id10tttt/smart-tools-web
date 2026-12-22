@@ -54,6 +54,7 @@ class RsaKeyManager:
         self,
         private_key_pem: Optional[str] = None,
         private_key_file: Optional[Path] = None,
+        public_key_file: Optional[Path] = None,
         passphrase: Optional[str] = None,
     ):
         pwd = passphrase or None
@@ -73,7 +74,15 @@ class RsaKeyManager:
         if self._key.size_in_bits() < 2048:
             raise ValueError("RSA 私钥长度不能低于 2048 位")
         self._block_size = self._key.size_in_bytes()
-        self._public_pem = self._key.publickey().export_key("PEM").decode("ascii")
+        derived_public = self._key.publickey().export_key("PEM").decode("ascii")
+        if public_key_file is not None and public_key_file.is_file():
+            file_pub_text = public_key_file.read_text(encoding="utf-8").strip()
+            loaded_pub = RSA.import_key(file_pub_text).export_key("PEM").decode("ascii")
+            if loaded_pub != derived_public:
+                raise ValueError("RSA_PUBLIC_KEY_FILE 与 RSA_PRIVATE_KEY_FILE 不匹配")
+            self._public_pem = file_pub_text
+        else:
+            self._public_pem = derived_public
 
     @property
     def public_key_pem(self) -> str:

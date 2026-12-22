@@ -46,7 +46,10 @@ async def lifespan(app: FastAPI):
     settings = Settings()
     app.state.settings = settings
     app.state.rsa = RsaKeyManager(
-        settings.RSA_PRIVATE_KEY, settings.RSA_PRIVATE_KEY_FILE, settings.RSA_ENCRYPT_PWD
+        settings.RSA_PRIVATE_KEY,
+        settings.RSA_PRIVATE_KEY_FILE,
+        settings.RSA_PUBLIC_KEY_FILE,
+        settings.RSA_ENCRYPT_PWD,
     )
     app.state.cos = CosStorage(settings) if settings.cos_configured else None
     app.state.catalog = {}
