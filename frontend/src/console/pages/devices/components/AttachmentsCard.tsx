@@ -6,16 +6,22 @@ import {
   FilePdfOutlined,
   PaperClipOutlined,
   PlayCircleOutlined,
+  SafetyCertificateOutlined,
   SoundOutlined,
 } from '@ant-design/icons'
 import type { DeviceAttachment } from '../../../api/types'
 import { formatBytes } from '../../../utils/format'
 import { AttachmentPreviewModal } from './AttachmentPreviewModal'
-import { getAttachmentMediaKind, type AttachmentMediaKind } from './attachmentPreviewUtils'
+import {
+  getAttachmentMediaKind,
+  getHighlightGifMeta,
+  isHighlightGifAttachment,
+  type AttachmentMediaKind,
+} from './attachmentPreviewUtils'
 
 const { Text } = Typography
 
-type ClassificationFilter = 'all' | 'abnormal' | 'normal'
+type ClassificationFilter = 'all' | 'highlight' | 'abnormal' | 'normal'
 
 interface AttachmentsCardProps {
   attachments: DeviceAttachment[]
@@ -62,25 +68,45 @@ export function AttachmentsCard({ attachments }: AttachmentsCardProps) {
   const [modalAttachment, setModalAttachment] = useState<DeviceAttachment | null>(null)
 
   const counts = useMemo(() => {
+    let highlight = 0
     let abnormal = 0
     let normal = 0
     for (const att of attachments) {
+      if (isHighlightGifAttachment(att)) {
+        highlight++
+        continue
+      }
       const cls = getAttachmentClassification(att)
       if (cls === 'abnormal') abnormal++
       else if (cls === 'normal') normal++
     }
-    return { total: attachments.length, abnormal, normal }
+    return { total: attachments.length, highlight, abnormal, normal }
   }, [attachments])
 
   const visibleAttachments = useMemo(() => {
-    if (filter === 'all') return attachments
-    return attachments.filter((att) => getAttachmentClassification(att) === filter)
+    if (filter === 'all') {
+      // 全部视图下将质检缩时 GIF 置顶展示，方便审核员第一时间查看完整过程回顾
+      return [...attachments].sort((a, b) => {
+        const aHighlight = isHighlightGifAttachment(a) ? 0 : 1
+        const bHighlight = isHighlightGifAttachment(b) ? 0 : 1
+        return aHighlight - bHighlight
+      })
+    }
+    if (filter === 'highlight') {
+      return attachments.filter((att) => isHighlightGifAttachment(att))
+    }
+    return attachments.filter(
+      (att) => !isHighlightGifAttachment(att) && getAttachmentClassification(att) === filter
+    )
   }, [attachments, filter])
 
   const imageAttachments = useMemo(
     () =>
       visibleAttachments.filter(
-        (att) => att.download_url && getAttachmentMediaKind(att) === 'image'
+        (att) =>
+          att.download_url &&
+          !isHighlightGifAttachment(att) &&
+          getAttachmentMediaKind(att) === 'image'
       ),
     [visibleAttachments]
   )
@@ -93,6 +119,10 @@ export function AttachmentsCard({ attachments }: AttachmentsCardProps) {
 
   const handlePreview = (att: DeviceAttachment) => {
     if (!att.download_url) return
+    if (isHighlightGifAttachment(att)) {
+      setModalAttachment(att)
+      return
+    }
     const imgIdx = imageIndexByUuid.get(att.uuid)
     if (imgIdx !== undefined) {
       setImagePreviewIndex(imgIdx)
@@ -101,6 +131,22 @@ export function AttachmentsCard({ attachments }: AttachmentsCardProps) {
     }
     setModalAttachment(att)
   }
+
+  const filterOptions = useMemo(() => {
+    const options: { label: string; value: ClassificationFilter }[] = [
+      { label: `全部 (${counts.total})`, value: 'all' },
+    ]
+    if (counts.highlight > 0) {
+      options.push({ label: `缩时 (${counts.highlight})`, value: 'highlight' })
+    }
+    if (counts.abnormal > 0 || counts.normal > 0) {
+      options.push(
+        { label: `异常 (${counts.abnormal})`, value: 'abnormal' },
+        { label: `正常 (${counts.normal})`, value: 'normal' }
+      )
+    }
+    return options
+  }, [counts])
 
   return (
     <Card
@@ -118,16 +164,12 @@ export function AttachmentsCard({ attachments }: AttachmentsCardProps) {
         </Space>
       }
       extra={
-        (counts.abnormal > 0 || counts.normal > 0) && (
+        filterOptions.length > 1 && (
           <Segmented
             size="small"
             value={filter}
             onChange={(val) => setFilter(val as ClassificationFilter)}
-            options={[
-              { label: `全部 (${counts.total})`, value: 'all' },
-              { label: `异常 (${counts.abnormal})`, value: 'abnormal' },
-              { label: `正常 (${counts.normal})`, value: 'normal' },
-            ]}
+            options={filterOptions}
           />
         )
       }
@@ -138,6 +180,124 @@ export function AttachmentsCard({ attachments }: AttachmentsCardProps) {
         <>
           <Space orientation="vertical" size={10} style={{ width: '100%' }}>
             {visibleAttachments.map((att) => {
+              if (isHighlightGifAttachment(att)) {
+                const meta = getHighlightGifMeta(att)
+                const metrics = [
+                  meta.durationSec !== null ? `${meta.durationSec}s` : null,
+                  meta.frameCount !== null ? `${meta.frameCount} 帧` : null,
+                  meta.completedSteps !== null ? `${meta.completedSteps} 项` : null,
+                  formatBytes(att.size_bytes),
+                ].filter((item): item is string => Boolean(item))
+
+                return (
+                  <Flex
+                    key={att.uuid}
+                    justify="space-between"
+                    align="center"
+                    gap={12}
+                    onClick={() => handlePreview(att)}
+                    style={{
+                      padding: '10px 12px',
+                      borderRadius: token.borderRadiusLG,
+                      border: '1px solid rgba(236, 145, 27, 0.28)',
+                      background:
+                        'linear-gradient(135deg, rgba(236, 145, 27, 0.06) 0%, rgba(236, 145, 27, 0.015) 100%)',
+                      cursor: att.download_url ? 'pointer' : 'default',
+                    }}
+                  >
+                    <Flex align="center" gap={12} style={{ minWidth: 0, flex: 1 }}>
+                      <div
+                        style={{
+                          position: 'relative',
+                          width: 44,
+                          height: 74,
+                          borderRadius: 8,
+                          overflow: 'hidden',
+                          background: '#0f172a',
+                          border: '1px solid rgba(236, 145, 27, 0.3)',
+                          flexShrink: 0,
+                        }}
+                      >
+                        {att.download_url ? (
+                          <img
+                            src={att.download_url}
+                            alt="质检过程缩时回顾"
+                            loading="lazy"
+                            style={{ width: '100%', height: '100%', objectFit: 'cover', display: 'block' }}
+                          />
+                        ) : (
+                          <Flex
+                            align="center"
+                            justify="center"
+                            style={{ width: '100%', height: '100%', color: '#fff' }}
+                          >
+                            <PlayCircleOutlined style={{ fontSize: 18 }} />
+                          </Flex>
+                        )}
+                        <span
+                          style={{
+                            position: 'absolute',
+                            left: 3,
+                            bottom: 3,
+                            padding: '0 4px',
+                            fontSize: 9,
+                            fontWeight: 700,
+                            lineHeight: '14px',
+                            borderRadius: 4,
+                            background: 'rgba(15, 23, 42, 0.78)',
+                            color: '#fff',
+                            letterSpacing: '0.03em',
+                          }}
+                        >
+                          GIF
+                        </span>
+                      </div>
+
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <Flex align="center" gap={6} wrap="wrap">
+                          <Text strong>质检过程缩时回顾</Text>
+                          <Tag color="orange" variant="filled" style={{ marginInlineEnd: 0 }}>
+                            GIF 缩时
+                          </Tag>
+                          {meta.maskedFaces !== null && meta.maskedFaces > 0 && (
+                            <Tag
+                              color="success"
+                              variant="filled"
+                              icon={<SafetyCertificateOutlined />}
+                              style={{ marginInlineEnd: 0 }}
+                            >
+                              人脸已打码 ({meta.maskedFaces})
+                            </Tag>
+                          )}
+                        </Flex>
+                        <Text
+                          type="secondary"
+                          className="font-mono"
+                          style={{ fontSize: 12, display: 'block', marginTop: 4 }}
+                        >
+                          {metrics.join(' · ')}
+                        </Text>
+                      </div>
+                    </Flex>
+
+                    {att.download_url && (
+                      <Button
+                        size="small"
+                        type="primary"
+                        ghost
+                        icon={<PlayCircleOutlined />}
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          handlePreview(att)
+                        }}
+                      >
+                        播放回顾
+                      </Button>
+                    )}
+                  </Flex>
+                )
+              }
+
               const kind = getAttachmentMediaKind(att)
               const isImage = kind === 'image' && Boolean(att.download_url)
               const classification = getAttachmentClassification(att)

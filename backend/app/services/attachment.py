@@ -32,6 +32,27 @@ from app.services.device_identity import bind_identity, compatible, find_identif
 
 CHUNK_SIZE = 1024 * 1024
 SAFE_CATEGORY = re.compile(r"^[a-zA-Z0-9_.-]{1,64}$")
+HIGHLIGHT_GIF_CATEGORY = "inspection_highlight_gif"
+GIF_HEADERS = (b"GIF87a", b"GIF89a")
+
+
+def _validate_highlight_gif(temp_path: Path, filename: str) -> tuple[str, str]:
+    """校验质检缩时附件为合法 GIF 魔数，并规范化后缀与 MIME 类型。"""
+    with temp_path.open("rb") as handle:
+        header = handle.read(6)
+    if header not in GIF_HEADERS:
+        raise HTTPException(422, "质检缩时附件必须为有效的 GIF 文件")
+    normalized_name = filename if filename.lower().endswith(".gif") else f"{filename}.gif"
+    return normalized_name, "image/gif"
+
+
+def _parse_optional_uuid(raw: object) -> Optional[UUID]:
+    if not raw or not isinstance(raw, str):
+        return None
+    try:
+        return UUID(raw.strip())
+    except ValueError:
+        return None
 
 
 def serialize_attachment(
@@ -301,6 +322,9 @@ async def upload_attachment(
     uploaded_keys: list[str] = []
 
     try:
+        if category == HIGHLIGHT_GIF_CATEGORY:
+            filename, content_type = _validate_highlight_gif(temp_path, filename)
+
         # 第一阶段：优先走无锁只读快路径（设备已建档时绝不加设备锁，避免阻塞同设备的质检报告上报）；
         # 仅在需要建档或补充新标识绑定时才进入短事务加锁路径，且绝不在事务内执行 COS 网络 I/O。
         resolved_fast = None
@@ -360,6 +384,21 @@ async def upload_attachment(
                 dev_model = device.product_type
                 insp_id = inspection.id if inspection else None
                 insp_uuid = inspection.uuid if inspection else None
+
+        # 若为质检缩时 GIF 且未传顶层 inspection_id，按 metadata.report_id 自动尝试关联同设备最新质检记录。
+        if category == HIGHLIGHT_GIF_CATEGORY and insp_id is None:
+            report_uuid = _parse_optional_uuid(extra_metadata.get("report_id"))
+            if report_uuid is not None:
+                async with session.begin():
+                    matched = await session.scalar(
+                        select(Inspection)
+                        .where(Inspection.device_id == dev_id, Inspection.report_id == report_uuid)
+                        .order_by(Inspection.completed_at.desc(), Inspection.id.desc())
+                        .limit(1)
+                    )
+                    if matched is not None:
+                        insp_id = matched.id
+                        insp_uuid = matched.uuid
 
         # 第二阶段：事务外使用独立附件线程池将本地临时文件上传至腾讯云 COS。
         # 若为携带 normal/abnormal 分类的 camera_sample，按与 ERP 对齐的目录结构归档原图与旁挂标注索引 JSON。
