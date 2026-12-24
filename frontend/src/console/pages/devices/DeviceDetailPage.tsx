@@ -70,7 +70,11 @@ export function DeviceDetailPage() {
       />
 
       <div className="print:hidden">
-        <DeviceSummaryCards device={device} />
+        <DeviceSummaryCards
+          device={device}
+          selectedInspection={selectedInspection}
+          loadingInspection={loadingInspection}
+        />
       </div>
 
       <Row gutter={[16, 16]}>

@@ -251,14 +251,60 @@ export function extractDeviceBasicInfo(
   }
 }
 
-function readEmbeddedExtension<T>(report: InspectionReport, key: 'OEM' | 'MDM' | 'iCloud'): T | null {
-  const content = asRecord(report.content)
-  if (!content) return null
-  const context = asRecord(content.ActivationReportContext)
-  const extensions = asRecord(context?.extensions)
-  const candidate = extensions?.[key] ?? context?.[key] ?? content[key]
+function pickExtensionFromContainer(
+  container: Record<string, unknown> | null,
+  key: 'OEM' | 'MDM' | 'iCloud'
+): Record<string, unknown> | null {
+  if (!container) return null
+  const lower = key.toLowerCase()
+  const candidate = container[key] ?? container[lower]
   const record = asRecord(candidate)
-  return record && Object.keys(record).length > 0 ? (record as T) : null
+  return record && Object.keys(record).length > 0 ? record : null
+}
+
+function readEmbeddedExtension<T>(
+  report: InspectionReport,
+  key: 'OEM' | 'MDM' | 'iCloud',
+  extraSources: Array<Record<string, unknown> | null> = []
+): T | null {
+  const content = asRecord(report.content)
+  const reportJson = asRecord(report.report_json)
+  const context = asRecord(content?.ActivationReportContext)
+  const containers: Array<Record<string, unknown> | null> = [
+    asRecord(context?.extensions),
+    context,
+    asRecord(content?.extensions),
+    content,
+    asRecord(content?.DeviceReadSnapshot),
+    asRecord(content?.DeviceSnapshot),
+    asRecord(reportJson?.extensions),
+    reportJson,
+    ...extraSources,
+  ]
+  for (const container of containers) {
+    const found = pickExtensionFromContainer(container, key)
+    if (found) return found as T
+  }
+  return null
+}
+
+function normalizeOemPart(raw: unknown): OemPart | null {
+  const rec = asRecord(raw)
+  if (!rec) return null
+  const name = asString(rec.Name ?? rec.name)
+  const status = asString(rec.Status ?? rec.status)
+  const currentSerial = asString(rec.CurrentSerial ?? rec.current_serial ?? rec.currentSerial) || null
+  const factorySerial = asString(rec.FactorySerial ?? rec.factory_serial ?? rec.factorySerial) || null
+  const reason = asString(rec.Reason ?? rec.reason) || null
+  return {
+    Name: name || undefined,
+    Status: status || undefined,
+    CurrentSerial: currentSerial,
+    FactorySerial: factorySerial,
+    Reason: reason,
+    RepairNotice: typeof rec.RepairNotice === 'boolean' ? rec.RepairNotice : undefined,
+    Unsealed: typeof rec.Unsealed === 'boolean' ? rec.Unsealed : undefined,
+  }
 }
 
 export function normalizeSecurityChecks(report: InspectionReport): NormalizedSecurityChecks {
@@ -317,7 +363,14 @@ export function normalizeSecurityChecks(report: InspectionReport): NormalizedSec
   }
 
   // OEM (absent or unknown defaults to OK per product requirement)
-  const rawParts = Array.isArray(rawOem?.Parts) ? rawOem.Parts : []
+  const rawPartsSource = Array.isArray(rawOem?.Parts)
+    ? rawOem.Parts
+    : Array.isArray((rawOem as Record<string, unknown> | null)?.parts)
+      ? ((rawOem as Record<string, unknown>).parts as unknown[])
+      : []
+  const rawParts = rawPartsSource
+    .map(normalizeOemPart)
+    .filter((p): p is OemPart => p !== null)
   const parts = [...rawParts].sort(
     (a, b) =>
       (OEM_PART_PRIORITY[a.Status || ''] ?? 9) - (OEM_PART_PRIORITY[b.Status || ''] ?? 9)
@@ -482,9 +535,10 @@ export function buildInspectionReportFromDetail(
     content,
   }
 
-  const embeddedOem = readEmbeddedExtension<OemCheck>(draft, 'OEM')
-  const embeddedMdm = readEmbeddedExtension<MdmCheck>(draft, 'MDM')
-  const embeddedIcloud = readEmbeddedExtension<IcloudCheck>(draft, 'iCloud')
+  const extraSources = [asRecord(envelope.extensions), envelope]
+  const embeddedOem = readEmbeddedExtension<OemCheck>(draft, 'OEM', extraSources)
+  const embeddedMdm = readEmbeddedExtension<MdmCheck>(draft, 'MDM', extraSources)
+  const embeddedIcloud = readEmbeddedExtension<IcloudCheck>(draft, 'iCloud', extraSources)
 
   draft.oem = embeddedOem || (device?.oem_status ? { Status: device.oem_status } : null)
   draft.mdm = embeddedMdm || (device?.mdm_status ? { Status: device.mdm_status } : null)
