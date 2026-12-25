@@ -10,7 +10,7 @@ from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
 import httpx
 from redis.asyncio import Redis
 from redis.exceptions import RedisError
-from sqlalchemy import select, text, tuple_
+from sqlalchemy import delete, select, text, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.core.config import ServiceSettings
@@ -239,6 +239,7 @@ async def ingest_erp_lot_batch(
         "devices_updated": 0,
         "traces_created": 0,
         "traces_updated": 0,
+        "traces_deleted": 0,
         "skipped": 0,
     }
     if not items:
@@ -284,16 +285,36 @@ async def ingest_erp_lot_batch(
     }
 
     existing_snapshots: dict[tuple[str, UUID], Snapshot] = {}
-    if all_trace_keys:
-        unique_trace_keys = list(dict.fromkeys(all_trace_keys))
-        snap_rows = await session.scalars(
-            select(Snapshot).where(tuple_(Snapshot.source, Snapshot.event_id).in_(unique_trace_keys))
+    existing_erp_snaps_by_device: dict[int, list[Snapshot]] = {}
+    if device_ids:
+        # 一次性加载本页已有设备下的全部 erp_trace 快照，同时服务于幂等 upsert 与失效节点差集清理
+        snap_rows = list(
+            await session.scalars(
+                select(Snapshot).where(
+                    Snapshot.source == ERP_TRACE_SOURCE,
+                    Snapshot.device_id.in_(device_ids),
+                )
+            )
         )
-        existing_snapshots = {(row.source, row.event_id): row for row in snap_rows}
+        for row in snap_rows:
+            existing_snapshots[(row.source, row.event_id)] = row
+            existing_erp_snaps_by_device.setdefault(row.device_id, []).append(row)
+
+    if all_trace_keys:
+        missing_trace_keys = [
+            key for key in dict.fromkeys(all_trace_keys) if key not in existing_snapshots
+        ]
+        if missing_trace_keys:
+            extra_rows = await session.scalars(
+                select(Snapshot).where(tuple_(Snapshot.source, Snapshot.event_id).in_(missing_trace_keys))
+            )
+            for row in extra_rows:
+                existing_snapshots[(row.source, row.event_id)] = row
 
     touched_devices: dict[UUID, Device] = {}
     new_identifiers: list[tuple[tuple[str, str, str], Identifier, Device]] = []
     pending_snapshots: list[tuple[Snapshot, Device]] = []
+    incoming_event_ids_by_device_uuid: dict[UUID, set[UUID]] = {}
 
     for item, identity, attrs in parsed_entries:
         lot_id = int(item["lot_id"])
@@ -367,9 +388,11 @@ async def ingest_erp_lot_batch(
         _fill_fallback_device_fields(device, item)
         device.revision += 1
         touched_devices[device.uuid] = device
+        device_incoming_events = incoming_event_ids_by_device_uuid.setdefault(device.uuid, set())
 
         for trace in item.get("traces") or []:
             event_id = _trace_event_uuid(lot_id, trace)
+            device_incoming_events.add(event_id)
             trace_key = (ERP_TRACE_SOURCE, event_id)
             trace_dt = (
                 parse_erp_datetime(trace.get("date"))
@@ -427,6 +450,23 @@ async def ingest_erp_lot_batch(
     for snapshot, device in pending_snapshots:
         snapshot.device_id = device.id
         session.add(snapshot)
+
+    # 单批次内差集清理：删除 ERP 侧已取消/删除的 erp_trace 快照（绝不触碰设备主档或新软件采集数据）
+    stale_snapshot_ids: list[int] = []
+    for device_uuid, device in touched_devices.items():
+        if device.id not in existing_erp_snaps_by_device:
+            continue
+        incoming_ids = incoming_event_ids_by_device_uuid.get(device_uuid, set())
+        for existing_snap in existing_erp_snaps_by_device[device.id]:
+            if existing_snap.event_id not in incoming_ids and existing_snap.id is not None:
+                stale_snapshot_ids.append(existing_snap.id)
+
+    if stale_snapshot_ids:
+        await session.execute(
+            delete(Snapshot).where(Snapshot.id.in_(stale_snapshot_ids))
+        )
+        stats["traces_deleted"] = len(stale_snapshot_ids)
+
     await session.flush()
 
     return stats
@@ -663,6 +703,7 @@ async def pull_erp_lot_traces(
         "devices_updated": 0,
         "traces_created": 0,
         "traces_updated": 0,
+        "traces_deleted": 0,
         "skipped": 0,
     }
 
@@ -690,7 +731,14 @@ async def pull_erp_lot_traces(
                 page_stats = await ingest_erp_lot_batch(session, items, catalog=catalog)
 
             summary["pages"] += 1
-            for key in ("devices_created", "devices_updated", "traces_created", "traces_updated", "skipped"):
+            for key in (
+                "devices_created",
+                "devices_updated",
+                "traces_created",
+                "traces_updated",
+                "traces_deleted",
+                "skipped",
+            ):
                 summary[key] += page_stats[key]
 
             next_updated_after = pagination.get("next_updated_after")
