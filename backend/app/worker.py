@@ -1,14 +1,22 @@
-"""Celery 定时唤醒数据库消费者与独立 ERP 质检报告同步队列，消息中不携带设备数据。"""
+"""Celery 定时唤醒数据库消费者、独立 ERP 质检报告同步队列与 Apple VPP 异步许可队列。"""
 
 import asyncio
 
 from celery import Celery
+import httpx
 from redis.asyncio import Redis
 
 from app.core.config import ServiceSettings
 from app.core.db import session_factory
 from app.services.erp_sync import drain_erp_sync
 from app.services.outbox import cleanup, drain
+from app.services.vpp_client import AppleVppClient, TokenProvider
+from app.services.vpp_service import (
+    drain_due_tasks,
+    enqueue_expired_licenses,
+    process_single_task,
+    sync_location_and_assets,
+)
 
 settings = ServiceSettings()
 if not settings.redis_url:
@@ -21,13 +29,24 @@ celery.conf.update(
     broker_connection_retry_on_startup=True,
     task_routes={
         "smart.erp_sync": {"queue": "erp_sync"},
+        "smart.vpp.*": {"queue": "vpp"},
     },
     beat_schedule={
         "drain": {"task": "smart.drain", "schedule": 2.0, "options": {"expires": 15}},
         "erp_sync": {"task": "smart.erp_sync", "schedule": 5.0, "options": {"expires": 30, "queue": "erp_sync"}},
         "cleanup": {"task": "smart.cleanup", "schedule": 3600.0},
+        "vpp_drain": {"task": "smart.vpp.drain", "schedule": 3.0, "options": {"expires": 20, "queue": "vpp"}},
+        "vpp_expire": {"task": "smart.vpp.expire", "schedule": 300.0, "options": {"expires": 240, "queue": "vpp"}},
     },
 )
+
+
+def _vpp_http_client() -> httpx.AsyncClient:
+    return httpx.AsyncClient(
+        timeout=settings.VPP_HTTP_TIMEOUT_SECONDS,
+        limits=httpx.Limits(max_connections=30, max_keepalive_connections=10),
+        trust_env=False,
+    )
 
 
 async def consume(prune: bool) -> int:
@@ -58,6 +77,44 @@ async def consume_erp_sync() -> int:
         await cache.aclose()
 
 
+async def _run_vpp_task(task_id: int) -> bool:
+    if not settings.vpp_enabled:
+        return False
+    provider = TokenProvider(settings.VPP_TOKEN_FILE, settings.VPP_CONTENT_TOKEN)
+    async with _vpp_http_client() as http_client:
+        client = AppleVppClient(provider, http_client)
+        async with session_factory(settings.database_url) as sessions:
+            return await process_single_task(sessions, client, settings, task_id)
+
+
+async def _run_vpp_drain() -> int:
+    if not settings.vpp_enabled:
+        return 0
+    provider = TokenProvider(settings.VPP_TOKEN_FILE, settings.VPP_CONTENT_TOKEN)
+    async with _vpp_http_client() as http_client:
+        client = AppleVppClient(provider, http_client)
+        async with session_factory(settings.database_url) as sessions:
+            return await drain_due_tasks(sessions, client, settings)
+
+
+async def _run_vpp_expire() -> int:
+    if not settings.vpp_enabled:
+        return 0
+    async with session_factory(settings.database_url) as sessions:
+        async with sessions() as session:
+            return await enqueue_expired_licenses(session, settings)
+
+
+async def _run_vpp_sync() -> dict:
+    if not settings.vpp_enabled:
+        return {"skipped": True}
+    provider = TokenProvider(settings.VPP_TOKEN_FILE, settings.VPP_CONTENT_TOKEN)
+    async with _vpp_http_client() as http_client:
+        client = AppleVppClient(provider, http_client)
+        async with session_factory(settings.database_url) as sessions:
+            return await sync_location_and_assets(sessions, client, settings)
+
+
 @celery.task(name="smart.drain")
 def process_events() -> int:
     """定期处理待投递事件和过期租约。"""
@@ -74,3 +131,27 @@ def sync_erp_reports() -> int:
 def cleanup_events() -> int:
     """定期清理已确认完成的过期任务。"""
     return asyncio.run(consume(True))
+
+
+@celery.task(name="smart.vpp.process_task")
+def vpp_process_task(task_id: int) -> bool:
+    """立即推进单个 VPP 许可任务（由 API 创建任务或 Apple Webhook 触发）。"""
+    return asyncio.run(_run_vpp_task(task_id))
+
+
+@celery.task(name="smart.vpp.drain")
+def vpp_drain_tasks() -> int:
+    """定时批量提交回收任务并兜底推进待轮询/待核实的 VPP 任务。"""
+    return asyncio.run(_run_vpp_drain())
+
+
+@celery.task(name="smart.vpp.expire")
+def vpp_expire_licenses() -> int:
+    """定时扫描满 N 天到期的设备许可并批量入队回收。"""
+    return asyncio.run(_run_vpp_expire())
+
+
+@celery.task(name="smart.vpp.sync_assets")
+def vpp_sync_assets() -> dict:
+    """异步同步 Apple VPP 应用资产（由 ASSET_COUNT Webhook 触发）。"""
+    return asyncio.run(_run_vpp_sync())

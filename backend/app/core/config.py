@@ -48,6 +48,23 @@ class ServiceSettings(BaseSettings):
     ERP_SYNC_TIMEOUT_SECONDS: float = Field(default=30.0, gt=0, le=300)
     ERP_SYNC_RATE_LIMIT: str = "30/m"
 
+    # Apple VPP (Apps and Books v2) 单位置异步分发配置
+    VPP_TOKEN_FILE: Optional[Path] = None
+    VPP_CONTENT_TOKEN: Optional[str] = Field(default=None, repr=False)
+    VPP_SERVICE_ID: Optional[str] = None
+    VPP_SERVICE_NAME: str = "Smart Tools VPP Service"
+    VPP_WEBHOOK_URL: Optional[str] = None
+    VPP_WEBHOOK_SECRET: Optional[str] = Field(default=None, repr=False)
+    VPP_LICENSE_EXPIRE_DAYS: int = Field(default=7, ge=0, le=365)
+    VPP_HTTP_TIMEOUT_SECONDS: float = Field(default=15.0, gt=0, le=60)
+    VPP_TASK_TIMEOUT_MINUTES: int = Field(default=60, ge=5, le=1440)
+    VPP_REVOKE_BATCH_SIZE: int = Field(default=100, ge=1, le=100)
+
+    @property
+    def vpp_enabled(self) -> bool:
+        """配置了内容令牌文件或环境变量令牌时启用 VPP 分发服务。"""
+        return bool(self.VPP_TOKEN_FILE or self.VPP_CONTENT_TOKEN)
+
     @property
     def erp_sync_enabled(self) -> bool:
         """ERP 地址与用户名密码齐全时启用质检报告自动同步。"""

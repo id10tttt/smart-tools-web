@@ -9,6 +9,7 @@ from .device_snapshot import Snapshot
 from .erp_sync import ErpSyncJob
 from .outbox_event import OutboxEvent
 from .request_log import RequestLog
+from .vpp import VppApp, VppLicense, VppLocation, VppTask, VppWebhookEvent
 
 __all__ = [
     "Attachment",
@@ -20,4 +21,9 @@ __all__ = [
     "RequestLog",
     "Snapshot",
     "OutboxEvent",
+    "VppApp",
+    "VppLicense",
+    "VppLocation",
+    "VppTask",
+    "VppWebhookEvent",
 ]

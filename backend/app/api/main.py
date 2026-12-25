@@ -6,7 +6,7 @@ from uuid import UUID
 from fastapi import APIRouter, Depends, Request
 
 from app.api.deps import DEFAULT_LIMIT, DEFAULT_PAGE, Limit, Page, SessionDep, require_reader
-from app.api.routes import attachment, auth, client, device, device_inspection, device_snapshot
+from app.api.routes import attachment, auth, client, device, device_inspection, device_snapshot, vpp
 from app.services.device_query import backlog
 from app.services.erp_sync import erp_sync_overview, retry_erp_sync
 from app.services.request_log import list_request_logs
@@ -18,6 +18,7 @@ api_router.include_router(device.router)
 api_router.include_router(device_snapshot.router)
 api_router.include_router(device_inspection.router)
 api_router.include_router(attachment.router)
+api_router.include_router(vpp.router)
 
 
 @api_router.get("/operations/backlog", dependencies=[Depends(require_reader)])

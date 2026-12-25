@@ -26,9 +26,11 @@ from app.core.db import session_factory
 from app.core.rsa_crypto import RsaDecryptionError, RsaKeyManager
 from app.services.cos_storage import CosStorage
 from app.services.request_log import RequestLogBuffer, record_request_log
+from app.services.vpp_client import AppleVppClient, TokenProvider
 
 logger = logging.getLogger("uvicorn.error")
 ATTACHMENT_UPLOAD_PATH = f"{API_V1_STR}/attachments"
+VPP_WEBHOOK_PATH = f"{API_V1_STR}/vpp/webhook"
 MAX_CLOCK_SKEW_MS = 10 * 60 * 1000
 SKIP_AUDIT_PATHS = ("/health/", f"{API_V1_STR}/operations/request-logs")
 
@@ -123,6 +125,20 @@ async def lifespan(app: FastAPI):
         limits=httpx.Limits(max_connections=100, max_keepalive_connections=20),
     )
     app.state.erp_http_client = erp_http_client
+    vpp_http_client = httpx.AsyncClient(
+        timeout=settings.VPP_HTTP_TIMEOUT_SECONDS,
+        limits=httpx.Limits(max_connections=50, max_keepalive_connections=20),
+        trust_env=False,
+    )
+    app.state.vpp_http_client = vpp_http_client
+    app.state.vpp_client = (
+        AppleVppClient(
+            TokenProvider(settings.VPP_TOKEN_FILE, settings.VPP_CONTENT_TOKEN),
+            vpp_http_client,
+        )
+        if settings.vpp_enabled
+        else None
+    )
     attachment_executor = ThreadPoolExecutor(
         max_workers=settings.ATTACHMENT_MAX_CONCURRENCY,
         thread_name_prefix="attachment-io",
@@ -153,6 +169,10 @@ async def lifespan(app: FastAPI):
         await erp_http_client.aclose()
         if getattr(app.state, "erp_http_client", None) is erp_http_client:
             app.state.erp_http_client = None
+        await vpp_http_client.aclose()
+        if getattr(app.state, "vpp_http_client", None) is vpp_http_client:
+            app.state.vpp_http_client = None
+            app.state.vpp_client = None
         if cache:
             await cache.aclose()
 
@@ -235,14 +255,17 @@ async def security_and_audit(request: Request, call_next):
     try:
         if request.method == "POST":
             is_attachment = path == ATTACHMENT_UPLOAD_PATH
+            is_vpp_webhook = path == VPP_WEBHOOK_PATH
             limit = MAX_ATTACHMENT_BODY if is_attachment else MAX_BODY
             length = request.headers.get("content-length", "")
-            if not length.isdecimal() or len(length) > 10 or int(length) > limit:
+            if (not is_vpp_webhook and (not length.isdecimal() or len(length) > 10 or int(length) > limit)) or (
+                is_vpp_webhook and length.isdecimal() and int(length) > limit
+            ):
                 error_code = "size_limit"
                 response = JSONResponse({"error": "size_limit", "request_id": rid}, status_code=413)
             else:
-                request_bytes = int(length)
-                if not is_attachment:
+                request_bytes = int(length) if length.isdecimal() else 0
+                if not is_attachment and not is_vpp_webhook:
                     raw_body = await request.body()
                     request_bytes = len(raw_body)
                     try:

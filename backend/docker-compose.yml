@@ -20,6 +20,16 @@ x-service: &service
     ERP_REPORT_PATH: ${ERP_REPORT_PATH:-/api/v1/giggle/check/report}
     ERP_SYNC_TIMEOUT_SECONDS: ${ERP_SYNC_TIMEOUT_SECONDS:-30}
     ERP_SYNC_RATE_LIMIT: ${ERP_SYNC_RATE_LIMIT:-30/m}
+    VPP_TOKEN_FILE: ${VPP_TOKEN_FILE:-}
+    VPP_CONTENT_TOKEN: ${VPP_CONTENT_TOKEN:-}
+    VPP_SERVICE_ID: ${VPP_SERVICE_ID:-}
+    VPP_SERVICE_NAME: ${VPP_SERVICE_NAME:-Smart Tools VPP Service}
+    VPP_WEBHOOK_URL: ${VPP_WEBHOOK_URL:-https://api.giggletrade.com/api/v1/vpp/webhook}
+    VPP_WEBHOOK_SECRET: ${VPP_WEBHOOK_SECRET:-}
+    VPP_LICENSE_EXPIRE_DAYS: ${VPP_LICENSE_EXPIRE_DAYS:-7}
+    VPP_HTTP_TIMEOUT_SECONDS: ${VPP_HTTP_TIMEOUT_SECONDS:-15}
+    VPP_TASK_TIMEOUT_MINUTES: ${VPP_TASK_TIMEOUT_MINUTES:-60}
+    VPP_REVOKE_BATCH_SIZE: ${VPP_REVOKE_BATCH_SIZE:-100}
   depends_on:
     db:
       condition: service_healthy
@@ -113,12 +123,16 @@ services:
     depends_on:
       api:
         condition: service_healthy
-    command: ["celery", "-A", "app.worker:celery", "worker", "-Q", "celery,erp_sync", "--concurrency=2", "--loglevel=INFO"]
+    volumes:
+      - ./certs:/service/certs:ro
+    command: ["celery", "-A", "app.worker:celery", "worker", "-Q", "celery,erp_sync,vpp", "--concurrency=4", "--loglevel=INFO"]
   beat:
     <<: *service
     depends_on:
       api:
         condition: service_healthy
+    volumes:
+      - ./certs:/service/certs:ro
     command: ["celery", "-A", "app.worker:celery", "beat", "--schedule=/tmp/smart-beat", "--loglevel=INFO"]
 
 volumes:
