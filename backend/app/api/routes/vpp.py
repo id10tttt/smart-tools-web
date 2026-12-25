@@ -62,12 +62,6 @@ class InstallResultInput(BaseModel):
     install_error: Optional[str] = Field(default=None, max_length=500)
 
 
-class SyncLocationInput(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-    adopt_existing_service: bool = False
-
-
 class UpdateAppInput(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
@@ -331,15 +325,14 @@ async def get_location_overview(request: Request, session: SessionDep):
 
 
 @router.post("/admin/sync", dependencies=[Depends(require_reader)])
-async def sync_vpp_location(body: SyncLocationInput, request: Request):
-    """向 Apple 核对/注册服务与 Webhook，并同步设备可分配应用资产。"""
+async def sync_vpp_location(request: Request):
+    """向 Apple 注册/更新服务与 Webhook，并同步设备可分配应用资产。"""
     client = _require_vpp_client(request)
     try:
         return await sync_location_and_assets(
             request.app.state.sessions,
             client,
             request.app.state.settings,
-            adopt_existing_service=body.adopt_existing_service,
         )
     except VppError as exc:
         raise HTTPException(502 if exc.http_status and exc.http_status >= 500 else 400, str(exc)) from None

@@ -94,7 +94,7 @@ export function VppPage() {
   const handleSync = async () => {
     setSyncing(true)
     try {
-      const res = await syncVppLocation(false)
+      const res = await syncVppLocation()
       message.success(
         `同步完成：共 ${res.assets_total} 个可分配应用（新增 ${res.created}，更新 ${res.updated}）`
       )

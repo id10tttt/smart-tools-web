@@ -74,6 +74,15 @@ export function VppHeaderStrip({
         />
       )}
 
+      {loc?.last_error && (
+        <Alert
+          type="error"
+          showIcon
+          banner
+          message={`上次资产同步失败：${loc.last_error}`}
+        />
+      )}
+
       {daysLeft !== null && daysLeft <= 30 && (
         <Alert
           type={daysLeft <= 7 ? 'error' : 'warning'}

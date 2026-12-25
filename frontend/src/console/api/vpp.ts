@@ -111,10 +111,8 @@ export function getVppLocationOverview(): Promise<VppLocationOverview> {
   return authFetch<VppLocationOverview>('/vpp/admin/location')
 }
 
-export function syncVppLocation(adoptExistingService = false): Promise<VppSyncResult> {
-  return encryptedPost<VppSyncResult>('/vpp/admin/sync', {
-    adopt_existing_service: adoptExistingService,
-  })
+export function syncVppLocation(): Promise<VppSyncResult> {
+  return encryptedPost<VppSyncResult>('/vpp/admin/sync', {})
 }
 
 export function listVppAdminApps(): Promise<{ items: VppAppItem[] }> {

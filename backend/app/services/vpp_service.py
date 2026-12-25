@@ -87,10 +87,8 @@ async def sync_location_and_assets(
     sessions: async_sessionmaker[AsyncSession],
     client: AppleVppClient,
     settings: ServiceSettings,
-    *,
-    adopt_existing_service: bool = False,
 ) -> dict[str, Any]:
-    """校验/注册 Apple client/config（含 Webhook）并同步全部设备可分配应用资产。"""
+    """校验/注册 Apple Business 位置（含 Webhook）并同步设备可分配应用资产。"""
     token_info = client.token_provider.get()
 
     async with sessions() as session:
@@ -101,85 +99,96 @@ async def sync_location_and_assets(
         existing_uid = location.apple_uid
         await session.commit()
 
-    # 1. 查询当前 client/config（事务外调用 Apple）
-    config_data, _ = await client.get_client_config()
-    uid = str(config_data.get("uId") or "").strip()
-    if not uid:
-        raise VppError("Apple client/config 缺少 uId", error_code="missing_uid")
-    if existing_uid and existing_uid != uid:
-        raise VppError(
-            f"Apple 位置 ID 不匹配（已绑定 {existing_uid}，当前令牌为 {uid}）",
-            error_code="uid_mismatch",
-        )
+    async def _record_sync_error(err: str) -> None:
+        async with sessions() as err_session:
+            row = await err_session.get(VppLocation, loc_id)
+            if row is not None:
+                row.last_error = err
+                await err_session.commit()
 
-    mdm_info = config_data.get("mdmInfo")
-    remote_id = mdm_info.get("id") if isinstance(mdm_info, dict) else None
-    remote_webhook = config_data.get("notificationUrl")
-    remote_types = set(config_data.get("subscribedNotificationTypes") or [])
-
-    if remote_id and remote_id != service_id:
-        if adopt_existing_service:
-            service_id = str(remote_id)
-        else:
+    try:
+        # 1. 查询当前 client/config（事务外调用 Apple）
+        config_data, _ = await client.get_client_config()
+        uid = str(config_data.get("uId") or "").strip()
+        if not uid:
+            raise VppError("Apple client/config 缺少 uId", error_code="missing_uid")
+        if existing_uid and existing_uid != uid:
             raise VppError(
-                f"该 Apple 位置已由其他服务管理 (mdmInfo.id={remote_id})，如确认接管请传 adopt_existing_service=true",
-                error_code="service_owned_by_other",
+                f"Apple 位置 ID 不匹配（已绑定 {existing_uid}，当前令牌为 {uid}）",
+                error_code="uid_mismatch",
             )
 
-    desired_webhook = settings.VPP_WEBHOOK_URL
-    desired_secret = settings.VPP_WEBHOOK_SECRET
-    desired_types = set(WEBHOOK_NOTIFICATION_TYPES) if desired_webhook else set()
-
-    needs_register = (
-        remote_id != service_id
-        or (desired_webhook and remote_webhook != desired_webhook)
-        or (desired_webhook and not desired_types.issubset(remote_types))
-    )
-
-    if needs_register:
-        if desired_webhook and not desired_secret:
-            raise VppError("配置 VPP_WEBHOOK_URL 时必须同时配置 VPP_WEBHOOK_SECRET", error_code="webhook_secret_missing")
-        config_data, _ = await client.update_client_config(
-            service_id=service_id,
-            service_name=service_name,
-            notification_url=desired_webhook,
-            notification_auth_token=desired_secret if desired_webhook else None,
-            notification_types=WEBHOOK_NOTIFICATION_TYPES if desired_webhook else None,
-        )
+        mdm_info = config_data.get("mdmInfo")
+        remote_id = mdm_info.get("id") if isinstance(mdm_info, dict) else None
         remote_webhook = config_data.get("notificationUrl")
         remote_types = set(config_data.get("subscribedNotificationTypes") or [])
 
-    # 2. 分页拉取全部设备可分配应用资产（事务外调用 Apple）
-    synced_assets: list[dict[str, Any]] = []
-    page_index = 0
-    while True:
-        page_data, _ = await client.get_assets(page_index=page_index)
-        if str(page_data.get("uId") or "") != uid:
-            raise VppError("分页同步过程中 Apple 位置 ID 发生变化", error_code="uid_mismatch")
-        assets = page_data.get("assets")
-        if not isinstance(assets, list):
-            raise VppError("Apple assets 响应格式无效", retryable=True, error_code="invalid_assets")
-        for asset in assets:
-            if not isinstance(asset, dict):
-                continue
-            adam_id = str(asset.get("adamId") or "").strip()
-            pricing_param = str(asset.get("pricingParam") or "").strip()
-            if not adam_id.isdigit() or pricing_param not in ("STDQ", "PLUS"):
-                continue
-            synced_assets.append(
-                {
-                    "adam_id": adam_id,
-                    "pricing_param": pricing_param,
-                    "device_assignable": asset.get("deviceAssignable") is True,
-                    "revocable": asset.get("revocable") is True,
-                    "available_count": max(0, int(asset.get("availableCount") or 0)),
-                    "assigned_count": max(0, int(asset.get("assignedCount") or 0)),
-                }
+        if remote_id and remote_id != service_id:
+            raise VppError(
+                f"该 Apple Business 位置已由其他服务管理 (mdmInfo.id={remote_id})，请使用专属位置的内容令牌",
+                error_code="service_owned_by_other",
             )
-        next_idx = extract_next_page(page_data, page_index)
-        if next_idx is None:
-            break
-        page_index = next_idx
+
+        desired_webhook = settings.VPP_WEBHOOK_URL
+        desired_secret = settings.VPP_WEBHOOK_SECRET
+        desired_types = set(WEBHOOK_NOTIFICATION_TYPES) if desired_webhook else set()
+
+        needs_register = (
+            remote_id != service_id
+            or (desired_webhook and remote_webhook != desired_webhook)
+            or (desired_webhook and not desired_types.issubset(remote_types))
+        )
+
+        if needs_register:
+            if desired_webhook and not desired_secret:
+                raise VppError(
+                    "配置 VPP_WEBHOOK_URL 时必须同时配置 VPP_WEBHOOK_SECRET",
+                    error_code="webhook_secret_missing",
+                )
+            config_data, _ = await client.update_client_config(
+                service_id=service_id,
+                service_name=service_name,
+                notification_url=desired_webhook,
+                notification_auth_token=desired_secret if desired_webhook else None,
+                notification_types=WEBHOOK_NOTIFICATION_TYPES if desired_webhook else None,
+            )
+            remote_webhook = config_data.get("notificationUrl")
+            remote_types = set(config_data.get("subscribedNotificationTypes") or [])
+
+        # 2. 分页拉取全部设备可分配应用资产（事务外调用 Apple）
+        synced_assets: list[dict[str, Any]] = []
+        page_index = 0
+        while True:
+            page_data, _ = await client.get_assets(page_index=page_index)
+            if str(page_data.get("uId") or "") != uid:
+                raise VppError("分页同步过程中 Apple 位置 ID 发生变化", error_code="uid_mismatch")
+            assets = page_data.get("assets")
+            if not isinstance(assets, list):
+                raise VppError("Apple assets 响应格式无效", retryable=True, error_code="invalid_assets")
+            for asset in assets:
+                if not isinstance(asset, dict):
+                    continue
+                adam_id = str(asset.get("adamId") or "").strip()
+                pricing_param = str(asset.get("pricingParam") or "").strip()
+                if not adam_id.isdigit() or pricing_param not in ("STDQ", "PLUS"):
+                    continue
+                synced_assets.append(
+                    {
+                        "adam_id": adam_id,
+                        "pricing_param": pricing_param,
+                        "device_assignable": asset.get("deviceAssignable") is True,
+                        "revocable": asset.get("revocable") is True,
+                        "available_count": max(0, int(asset.get("availableCount") or 0)),
+                        "assigned_count": max(0, int(asset.get("assignedCount") or 0)),
+                    }
+                )
+            next_idx = extract_next_page(page_data, page_index)
+            if next_idx is None:
+                break
+            page_index = next_idx
+    except VppError as exc:
+        await _record_sync_error(str(exc))
+        raise
 
     # 3. 单次短事务写入位置状态与应用资产
     now = _now()
