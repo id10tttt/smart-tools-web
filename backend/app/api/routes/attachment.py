@@ -61,6 +61,14 @@ async def create_attachment(
         request.state.auth_source = source
         if payload.get("imei"):
             request.state.log_imei = str(payload["imei"])
+        request.state.log_request_body = {
+            "metadata": payload,
+            "file": {
+                "filename": file.filename,
+                "content_type": file.content_type,
+                "size": file.size,
+            },
+        }
 
         extra = payload.get("metadata")
         metadata_str = json.dumps(extra, ensure_ascii=False) if isinstance(extra, dict) else (

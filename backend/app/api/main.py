@@ -9,7 +9,7 @@ from app.api.deps import DEFAULT_LIMIT, DEFAULT_PAGE, Limit, Page, SessionDep, r
 from app.api.routes import attachment, auth, client, device, device_inspection, device_snapshot, vpp
 from app.services.device_query import backlog
 from app.services.erp_sync import erp_sync_overview, retry_erp_sync
-from app.services.request_log import list_request_logs
+from app.services.request_log import get_request_log, list_request_logs
 
 api_router = APIRouter()
 api_router.include_router(auth.router)
@@ -72,3 +72,12 @@ async def request_logs(
         source=source,
         imei=imei,
     )
+
+
+@api_router.get("/operations/request-logs/{log_id}", dependencies=[Depends(require_reader)])
+async def request_log_detail(log_id: int, request: Request, session: SessionDep):
+    """按 ID 获取单条 API 请求日志详情（包含脱敏后的请求体内容）。"""
+    log_buffer = getattr(request.app.state, "log_buffer", None)
+    if log_buffer is not None:
+        await log_buffer.flush()
+    return await get_request_log(session, log_id)

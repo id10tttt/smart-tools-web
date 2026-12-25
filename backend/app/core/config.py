@@ -40,6 +40,9 @@ class ServiceSettings(BaseSettings):
     REDIS_PORT: int = Field(default=6379, ge=1, le=65535)
     REDIS_DB: int = Field(default=0, ge=0)
 
+    # 请求日志保留天数（超过该天数的记录由定时任务自动清理）
+    REQUEST_LOG_RETENTION_DAYS: int = Field(default=7, ge=1, le=365)
+
     # ERP RSA+JWT 认证配置（与 Android PDA 保持一致）
     ERP_BASE_URL: Optional[str] = None
     ERP_USERNAME: Optional[str] = None

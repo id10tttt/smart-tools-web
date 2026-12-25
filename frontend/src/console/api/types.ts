@@ -171,5 +171,10 @@ export interface RequestLogItem {
   client_ip?: string | null
   imei?: string | null
   error_code?: string | null
+  has_request_body?: boolean
   created_at: string
+}
+
+export interface RequestLogDetail extends RequestLogItem {
+  request_body?: string | null
 }

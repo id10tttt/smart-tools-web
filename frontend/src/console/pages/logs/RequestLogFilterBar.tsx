@@ -13,6 +13,7 @@ const METHOD_OPTIONS = [
   { value: '', label: '全部方法' },
   { value: 'POST', label: 'POST' },
   { value: 'GET', label: 'GET' },
+  { value: 'PATCH', label: 'PATCH' },
   { value: 'DELETE', label: 'DELETE' },
 ]
 

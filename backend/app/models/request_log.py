@@ -27,6 +27,7 @@ class RequestLog(Base, table=True):
     client_ip: Optional[str] = TableField(default=None, sa_type=Text)
     imei: Optional[str] = TableField(default=None, sa_type=Text)
     error_code: Optional[str] = TableField(default=None, sa_type=Text)
+    request_body: Optional[str] = TableField(default=None, sa_type=Text)
     created_at: Optional[datetime] = TableField(
         default=None, sa_column=Column(DateTime(timezone=True), server_default=func.now())
     )

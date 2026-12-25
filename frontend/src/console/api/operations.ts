@@ -1,5 +1,10 @@
 import { authFetch, encryptedPost } from './client'
-import type { ErpSyncOverview, PaginatedResponse, RequestLogItem } from './types'
+import type {
+  ErpSyncOverview,
+  PaginatedResponse,
+  RequestLogDetail,
+  RequestLogItem,
+} from './types'
 
 export function listErpSync(status = 'all', limit = 80, page = 1): Promise<ErpSyncOverview> {
   const sp = new URLSearchParams({ status, limit: String(limit), page: String(page) })
@@ -31,4 +36,8 @@ export function listRequestLogs(params: {
   if (params.imei) sp.set('imei', params.imei)
   if (params.cursor) sp.set('cursor', params.cursor)
   return authFetch(`/operations/request-logs?${sp.toString()}`)
+}
+
+export function getRequestLogDetail(logId: number): Promise<RequestLogDetail> {
+  return authFetch(`/operations/request-logs/${logId}`)
 }

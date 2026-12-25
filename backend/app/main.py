@@ -274,10 +274,13 @@ async def security_and_audit(request: Request, call_next):
                     except (RsaDecryptionError, ValueError, UnicodeDecodeError) as error:
                         error_code = "encryption_required"
                         request.state.log_detail = str(error)
+                        if raw_body:
+                            request.state.log_request_body = raw_body[:4096].decode("utf-8", errors="replace")
                         response = JSONResponse(
                             {"error": "encryption_required", "detail": str(error), "request_id": rid}, status_code=400
                         )
                     else:
+                        request.state.log_request_body = parsed
                         if isinstance(parsed, dict) and "timestamp" in parsed:
                             ts = parsed.get("timestamp")
                             now_ms = int(time.time() * 1000)
@@ -292,6 +295,14 @@ async def security_and_audit(request: Request, call_next):
                             if imei:
                                 request.state.log_imei = imei
                             _replace_body(request, decrypted)
+        elif request.method in ("PUT", "PATCH"):
+            raw_body = await request.body()
+            request_bytes = len(raw_body)
+            if raw_body:
+                try:
+                    request.state.log_request_body = json.loads(raw_body.decode("utf-8"))
+                except (ValueError, UnicodeDecodeError):
+                    request.state.log_request_body = raw_body[:4096].decode("utf-8", errors="replace")
 
         if response is None:
             response = await call_next(request)
@@ -342,6 +353,7 @@ async def security_and_audit(request: Request, call_next):
                     client_ip=client_ip,
                     imei=imei_val,
                     error_code=err_val,
+                    request_body=getattr(request.state, "log_request_body", None),
                 )
                 try:
                     if log_buffer is not None:

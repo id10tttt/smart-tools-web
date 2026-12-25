@@ -10,6 +10,7 @@ from app.core.config import ServiceSettings
 from app.core.db import session_factory
 from app.services.erp_sync import drain_erp_sync
 from app.services.outbox import cleanup, drain
+from app.services.request_log import cleanup_request_logs
 from app.services.vpp_client import AppleVppClient, TokenProvider
 from app.services.vpp_service import (
     drain_due_tasks,
@@ -54,7 +55,9 @@ async def consume(prune: bool) -> int:
     async with session_factory(settings.database_url) as sessions:
         async with sessions() as session:
             if prune:
-                return await cleanup(session)
+                outbox_deleted = await cleanup(session)
+                logs_deleted = await cleanup_request_logs(session, settings.REQUEST_LOG_RETENTION_DAYS)
+                return outbox_deleted + logs_deleted
             total = 0
             for _ in range(10):
                 count = await drain(session)
@@ -129,7 +132,7 @@ def sync_erp_reports() -> int:
 
 @celery.task(name="smart.cleanup")
 def cleanup_events() -> int:
-    """定期清理已确认完成的过期任务。"""
+    """定期清理已确认完成的过期事件及超过保留天数（默认 7 天）的请求日志。"""
     return asyncio.run(consume(True))
 
 

@@ -197,6 +197,7 @@ async def apple_vpp_webhook(
         raise HTTPException(400, "Webhook 请求体必须为 JSON 对象")
 
     request.state.auth_source = "apple_vpp_webhook"
+    request.state.log_request_body = payload
     outcome = await handle_webhook(session, payload)
 
     for task_id in outcome.get("task_ids") or []:

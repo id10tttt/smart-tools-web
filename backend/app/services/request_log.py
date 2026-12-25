@@ -1,18 +1,71 @@
-"""API 请求日志异步批量持久化与按时间倒序分页检索。"""
+"""API 请求日志异步批量持久化、脱敏详情查询、按时间倒序分页检索与过期自动清理。"""
 
 import asyncio
+import json
 import logging
-from datetime import datetime
+from datetime import UTC, datetime, timedelta
 from math import ceil
-from typing import Optional
+from typing import Any, Optional
 
 from fastapi import HTTPException
-from sqlalchemy import func, select, tuple_
+from sqlalchemy import delete, func, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from app.models import RequestLog
 
 logger = logging.getLogger(__name__)
+
+MAX_REQUEST_BODY_CHARS = 65536
+_MAX_SANITIZE_DEPTH = 20
+_SENSITIVE_KEY_TOKENS = (
+    "password",
+    "passwd",
+    "pwd",
+    "secret",
+    "token",
+    "private_key",
+    "authorization",
+    "cookie",
+)
+
+
+def _is_sensitive_key(key: Any) -> bool:
+    lowered = str(key).lower()
+    return any(token in lowered for token in _SENSITIVE_KEY_TOKENS)
+
+
+def _sanitize_value(value: Any, *, depth: int = 0) -> Any:
+    """递归脱敏请求体中的敏感字段（密码、令牌、密钥等），保留其余业务内容便于排障。"""
+    if depth >= _MAX_SANITIZE_DEPTH:
+        return value
+    if isinstance(value, dict):
+        return {
+            k: ("***" if _is_sensitive_key(k) else _sanitize_value(v, depth=depth + 1))
+            for k, v in value.items()
+        }
+    if isinstance(value, list):
+        return [_sanitize_value(item, depth=depth + 1) for item in value]
+    return value
+
+
+def serialize_request_body(payload: Any, *, max_chars: int = MAX_REQUEST_BODY_CHARS) -> Optional[str]:
+    """将请求体脱敏并序列化为文本，超出上限时截断并附带提示。"""
+    if payload is None:
+        return None
+    if isinstance(payload, (dict, list)):
+        sanitized = _sanitize_value(payload)
+        text = json.dumps(sanitized, ensure_ascii=False, separators=(",", ":"))
+    elif isinstance(payload, (bytes, bytearray)):
+        if not payload:
+            return None
+        text = payload[: max_chars + 1].decode("utf-8", errors="replace")
+    else:
+        text = str(payload)
+    if not text:
+        return None
+    if len(text) > max_chars:
+        return f"{text[:max_chars]}\n... [truncated, original {len(text)} chars]"
+    return text
 
 
 def _build_request_log(
@@ -27,6 +80,7 @@ def _build_request_log(
     client_ip: Optional[str],
     imei: Optional[str],
     error_code: Optional[str],
+    request_body: Any = None,
 ) -> RequestLog:
     return RequestLog(
         method=method,
@@ -39,6 +93,7 @@ def _build_request_log(
         client_ip=client_ip,
         imei=imei[:32] if imei else None,
         error_code=error_code[:120] if error_code else None,
+        request_body=serialize_request_body(request_body),
     )
 
 
@@ -151,21 +206,42 @@ async def list_request_logs(
     source: Optional[str] = None,
     imei: Optional[str] = None,
 ) -> dict:
-    """按创建时间倒序分页查询请求日志（缺省 limit=80, page=1，兼容 cursor）。"""
-    query = select(RequestLog)
+    """按创建时间倒序分页查询请求日志（列表不返回大体积 request_body，仅返回是否有请求体标记）。"""
+    conditions = []
     if status_code is not None:
-        query = query.where(RequestLog.status_code == status_code)
+        conditions.append(RequestLog.status_code == status_code)
     if method:
-        query = query.where(RequestLog.method == method.upper())
+        conditions.append(RequestLog.method == method.upper())
     if path_contains:
-        query = query.where(RequestLog.path.ilike(f"%{path_contains.strip()}%"))
+        conditions.append(RequestLog.path.ilike(f"%{path_contains.strip()}%"))
     if source:
-        query = query.where(RequestLog.source == source)
+        conditions.append(RequestLog.source == source)
     if imei:
-        query = query.where(RequestLog.imei == imei.strip())
+        conditions.append(RequestLog.imei == imei.strip())
 
-    total = int((await session.scalar(select(func.count()).select_from(query.subquery()))) or 0)
+    count_query = select(func.count(RequestLog.id))
+    if conditions:
+        count_query = count_query.where(*conditions)
+    total = int((await session.scalar(count_query)) or 0)
     total_pages = ceil(total / limit) if total > 0 else 0
+
+    query = select(
+        RequestLog.id,
+        RequestLog.method,
+        RequestLog.path,
+        RequestLog.query_string,
+        RequestLog.source,
+        RequestLog.status_code,
+        RequestLog.duration_ms,
+        RequestLog.request_bytes,
+        RequestLog.client_ip,
+        RequestLog.imei,
+        RequestLog.error_code,
+        RequestLog.created_at,
+        RequestLog.request_body.is_not(None).label("has_request_body"),
+    )
+    if conditions:
+        query = query.where(*conditions)
 
     if cursor:
         try:
@@ -181,7 +257,7 @@ async def list_request_logs(
         offset = (page - 1) * limit
         ordered = query.order_by(RequestLog.created_at.desc(), RequestLog.id.desc()).offset(offset).limit(limit + 1)
 
-    rows = list(await session.scalars(ordered))
+    rows = list((await session.execute(ordered)).all())
     following = None
     has_more = len(rows) > limit
     if has_more:
@@ -201,6 +277,7 @@ async def list_request_logs(
             "client_ip": row.client_ip,
             "imei": row.imei,
             "error_code": row.error_code,
+            "has_request_body": bool(row.has_request_body),
             "created_at": row.created_at,
         }
         for row in page_rows
@@ -214,3 +291,54 @@ async def list_request_logs(
         "total_pages": total_pages,
         "has_more": has_more,
     }
+
+
+async def get_request_log(session: AsyncSession, log_id: int) -> dict:
+    """按 ID 查询单条请求日志详情（含脱敏后的请求体）。"""
+    row = await session.get(RequestLog, log_id)
+    if row is None:
+        raise HTTPException(404, "请求日志不存在")
+    return {
+        "id": row.id,
+        "method": row.method,
+        "path": row.path,
+        "query_string": row.query_string,
+        "source": row.source,
+        "status_code": row.status_code,
+        "duration_ms": float(row.duration_ms),
+        "request_bytes": row.request_bytes,
+        "client_ip": row.client_ip,
+        "imei": row.imei,
+        "error_code": row.error_code,
+        "has_request_body": row.request_body is not None,
+        "request_body": row.request_body,
+        "created_at": row.created_at,
+    }
+
+
+async def cleanup_request_logs(
+    session: AsyncSession,
+    retention_days: int = 7,
+    *,
+    batch_size: int = 5000,
+    max_batches: int = 20,
+) -> int:
+    """分批清理超过保留天数的请求日志，避免单次大事务锁表。"""
+    cutoff = datetime.now(UTC) - timedelta(days=retention_days)
+    total_deleted = 0
+    for _ in range(max_batches):
+        ids = (
+            select(RequestLog.id)
+            .where(RequestLog.created_at < cutoff)
+            .order_by(RequestLog.created_at.asc(), RequestLog.id.asc())
+            .limit(batch_size)
+        )
+        async with session.begin():
+            result = await session.execute(delete(RequestLog).where(RequestLog.id.in_(ids)))
+            deleted = result.rowcount or 0
+        total_deleted += deleted
+        if deleted < batch_size:
+            break
+    if total_deleted:
+        logger.info("已清理过期请求日志 count=%d retention_days=%d", total_deleted, retention_days)
+    return total_deleted
