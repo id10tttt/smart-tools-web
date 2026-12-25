@@ -13,6 +13,7 @@ import { DevicesPage } from './pages/devices/DevicesPage'
 import { ErpSyncPage } from './pages/erp-sync/ErpSyncPage'
 import { ConsoleLoginPage } from './pages/login/ConsoleLoginPage'
 import { RequestLogsPage } from './pages/logs/RequestLogsPage'
+import { VppPage } from './pages/vpp/VppPage'
 import { createConsoleTheme } from './theme/consoleTheme'
 
 function RequireConsoleAuth({
@@ -99,6 +100,17 @@ export default function ConsoleApp() {
                 onThemePreferenceChange={setPreference}
               >
                 <RequestLogsPage />
+              </RequireConsoleAuth>
+            }
+          />
+          <Route
+            path="/vpp"
+            element={
+              <RequireConsoleAuth
+                themePreference={preference}
+                onThemePreferenceChange={setPreference}
+              >
+                <VppPage />
               </RequireConsoleAuth>
             }
           />

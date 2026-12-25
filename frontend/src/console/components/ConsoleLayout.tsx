@@ -18,6 +18,7 @@ import {
 } from 'antd'
 import {
   ApiOutlined,
+  AppleOutlined,
   CloudSyncOutlined,
   DesktopOutlined,
   HomeOutlined,
@@ -59,6 +60,11 @@ const NAV_ITEMS: MenuProps['items'] = [
     icon: <ApiOutlined />,
     label: '请求日志',
   },
+  {
+    key: '/console/vpp',
+    icon: <AppleOutlined />,
+    label: 'Apple VPP',
+  },
 ]
 
 function resolveRouteMeta(pathname: string): {
@@ -66,6 +72,9 @@ function resolveRouteMeta(pathname: string): {
   crumbs: Array<{ title: string; path?: string }>
   isListWorkspace: boolean
 } {
+  if (pathname.startsWith('/console/vpp')) {
+    return { key: '/console/vpp', crumbs: [{ title: 'Apple VPP 分发' }], isListWorkspace: true }
+  }
   if (pathname.startsWith('/console/erp-sync')) {
     return { key: '/console/erp-sync', crumbs: [{ title: 'ERP 同步' }], isListWorkspace: true }
   }

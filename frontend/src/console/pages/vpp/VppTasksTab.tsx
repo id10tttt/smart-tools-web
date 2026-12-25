@@ -1,0 +1,321 @@
+import { useCallback, useEffect, useState } from 'react'
+import {
+  App as AntdApp,
+  Button,
+  Flex,
+  Input,
+  Segmented,
+  Select,
+  Space,
+  Table,
+  Tooltip,
+  Typography,
+  type TableColumnsType,
+} from 'antd'
+import { SearchOutlined, SyncOutlined } from '@ant-design/icons'
+import {
+  listVppTasks,
+  retryVppTask,
+  type VppAppItem,
+  type VppTaskItem,
+} from '../../api/vpp'
+import { DataTableShell } from '../../components/DataTableShell'
+import { formatTime } from '../../utils/format'
+import { VppOperationBadge, VppTaskStatusBadge } from './VppStatusBadge'
+
+const { Text } = Typography
+
+const STATUS_OPTIONS = [
+  { value: 'all', label: '全部' },
+  { value: 'submitted', label: '等待 Apple' },
+  { value: 'verifying', label: '核实中' },
+  { value: 'ready', label: '许可就绪' },
+  { value: 'installed', label: '已安装' },
+  { value: 'revoked', label: '已回收' },
+  { value: 'failed', label: '失败' },
+]
+
+interface VppTasksTabProps {
+  appsById: Record<number, VppAppItem>
+  refreshSignal: number
+  onMutated: () => void
+}
+
+export function VppTasksTab({ appsById, refreshSignal, onMutated }: VppTasksTabProps) {
+  const { message } = AntdApp.useApp()
+  const [items, setItems] = useState<VppTaskItem[]>([])
+  const [total, setTotal] = useState(0)
+  const [page, setPage] = useState(1)
+  const [limit, setLimit] = useState(50)
+  const [statusFilter, setStatusFilter] = useState('all')
+  const [opFilter, setOpFilter] = useState<string | undefined>(undefined)
+  const [serialInput, setSerialInput] = useState('')
+  const [serialQuery, setSerialQuery] = useState('')
+  const [loading, setLoading] = useState(false)
+  const [retryingId, setRetryingId] = useState<string | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const load = useCallback(async () => {
+    setLoading(true)
+    setError(null)
+    try {
+      const res = await listVppTasks({
+        status: statusFilter === 'all' ? undefined : statusFilter,
+        operation: opFilter,
+        serial_number: serialQuery || undefined,
+        page,
+        limit,
+      })
+      setItems(res.items)
+      setTotal(res.total)
+    } catch (err) {
+      setError(err instanceof Error ? err.message : '加载任务列表失败')
+    } finally {
+      setLoading(false)
+    }
+  }, [statusFilter, opFilter, serialQuery, page, limit])
+
+  useEffect(() => {
+    void load()
+  }, [load, refreshSignal])
+
+  const handleRetry = async (taskId: string) => {
+    setRetryingId(taskId)
+    try {
+      await retryVppTask(taskId)
+      message.success('已重新入队，正在推进 Apple 许可')
+      onMutated()
+      await load()
+    } catch (err) {
+      message.error(err instanceof Error ? err.message : '重试失败')
+    } finally {
+      setRetryingId(null)
+    }
+  }
+
+  const totalPages = Math.max(1, Math.ceil(total / limit))
+
+  const columns: TableColumnsType<VppTaskItem> = [
+    {
+      title: '设备序列号 / IMEI',
+      key: 'device',
+      width: 190,
+      render: (_, row) => (
+        <div>
+          <Text copyable={{ text: row.serial_number }} className="font-mono" strong>
+            {row.serial_number}
+          </Text>
+          {row.imei && (
+            <div>
+              <Text type="secondary" className="font-mono" style={{ fontSize: 12 }}>
+                {row.imei}
+              </Text>
+            </div>
+          )}
+        </div>
+      ),
+    },
+    {
+      title: '应用',
+      key: 'app',
+      width: 150,
+      ellipsis: true,
+      render: (_, row) => {
+        const app = appsById[row.app_id]
+        return (
+          <div>
+            <Text>{app?.name || `#${row.app_id}`}</Text>
+            {row.station_id && (
+              <div>
+                <Text type="secondary" style={{ fontSize: 11 }}>
+                  {row.station_id}
+                </Text>
+              </div>
+            )}
+          </div>
+        )
+      },
+    },
+    {
+      title: '操作',
+      dataIndex: 'operation',
+      key: 'operation',
+      width: 82,
+      render: (op: VppTaskItem['operation']) => <VppOperationBadge operation={op} />,
+    },
+    {
+      title: '状态',
+      dataIndex: 'status',
+      key: 'status',
+      width: 116,
+      render: (status: VppTaskItem['status']) => <VppTaskStatusBadge status={status} />,
+    },
+    {
+      title: 'Apple Event ID',
+      dataIndex: 'apple_event_id',
+      key: 'apple_event_id',
+      width: 170,
+      ellipsis: true,
+      render: (ev?: string | null) =>
+        ev ? (
+          <Tooltip title={ev}>
+            <Text copyable={{ text: ev }} className="font-mono" style={{ fontSize: 12 }}>
+              {ev.slice(0, 14)}…
+            </Text>
+          </Tooltip>
+        ) : (
+          <Text type="secondary">-</Text>
+        ),
+    },
+    {
+      title: '包版本 / 安装回报',
+      key: 'pkg',
+      width: 150,
+      render: (_, row) => (
+        <div className="font-mono" style={{ fontSize: 12 }}>
+          <div>{row.package?.version ? `v${row.package.version}` : '-'}</div>
+          {row.installed_version && (
+            <Text type="success" style={{ fontSize: 11 }}>
+              已装 v{row.installed_version}
+            </Text>
+          )}
+          {row.install_error && (
+            <Tooltip title={row.install_error}>
+              <Text type="warning" ellipsis style={{ fontSize: 11, maxWidth: 130 }}>
+                {row.install_error}
+              </Text>
+            </Tooltip>
+          )}
+        </div>
+      ),
+    },
+    {
+      title: '错误信息',
+      key: 'error',
+      ellipsis: true,
+      render: (_, row) =>
+        row.error_message ? (
+          <Tooltip title={`${row.error_code ? `[${row.error_code}] ` : ''}${row.error_message}`}>
+            <Text type="danger" className="font-mono" style={{ fontSize: 12 }}>
+              {row.error_code ? `[${row.error_code}] ` : ''}
+              {row.error_message}
+            </Text>
+          </Tooltip>
+        ) : (
+          <Text type="secondary">-</Text>
+        ),
+    },
+    {
+      title: '更新时间',
+      key: 'time',
+      width: 154,
+      render: (_, row) => (
+        <Text type="secondary" className="font-mono" style={{ fontSize: 12 }}>
+          {formatTime(row.completed_at || row.updated_at || row.created_at)}
+        </Text>
+      ),
+    },
+    {
+      title: '操作',
+      key: 'actions',
+      width: 84,
+      align: 'right',
+      render: (_, row) =>
+        row.status === 'failed' ? (
+          <Button
+            size="small"
+            icon={<SyncOutlined spin={retryingId === row.task_id} />}
+            loading={retryingId === row.task_id}
+            onClick={() => void handleRetry(row.task_id)}
+          >
+            重试
+          </Button>
+        ) : (
+          <Text type="secondary" style={{ fontSize: 12 }}>
+            -
+          </Text>
+        ),
+    },
+  ]
+
+  return (
+    <DataTableShell
+      error={error}
+      toolbar={
+        <Flex justify="space-between" align="center" wrap="wrap" gap={8}>
+          <Space size={8} wrap align="center">
+            <Segmented
+              size="small"
+              value={statusFilter}
+              onChange={(val) => {
+                setStatusFilter(String(val))
+                setPage(1)
+              }}
+              options={STATUS_OPTIONS}
+            />
+            <Select
+              size="small"
+              allowClear
+              placeholder="操作类型"
+              style={{ width: 104 }}
+              value={opFilter}
+              onChange={(val) => {
+                setOpFilter(val)
+                setPage(1)
+              }}
+              options={[
+                { value: 'assign', label: '分配许可' },
+                { value: 'revoke', label: '回收许可' },
+              ]}
+            />
+          </Space>
+          <Input
+            size="small"
+            allowClear
+            placeholder="按设备序列号筛选"
+            prefix={<SearchOutlined />}
+            style={{ width: 200 }}
+            value={serialInput}
+            onChange={(e) => {
+              const v = e.target.value
+              setSerialInput(v)
+              if (!v) {
+                setSerialQuery('')
+                setPage(1)
+              }
+            }}
+            onPressEnter={() => {
+              setSerialQuery(serialInput.trim().toUpperCase())
+              setPage(1)
+            }}
+          />
+        </Flex>
+      }
+      pagination={{
+        page,
+        limit,
+        total,
+        totalPages,
+        loading,
+        onPageChange: setPage,
+        onLimitChange: (nextLimit) => {
+          setLimit(nextLimit)
+          setPage(1)
+        },
+      }}
+    >
+      {(bodyHeight) => (
+        <Table<VppTaskItem>
+          rowKey="task_id"
+          size="small"
+          columns={columns}
+          dataSource={items}
+          loading={loading}
+          pagination={false}
+          scroll={{ x: 1120, y: bodyHeight }}
+          locale={{ emptyText: '暂无 VPP 异步任务' }}
+        />
+      )}
+    </DataTableShell>
+  )
+}
