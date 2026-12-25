@@ -1,5 +1,6 @@
 """设备列表、识别、主档、附件和生命周期查询。"""
 
+import asyncio
 from typing import Annotated, Optional
 from uuid import UUID
 
@@ -101,7 +102,9 @@ async def trigger_erp_trace_sync(request: Request, session: SessionDep):
     try:
         from app.worker import celery
 
-        celery.send_task("smart.erp_trace_pull", kwargs={"force": True}, queue="erp_sync")
+        await asyncio.to_thread(
+            celery.send_task, "smart.erp_trace_pull", kwargs={"force": True}, queue="erp_sync"
+        )
     except Exception as exc:
         raise HTTPException(503, f"投递同步任务失败: {exc}") from exc
     status_data = await get_erp_trace_sync_status(session, settings, request.app.state.cache)
@@ -124,7 +127,7 @@ async def device_lifecycle(
     identity = _build_identity(imei, sn, manufacturer, device_class)
     row, data = await device_query.find_by_identity(session, identity, sources=sources)
     summary = await device_query.device_counts(session, row.id)
-    events = await timeline(session, row.uuid, limit, cursor, page=page)
+    events = await timeline(session, row.uuid, limit, cursor, page=page, device_id=row.id)
     return {"device": data, "summary": summary, "timeline": events}
 
 

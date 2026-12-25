@@ -54,6 +54,7 @@ class InspectionItem(Base, table=True):
     __table_args__ = (
         UniqueConstraint("inspection_id", "item_type", "item_key"),
         Index("ix_item_status", "item_key", "status"),
+        Index("ix_inspection_items_order", "inspection_id", "sequence"),
     )
 
     inspection_id: int = TableField(sa_type=BigInteger, foreign_key="device_inspections.id")

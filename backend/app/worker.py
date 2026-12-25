@@ -49,6 +49,11 @@ celery.conf.update(
 )
 
 
+def _worker_session_factory():
+    """Worker 任务使用轻量连接池，避免每次定时任务新建 20+30 大池耗尽 PostgreSQL max_connections。"""
+    return session_factory(settings.database_url, pool_size=2, max_overflow=2, pool_pre_ping=False)
+
+
 def _vpp_http_client() -> httpx.AsyncClient:
     return httpx.AsyncClient(
         timeout=settings.VPP_HTTP_TIMEOUT_SECONDS,
@@ -59,7 +64,7 @@ def _vpp_http_client() -> httpx.AsyncClient:
 
 async def consume(prune: bool) -> int:
     """在独立事件循环内使用和释放异步连接，积压时连续消费。"""
-    async with session_factory(settings.database_url) as sessions:
+    async with _worker_session_factory() as sessions:
         async with sessions() as session:
             if prune:
                 outbox_deleted = await cleanup(session)
@@ -80,7 +85,7 @@ async def consume_erp_sync() -> int:
         return 0
     cache = Redis.from_url(settings.redis_url, socket_connect_timeout=0.5, socket_timeout=0.5, decode_responses=True)
     try:
-        async with session_factory(settings.database_url) as sessions:
+        async with _worker_session_factory() as sessions:
             async with sessions() as session:
                 return await drain_erp_sync(session, settings, cache=cache)
     finally:
@@ -97,7 +102,7 @@ async def consume_erp_trace_pull(force: bool = False) -> dict:
         return {"skipped": True, "reason": "erp_not_configured"}
     cache = Redis.from_url(settings.redis_url, socket_connect_timeout=0.5, socket_timeout=0.5, decode_responses=True)
     try:
-        async with session_factory(settings.database_url) as sessions:
+        async with _worker_session_factory() as sessions:
             async with sessions() as session:
                 return await pull_erp_lot_traces(session, settings, cache=cache, force=force)
     finally:
@@ -110,7 +115,7 @@ async def _run_vpp_task(task_id: int) -> bool:
     provider = TokenProvider(settings.VPP_TOKEN_FILE, settings.VPP_CONTENT_TOKEN)
     async with _vpp_http_client() as http_client:
         client = AppleVppClient(provider, http_client)
-        async with session_factory(settings.database_url) as sessions:
+        async with _worker_session_factory() as sessions:
             return await process_single_task(sessions, client, settings, task_id)
 
 
@@ -120,14 +125,14 @@ async def _run_vpp_drain() -> int:
     provider = TokenProvider(settings.VPP_TOKEN_FILE, settings.VPP_CONTENT_TOKEN)
     async with _vpp_http_client() as http_client:
         client = AppleVppClient(provider, http_client)
-        async with session_factory(settings.database_url) as sessions:
+        async with _worker_session_factory() as sessions:
             return await drain_due_tasks(sessions, client, settings)
 
 
 async def _run_vpp_expire() -> int:
     if not settings.vpp_enabled:
         return 0
-    async with session_factory(settings.database_url) as sessions:
+    async with _worker_session_factory() as sessions:
         async with sessions() as session:
             return await enqueue_expired_licenses(session, settings)
 
@@ -138,7 +143,7 @@ async def _run_vpp_sync() -> dict:
     provider = TokenProvider(settings.VPP_TOKEN_FILE, settings.VPP_CONTENT_TOKEN)
     async with _vpp_http_client() as http_client:
         client = AppleVppClient(provider, http_client)
-        async with session_factory(settings.database_url) as sessions:
+        async with _worker_session_factory() as sessions:
             return await sync_location_and_assets(sessions, client, settings)
 
 

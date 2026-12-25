@@ -1,7 +1,7 @@
 from datetime import datetime
 from typing import Optional
 
-from sqlalchemy import BigInteger, Column, DateTime, Index, Integer, Numeric, Text, func
+from sqlalchemy import BigInteger, Column, DateTime, Index, Integer, Numeric, Text, func, text
 from sqlmodel import Field as TableField
 
 from .base import Base
@@ -15,6 +15,14 @@ class RequestLog(Base, table=True):
         Index("ix_request_logs_created", "created_at", "id"),
         Index("ix_request_logs_status", "status_code", "id"),
         Index("ix_request_logs_imei", "imei", "id"),
+        Index("ix_request_logs_method_created", "method", text("created_at DESC"), text("id DESC")),
+        Index(
+            "ix_request_logs_source_created",
+            "source",
+            text("created_at DESC"),
+            text("id DESC"),
+            postgresql_where=text("source IS NOT NULL"),
+        ),
     )
 
     method: str = TableField(sa_column=Column(Text, nullable=False))

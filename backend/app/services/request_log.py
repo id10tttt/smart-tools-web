@@ -7,6 +7,11 @@ from datetime import UTC, datetime, timedelta
 from math import ceil
 from typing import Any, Optional
 
+try:
+    import orjson
+except ImportError:  # pragma: no cover - fallback when orjson is not installed
+    orjson = None  # type: ignore[assignment]
+
 from fastapi import HTTPException
 from sqlalchemy import delete, func, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
@@ -54,7 +59,13 @@ def serialize_request_body(payload: Any, *, max_chars: int = MAX_REQUEST_BODY_CH
         return None
     if isinstance(payload, (dict, list)):
         sanitized = _sanitize_value(payload)
-        text = json.dumps(sanitized, ensure_ascii=False, separators=(",", ":"))
+        if orjson is not None:
+            try:
+                text = orjson.dumps(sanitized).decode("utf-8")
+            except (TypeError, ValueError):
+                text = json.dumps(sanitized, ensure_ascii=False, separators=(",", ":"), default=str)
+        else:
+            text = json.dumps(sanitized, ensure_ascii=False, separators=(",", ":"))
     elif isinstance(payload, (bytes, bytearray)):
         if not payload:
             return None
@@ -109,7 +120,7 @@ class RequestLogBuffer:
         flush_interval: float = 0.5,
     ):
         self._sessions = sessions
-        self._queue: asyncio.Queue[RequestLog] = asyncio.Queue(maxsize=max_queue_size)
+        self._queue: asyncio.Queue[dict[str, Any]] = asyncio.Queue(maxsize=max_queue_size)
         self._batch_size = batch_size
         self._flush_interval = flush_interval
         self._flush_lock = asyncio.Lock()
@@ -122,36 +133,48 @@ class RequestLogBuffer:
             self._task = asyncio.create_task(self._run(), name="request-log-writer")
 
     def enqueue(self, **kwargs) -> None:
-        """非阻塞入队；队列满时丢弃新日志以保护高并发下的内存和主链路。"""
+        """非阻塞入队原始参数（脱敏与 JSON 序列化推迟至后台线程，避免阻塞 HTTP 响应热路径）。"""
         if self._stopped:
             return
-        entry = _build_request_log(**kwargs)
         try:
-            self._queue.put_nowait(entry)
+            self._queue.put_nowait(kwargs)
         except asyncio.QueueFull:
             logger.warning("请求审计日志队列已满，丢弃日志 path=%s", kwargs.get("path"))
 
-    async def _write_batch(self, batch: list[RequestLog]) -> None:
-        if not batch:
+    @staticmethod
+    def _build_batch_entries(raw_batch: list[dict[str, Any]]) -> list[RequestLog]:
+        return [_build_request_log(**item) for item in raw_batch]
+
+    async def _write_batch(self, raw_batch: list[dict[str, Any]]) -> None:
+        if not raw_batch:
             return
         try:
+            has_body = any(item.get("request_body") is not None for item in raw_batch)
+            if has_body:
+                batch = await asyncio.to_thread(self._build_batch_entries, raw_batch)
+            else:
+                batch = self._build_batch_entries(raw_batch)
             async with self._sessions() as session:
                 async with session.begin():
                     session.add_all(batch)
         except Exception:
-            logger.debug("批量写入请求审计日志失败 count=%d", len(batch), exc_info=True)
+            logger.debug("批量写入请求审计日志失败 count=%d", len(raw_batch), exc_info=True)
 
-    async def flush(self) -> None:
-        """立即将队列中尚未落库的日志全部刷新至数据库（供查询接口或进程退出调用）。"""
+    async def flush(self, *, max_batches: Optional[int] = None) -> None:
+        """将队列中尚未落库的日志刷新至数据库（查询接口可传 max_batches 防止高并发积压拖垮读响应）。"""
         async with self._flush_lock:
+            batches_written = 0
             while not self._queue.empty():
-                batch: list[RequestLog] = []
-                while len(batch) < self._batch_size:
+                if max_batches is not None and batches_written >= max_batches:
+                    break
+                raw_batch: list[dict[str, Any]] = []
+                while len(raw_batch) < self._batch_size:
                     try:
-                        batch.append(self._queue.get_nowait())
+                        raw_batch.append(self._queue.get_nowait())
                     except asyncio.QueueEmpty:
                         break
-                await self._write_batch(batch)
+                await self._write_batch(raw_batch)
+                batches_written += 1
 
     async def _run(self) -> None:
         while not self._stopped:
@@ -161,14 +184,14 @@ class RequestLogBuffer:
                 continue
             except asyncio.CancelledError:
                 break
-            batch = [first]
-            while len(batch) < self._batch_size:
+            raw_batch = [first]
+            while len(raw_batch) < self._batch_size:
                 try:
-                    batch.append(self._queue.get_nowait())
+                    raw_batch.append(self._queue.get_nowait())
                 except asyncio.QueueEmpty:
                     break
             async with self._flush_lock:
-                await self._write_batch(batch)
+                await self._write_batch(raw_batch)
 
     async def close(self) -> None:
         self._stopped = True

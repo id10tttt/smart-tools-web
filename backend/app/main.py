@@ -18,7 +18,16 @@ from redis.asyncio import Redis
 from redis.exceptions import RedisError
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
+from starlette.datastructures import Headers, MutableHeaders
 from starlette.exceptions import HTTPException as StarletteHTTPException
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+try:
+    import orjson
+    from fastapi.responses import ORJSONResponse as DefaultJSONResponse
+except ImportError:  # pragma: no cover - fallback when orjson is not installed
+    orjson = None  # type: ignore[assignment]
+    DefaultJSONResponse = JSONResponse  # type: ignore[misc, assignment]
 
 from app.api.main import api_router
 from app.core.config import API_V1_STR, MAX_ATTACHMENT_BODY, MAX_BODY, Settings
@@ -153,6 +162,7 @@ async def lifespan(app: FastAPI):
             max_overflow=settings.DB_MAX_OVERFLOW,
             pool_timeout=settings.DB_POOL_TIMEOUT,
             pool_recycle=settings.DB_POOL_RECYCLE,
+            pool_pre_ping=settings.DB_POOL_PRE_PING,
         ) as sessions:
             app.state.sessions = sessions
             log_buffer = RequestLogBuffer(sessions)
@@ -177,7 +187,7 @@ async def lifespan(app: FastAPI):
             await cache.aclose()
 
 
-app = FastAPI(title="Smart Tools", lifespan=lifespan)
+app = FastAPI(title="Smart Tools", lifespan=lifespan, default_response_class=DefaultJSONResponse)
 app.include_router(api_router, prefix=API_V1_STR)
 app.add_exception_handler(RequestValidationError, invalid_request)
 app.add_exception_handler(StarletteHTTPException, http_exception_handler)
@@ -227,139 +237,221 @@ def _extract_imei_from_payload(payload: object) -> Optional[str]:
     return None
 
 
-def _replace_body(request: Request, decrypted: bytes) -> None:
-    """将解密后的明文 JSON 注入当前请求体供 FastAPI 路由正常解析。"""
-    request._body = decrypted
+def _loads_json(raw: bytes) -> object:
+    if orjson is not None:
+        return orjson.loads(raw)
+    return json.loads(raw.decode("utf-8"))
+
+
+def _dumps_json_bytes(obj: object) -> bytes:
+    if orjson is not None:
+        return orjson.dumps(obj)
+    return json.dumps(obj, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
+
+
+async def _read_body(receive: Receive) -> bytes:
+    chunks: list[bytes] = []
+    while True:
+        message = await receive()
+        if message["type"] == "http.request":
+            body = message.get("body", b"")
+            if body:
+                chunks.append(body)
+            if not message.get("more_body", False):
+                break
+        elif message["type"] == "http.disconnect":
+            break
+    return b"".join(chunks) if len(chunks) > 1 else (chunks[0] if chunks else b"")
+
+
+def _replay_receive(body: bytes) -> Receive:
     consumed = False
 
-    async def receive():
+    async def receive() -> Message:
         nonlocal consumed
         if not consumed:
             consumed = True
-            return {"type": "http.request", "body": decrypted, "more_body": False}
+            return {"type": "http.request", "body": body, "more_body": False}
         return {"type": "http.request", "body": b"", "more_body": False}
 
-    request._receive = receive
+    return receive
 
 
-@app.middleware("http")
-async def security_and_audit(request: Request, call_next):
-    """统一执行体量限制、强制 POST RSA 解密、全局异常兜底与全量日志输出/审计落库。"""
-    start = perf_counter()
-    rid = _request_id(request)
-    path = request.url.path
-    request_bytes = 0
-    error_code: Optional[str] = None
-    response = None
+def _extract_query_param(query_bytes: bytes, key: str) -> Optional[str]:
+    if not query_bytes:
+        return None
+    from urllib.parse import parse_qs
 
-    try:
-        if request.method == "POST":
-            is_attachment = path == ATTACHMENT_UPLOAD_PATH
-            is_vpp_webhook = path == VPP_WEBHOOK_PATH
-            limit = MAX_ATTACHMENT_BODY if is_attachment else MAX_BODY
-            length = request.headers.get("content-length", "")
-            if (not is_vpp_webhook and (not length.isdecimal() or len(length) > 10 or int(length) > limit)) or (
-                is_vpp_webhook and length.isdecimal() and int(length) > limit
-            ):
-                error_code = "size_limit"
-                response = JSONResponse({"error": "size_limit", "request_id": rid}, status_code=413)
-            else:
-                request_bytes = int(length) if length.isdecimal() else 0
-                if not is_attachment and not is_vpp_webhook:
-                    raw_body = await request.body()
-                    request_bytes = len(raw_body)
+    values = parse_qs(query_bytes.decode("latin-1"), keep_blank_values=False).get(key)
+    return values[0] if values else None
+
+
+class SecurityAndAuditMiddleware:
+    """纯 ASGI 中间件：统一执行体量限制、强制 POST RSA 解密、全局异常兜底与全量日志输出/审计落库。"""
+
+    def __init__(self, app: ASGIApp):
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        start = perf_counter()
+        state = scope.setdefault("state", {})
+        rid = state.get("request_id")
+        if not rid:
+            rid = uuid4().hex[:12]
+            state["request_id"] = rid
+
+        method: str = scope["method"]
+        path: str = scope["path"]
+        headers = Headers(scope=scope)
+        query_bytes: bytes = scope.get("query_string", b"")
+        app_ref = scope["app"]
+        request_bytes = 0
+        error_code: Optional[str] = None
+        status_code: Optional[int] = None
+        response_started = False
+        early_response: Optional[JSONResponse] = None
+        inner_receive = receive
+
+        async def send_wrapper(message: Message) -> None:
+            nonlocal status_code, response_started
+            if message["type"] == "http.response.start":
+                response_started = True
+                status_code = message["status"]
+                duration = (perf_counter() - start) * 1000
+                mutable_headers = MutableHeaders(scope=message)
+                mutable_headers["Server-Timing"] = f"app;dur={duration:.2f}"
+                mutable_headers["X-Request-ID"] = rid
+            await send(message)
+
+        try:
+            if method == "POST":
+                is_attachment = path == ATTACHMENT_UPLOAD_PATH
+                is_vpp_webhook = path == VPP_WEBHOOK_PATH
+                limit = MAX_ATTACHMENT_BODY if is_attachment else MAX_BODY
+                length = headers.get("content-length", "")
+                if (not is_vpp_webhook and (not length.isdecimal() or len(length) > 10 or int(length) > limit)) or (
+                    is_vpp_webhook and length.isdecimal() and int(length) > limit
+                ):
+                    error_code = "size_limit"
+                    early_response = DefaultJSONResponse({"error": "size_limit", "request_id": rid}, status_code=413)
+                else:
+                    request_bytes = int(length) if length.isdecimal() else 0
+                    if not is_attachment and not is_vpp_webhook:
+                        raw_body = await _read_body(receive)
+                        request_bytes = len(raw_body)
+                        try:
+                            decrypted = await asyncio.to_thread(app_ref.state.rsa.decrypt_post_json, raw_body)
+                            parsed = _loads_json(decrypted)
+                        except (RsaDecryptionError, ValueError, UnicodeDecodeError) as error:
+                            error_code = "encryption_required"
+                            state["log_detail"] = str(error)
+                            if raw_body:
+                                state["log_request_body"] = raw_body[:4096].decode("utf-8", errors="replace")
+                            early_response = DefaultJSONResponse(
+                                {"error": "encryption_required", "detail": str(error), "request_id": rid},
+                                status_code=400,
+                            )
+                        else:
+                            state["log_request_body"] = parsed
+                            if isinstance(parsed, dict) and "timestamp" in parsed:
+                                ts = parsed.get("timestamp")
+                                now_ms = int(time.time() * 1000)
+                                if not isinstance(ts, (int, float)) or abs(now_ms - int(ts)) > MAX_CLOCK_SKEW_MS:
+                                    error_code = "timestamp_expired"
+                                    early_response = DefaultJSONResponse(
+                                        {"error": "timestamp_expired", "request_id": rid}, status_code=400
+                                    )
+                                else:
+                                    parsed.pop("timestamp", None)
+                                    decrypted = _dumps_json_bytes(parsed)
+                            if early_response is None:
+                                imei = _extract_imei_from_payload(parsed)
+                                if imei:
+                                    state["log_imei"] = imei
+                                inner_receive = _replay_receive(decrypted)
+            elif method in ("PUT", "PATCH"):
+                raw_body = await _read_body(receive)
+                request_bytes = len(raw_body)
+                if raw_body:
                     try:
-                        decrypted = await asyncio.to_thread(request.app.state.rsa.decrypt_post_json, raw_body)
-                        parsed = json.loads(decrypted.decode("utf-8"))
-                    except (RsaDecryptionError, ValueError, UnicodeDecodeError) as error:
-                        error_code = "encryption_required"
-                        request.state.log_detail = str(error)
-                        if raw_body:
-                            request.state.log_request_body = raw_body[:4096].decode("utf-8", errors="replace")
-                        response = JSONResponse(
-                            {"error": "encryption_required", "detail": str(error), "request_id": rid}, status_code=400
-                        )
-                    else:
-                        request.state.log_request_body = parsed
-                        if isinstance(parsed, dict) and "timestamp" in parsed:
-                            ts = parsed.get("timestamp")
-                            now_ms = int(time.time() * 1000)
-                            if not isinstance(ts, (int, float)) or abs(now_ms - int(ts)) > MAX_CLOCK_SKEW_MS:
-                                error_code = "timestamp_expired"
-                                response = JSONResponse({"error": "timestamp_expired", "request_id": rid}, status_code=400)
-                            else:
-                                parsed.pop("timestamp", None)
-                                decrypted = json.dumps(parsed, ensure_ascii=False, separators=(",", ":")).encode("utf-8")
-                        if response is None:
-                            imei = _extract_imei_from_payload(parsed)
-                            if imei:
-                                request.state.log_imei = imei
-                            _replace_body(request, decrypted)
-        elif request.method in ("PUT", "PATCH"):
-            raw_body = await request.body()
-            request_bytes = len(raw_body)
-            if raw_body:
-                try:
-                    request.state.log_request_body = json.loads(raw_body.decode("utf-8"))
-                except (ValueError, UnicodeDecodeError):
-                    request.state.log_request_body = raw_body[:4096].decode("utf-8", errors="replace")
+                        state["log_request_body"] = _loads_json(raw_body)
+                    except (ValueError, UnicodeDecodeError):
+                        state["log_request_body"] = raw_body[:4096].decode("utf-8", errors="replace")
+                inner_receive = _replay_receive(raw_body)
 
-        if response is None:
-            response = await call_next(request)
-    except Exception as exc:
-        error_code = type(exc).__name__
-        logger.exception(
-            "[%s] 中间件捕获未处理异常 %s %s imei=%s",
-            rid, request.method, path, getattr(request.state, "log_imei", None),
-        )
-        response = JSONResponse(
-            {"error": "internal_server_error", "exception": error_code, "request_id": rid},
-            status_code=500,
-        )
-    finally:
-        duration = (perf_counter() - start) * 1000
-        if response is not None:
-            response.headers["Server-Timing"] = f"app;dur={duration:.2f}"
-            response.headers["X-Request-ID"] = rid
-            status_code = response.status_code
-            imei_val = getattr(request.state, "log_imei", None) or request.query_params.get("imei")
-            err_val = error_code or getattr(request.state, "log_error", None)
-            if err_val is None and status_code >= 400:
-                err_val = f"http_{status_code}"
-            client_ip = (
-                request.headers.get("x-real-ip")
-                or (request.headers.get("x-forwarded-for", "").split(",")[0].strip() or None)
-                or (request.client.host if request.client else None)
+            if early_response is not None:
+                await early_response(scope, receive, send_wrapper)
+            else:
+                await self.app(scope, inner_receive, send_wrapper)
+        except Exception as exc:
+            error_code = type(exc).__name__
+            logger.exception(
+                "[%s] 中间件捕获未处理异常 %s %s imei=%s",
+                rid, method, path, state.get("log_imei"),
             )
-            if not path.startswith("/health/") or status_code >= 400:
-                log_fn = logger.error if status_code >= 500 else logger.warning if status_code >= 400 or duration > 500 else logger.info
-                log_fn(
-                    "[%s] %s %s status=%s elapsed_ms=%.1f bytes=%d ip=%s imei=%s error=%s",
-                    rid, request.method, path, status_code, duration, request_bytes,
-                    client_ip or "-", imei_val or "-", err_val or "-",
+            if not response_started:
+                fallback = DefaultJSONResponse(
+                    {"error": "internal_server_error", "exception": error_code, "request_id": rid},
+                    status_code=500,
                 )
-            should_audit = not any(path.startswith(prefix) for prefix in SKIP_AUDIT_PATHS)
-            log_buffer = getattr(request.app.state, "log_buffer", None)
-            sessions = getattr(request.app.state, "sessions", None)
-            if should_audit and (log_buffer is not None or sessions is not None):
-                log_kwargs = dict(
-                    method=request.method,
-                    path=path,
-                    query_string=request.url.query or None,
-                    source=getattr(request.state, "auth_source", None),
-                    status_code=status_code,
-                    duration_ms=duration,
-                    request_bytes=request_bytes,
-                    client_ip=client_ip,
-                    imei=imei_val,
-                    error_code=err_val,
-                    request_body=getattr(request.state, "log_request_body", None),
+                await fallback(scope, receive, send_wrapper)
+            else:
+                raise
+        finally:
+            duration = (perf_counter() - start) * 1000
+            if status_code is not None:
+                imei_val = state.get("log_imei") or _extract_query_param(query_bytes, "imei")
+                err_val = error_code or state.get("log_error")
+                if err_val is None and status_code >= 400:
+                    err_val = f"http_{status_code}"
+                client = scope.get("client")
+                client_ip = (
+                    headers.get("x-real-ip")
+                    or (headers.get("x-forwarded-for", "").split(",")[0].strip() or None)
+                    or (client[0] if client else None)
                 )
-                try:
-                    if log_buffer is not None:
-                        log_buffer.enqueue(**log_kwargs)
-                    else:
-                        await record_request_log(sessions, **log_kwargs)
-                except Exception:
-                    logger.exception("[%s] 写入 api_request_logs 失败 %s %s", rid, request.method, path)
-    return response
+                if not path.startswith("/health/") or status_code >= 400:
+                    log_fn = (
+                        logger.error
+                        if status_code >= 500
+                        else logger.warning
+                        if status_code >= 400 or duration > 500
+                        else logger.info
+                    )
+                    log_fn(
+                        "[%s] %s %s status=%s elapsed_ms=%.1f bytes=%d ip=%s imei=%s error=%s",
+                        rid, method, path, status_code, duration, request_bytes,
+                        client_ip or "-", imei_val or "-", err_val or "-",
+                    )
+                should_audit = not any(path.startswith(prefix) for prefix in SKIP_AUDIT_PATHS)
+                log_buffer = getattr(app_ref.state, "log_buffer", None)
+                sessions = getattr(app_ref.state, "sessions", None)
+                if should_audit and (log_buffer is not None or sessions is not None):
+                    query_str = query_bytes.decode("latin-1") if query_bytes else None
+                    log_kwargs = dict(
+                        method=method,
+                        path=path,
+                        query_string=query_str or None,
+                        source=state.get("auth_source"),
+                        status_code=status_code,
+                        duration_ms=duration,
+                        request_bytes=request_bytes,
+                        client_ip=client_ip,
+                        imei=imei_val,
+                        error_code=err_val,
+                        request_body=state.get("log_request_body"),
+                    )
+                    try:
+                        if log_buffer is not None:
+                            log_buffer.enqueue(**log_kwargs)
+                        else:
+                            await record_request_log(sessions, **log_kwargs)
+                    except Exception:
+                        logger.exception("[%s] 写入 api_request_logs 失败 %s %s", rid, method, path)
+
+
+app.add_middleware(SecurityAndAuditMiddleware)

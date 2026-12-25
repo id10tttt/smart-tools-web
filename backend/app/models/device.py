@@ -18,6 +18,13 @@ class Device(Base, table=True):
     __table_args__ = (
         Index("uq_devices_imei", "imei", unique=True, postgresql_where=text("imei IS NOT NULL")),
         Index("uq_devices_imei2", "imei2", unique=True, postgresql_where=text("imei2 IS NOT NULL")),
+        Index("ix_devices_created_id", text("created_at DESC"), text("id DESC")),
+        Index("ix_devices_latest_grade", "latest_grade", postgresql_where=text("latest_grade IS NOT NULL")),
+        Index(
+            "ix_devices_latest_inspection_id",
+            "latest_inspection_id",
+            postgresql_where=text("latest_inspection_id IS NOT NULL"),
+        ),
     )
 
     uuid: UUID = TableField(default_factory=uuid4, unique=True)

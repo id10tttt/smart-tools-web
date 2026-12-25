@@ -9,6 +9,11 @@ from typing import Optional
 from Crypto.Cipher import AES, PKCS1_v1_5
 from Crypto.PublicKey import RSA
 
+try:
+    import orjson
+except ImportError:  # pragma: no cover
+    orjson = None  # type: ignore[assignment]
+
 logger = logging.getLogger(__name__)
 DEFAULT_SPLIT_SIZE = 128
 
@@ -140,7 +145,7 @@ class RsaKeyManager:
         if not raw_body or not raw_body.strip():
             raise RsaDecryptionError("POST 请求必须使用 RSA 加密传输")
         try:
-            envelope = json.loads(raw_body.decode("utf-8"))
+            envelope = orjson.loads(raw_body) if orjson is not None else json.loads(raw_body.decode("utf-8"))
         except Exception as error:
             raise RsaDecryptionError("POST 请求体格式无效") from error
         if not isinstance(envelope, dict):

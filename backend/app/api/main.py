@@ -60,7 +60,7 @@ async def request_logs(
     """按创建时间倒序分页检索 API 请求日志（缺省 limit=80, page=1）。"""
     log_buffer = getattr(request.app.state, "log_buffer", None)
     if log_buffer is not None:
-        await log_buffer.flush()
+        await log_buffer.flush(max_batches=2)
     return await list_request_logs(
         session,
         limit=limit,
@@ -79,5 +79,5 @@ async def request_log_detail(log_id: int, request: Request, session: SessionDep)
     """按 ID 获取单条 API 请求日志详情（包含脱敏后的请求体内容）。"""
     log_buffer = getattr(request.app.state, "log_buffer", None)
     if log_buffer is not None:
-        await log_buffer.flush()
+        await log_buffer.flush(max_batches=2)
     return await get_request_log(session, log_id)

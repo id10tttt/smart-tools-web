@@ -1,5 +1,6 @@
 """附件元数据入库、COS 上传与按设备/质检查询。"""
 
+import asyncio
 import hashlib
 import json
 import os
@@ -86,8 +87,15 @@ def serialize_attachment(
     return data
 
 
-async def _spool_upload(upload: UploadFile) -> tuple[Path, int, str]:
+def _write_and_hash_chunk(handle, hasher, chunk: bytes) -> None:
+    """在工作线程中同步计算 SHA256 并落盘，避免大文件分块阻塞事件循环。"""
+    hasher.update(chunk)
+    handle.write(chunk)
+
+
+async def _spool_upload(upload: UploadFile, executor: Optional[Executor] = None) -> tuple[Path, int, str]:
     """分块落盘并计算 SHA256，超出 50MB 立即中断并清理临时文件。"""
+    loop = asyncio.get_running_loop()
     hasher = hashlib.sha256()
     total = 0
     fd, raw_path = tempfile.mkstemp(prefix="smart-att-")
@@ -101,8 +109,7 @@ async def _spool_upload(upload: UploadFile) -> tuple[Path, int, str]:
                 total += len(chunk)
                 if total > MAX_ATTACHMENT_SIZE:
                     raise HTTPException(413, "附件大小超过 50MB 限制")
-                hasher.update(chunk)
-                handle.write(chunk)
+                await loop.run_in_executor(executor, _write_and_hash_chunk, handle, hasher, chunk)
         if total == 0:
             raise HTTPException(422, "附件内容不能为空")
         return path, total, hasher.hexdigest()
@@ -318,12 +325,13 @@ async def upload_attachment(
     content_type = (upload.content_type or "application/octet-stream").split(";")[0].strip() or "application/octet-stream"
     att_uuid = attachment_id or uuid4()
 
-    temp_path, size_bytes, digest = await _spool_upload(upload)
+    temp_path, size_bytes, digest = await _spool_upload(upload, executor=executor)
     uploaded_keys: list[str] = []
 
     try:
         if category == HIGHLIGHT_GIF_CATEGORY:
-            filename, content_type = _validate_highlight_gif(temp_path, filename)
+            loop = asyncio.get_running_loop()
+            filename, content_type = await loop.run_in_executor(executor, _validate_highlight_gif, temp_path, filename)
 
         # 第一阶段：优先走无锁只读快路径（设备已建档时绝不加设备锁，避免阻塞同设备的质检报告上报）；
         # 仅在需要建档或补充新标识绑定时才进入短事务加锁路径，且绝不在事务内执行 COS 网络 I/O。
@@ -581,9 +589,6 @@ async def list_attachments(
     if classification:
         query = query.where(Attachment.extra_metadata["classification"].astext == classification)
 
-    total = int((await session.scalar(select(func.count()).select_from(query.subquery()))) or 0)
-    total_pages = ceil(total / limit) if total > 0 else 0
-
     if cursor:
         try:
             stamp, row_id = cursor.split("|")
@@ -592,13 +597,30 @@ async def list_attachments(
                 raise ValueError
         except ValueError as error:
             raise HTTPException(422, "游标无效") from error
-        query = query.where(tuple_(Attachment.captured_at, Attachment.id) < (before, int(row_id)))
-        ordered = query.order_by(Attachment.captured_at.desc(), Attachment.id.desc()).limit(limit + 1)
+        total = int((await session.scalar(select(func.count()).select_from(query.subquery()))) or 0)
+        ordered = (
+            query.where(tuple_(Attachment.captured_at, Attachment.id) < (before, int(row_id)))
+            .order_by(Attachment.captured_at.desc(), Attachment.id.desc())
+            .limit(limit + 1)
+        )
+        rows = list(await session.scalars(ordered))
     else:
         offset = (page - 1) * limit
-        ordered = query.order_by(Attachment.captured_at.desc(), Attachment.id.desc()).offset(offset).limit(limit + 1)
-
-    rows = list(await session.scalars(ordered))
+        window_query = (
+            query.add_columns(func.count().over().label("_total_count"))
+            .order_by(Attachment.captured_at.desc(), Attachment.id.desc())
+            .offset(offset)
+            .limit(limit + 1)
+        )
+        result_rows = (await session.execute(window_query)).all()
+        rows = [r[0] for r in result_rows]
+        if result_rows:
+            total = int(result_rows[0][1])
+        elif page > 1:
+            total = int((await session.scalar(select(func.count()).select_from(query.subquery()))) or 0)
+        else:
+            total = 0
+    total_pages = ceil(total / limit) if total > 0 else 0
     following = None
     has_more = len(rows) > limit
     if has_more:

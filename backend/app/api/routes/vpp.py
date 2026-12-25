@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+import asyncio
 import hmac
 import logging
 from typing import Any, Optional
@@ -150,16 +151,29 @@ def _serialize_license(lic: VppLicense) -> dict[str, Any]:
     }
 
 
-def _dispatch_celery(request: Request, task_name: str, *args: Any) -> None:
-    """尽最大努力立刻投递 Celery 异步任务；Broker 不可用时由 Beat 定时兜底。"""
+def _send_celery_sync(tasks: list[tuple[str, list[Any]]]) -> None:
+    """在工作线程中执行同步 Kombu/Redis 投递，避免阻塞异步事件循环。"""
+    from app.worker import celery
+
+    for task_name, args in tasks:
+        try:
+            celery.send_task(task_name, args=args, queue="vpp")
+        except Exception:
+            logger.warning("投递 Celery VPP 任务失败 task=%s args=%s（将由 Beat 兜底）", task_name, args)
+
+
+async def _dispatch_celery(request: Request, task_name: str, *args: Any) -> None:
+    """尽最大努力异步投递 Celery 任务；Broker 不可用时由 Beat 定时兜底。"""
     if not request.app.state.settings.redis_url:
         return
-    try:
-        from app.worker import celery
+    await asyncio.to_thread(_send_celery_sync, [(task_name, list(args))])
 
-        celery.send_task(task_name, args=list(args), queue="vpp")
-    except Exception:
-        logger.warning("投递 Celery VPP 任务失败 task=%s args=%s（将由 Beat 兜底）", task_name, args)
+
+async def _dispatch_celery_batch(request: Request, tasks: list[tuple[str, list[Any]]]) -> None:
+    """在单次线程切换内批量投递多个 Celery VPP 任务。"""
+    if not tasks or not request.app.state.settings.redis_url:
+        return
+    await asyncio.to_thread(_send_celery_sync, tasks)
 
 
 def _require_vpp_client(request: Request):
@@ -200,10 +214,12 @@ async def apple_vpp_webhook(
     request.state.log_request_body = payload
     outcome = await handle_webhook(session, payload)
 
-    for task_id in outcome.get("task_ids") or []:
-        _dispatch_celery(request, "smart.vpp.process_task", task_id)
+    pending_tasks: list[tuple[str, list[Any]]] = [
+        ("smart.vpp.process_task", [task_id]) for task_id in (outcome.get("task_ids") or [])
+    ]
     if outcome.get("trigger_asset_sync"):
-        _dispatch_celery(request, "smart.vpp.sync_assets")
+        pending_tasks.append(("smart.vpp.sync_assets", []))
+    await _dispatch_celery_batch(request, pending_tasks)
 
     return {"ok": True, "status": outcome["status"]}
 
@@ -244,7 +260,7 @@ async def create_assign_task(body: CreateAssignTaskInput, request: Request, sess
         raise HTTPException(exc.status_code, str(exc)) from None
 
     if created or task.status in PENDING_TASK_STATUSES:
-        _dispatch_celery(request, "smart.vpp.process_task", task.id)
+        await _dispatch_celery(request, "smart.vpp.process_task", task.id)
 
     return _serialize_task(task)
 
@@ -385,7 +401,7 @@ async def admin_batch_revoke(body: BatchRevokeInput, request: Request, session: 
             raise HTTPException(exc.status_code, f"{sn}: {exc}") from None
 
     if tasks:
-        _dispatch_celery(request, "smart.vpp.drain")
+        await _dispatch_celery(request, "smart.vpp.drain")
 
     return {"count": len(tasks), "items": [_serialize_task(t) for t in tasks]}
 
@@ -427,7 +443,7 @@ async def admin_retry_task(task_uuid: UUID, request: Request, session: SessionDe
         task = await retry_failed_task(session, request.app.state.settings, task_uuid)
     except VppBusinessError as exc:
         raise HTTPException(exc.status_code, str(exc)) from None
-    _dispatch_celery(request, "smart.vpp.process_task", task.id)
+    await _dispatch_celery(request, "smart.vpp.process_task", task.id)
     return _serialize_task(task)
 
 

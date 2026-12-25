@@ -6,7 +6,7 @@ from typing import Optional
 from uuid import UUID
 
 from fastapi import HTTPException
-from sqlalchemy import func, or_, select, tuple_
+from sqlalchemy import and_, func, or_, select, tuple_
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import defer
 
@@ -60,16 +60,25 @@ async def detail(session: AsyncSession, model, uuid: UUID) -> dict:
                     Device.uuid.label("device_uuid"),
                     Snapshot.uuid.label("snapshot_uuid"),
                     ErpSyncJob,
+                    OutboxEvent.status.label("outbox_status"),
                 )
                 .join(Device, Device.id == Inspection.device_id)
                 .outerjoin(Snapshot, Snapshot.id == Inspection.snapshot_id)
                 .outerjoin(ErpSyncJob, ErpSyncJob.inspection_id == Inspection.id)
+                .outerjoin(
+                    OutboxEvent,
+                    and_(
+                        OutboxEvent.event_type == Inspection.__tablename__,
+                        OutboxEvent.aggregate_id == Inspection.id,
+                        OutboxEvent.revision == 1,
+                    ),
+                )
                 .where(Inspection.uuid == uuid)
             )
         ).first()
         if not row_result:
             raise HTTPException(404, "记录不存在")
-        record, device_uuid, snapshot_uuid, sync_job = row_result
+        record, device_uuid, snapshot_uuid, sync_job, outbox_status = row_result
     else:
         row_result = (
             await session.execute(
@@ -81,16 +90,14 @@ async def detail(session: AsyncSession, model, uuid: UUID) -> dict:
         if not row_result:
             raise HTTPException(404, "记录不存在")
         record, device_uuid = row_result
-        snapshot_uuid, sync_job = None, None
+        snapshot_uuid, sync_job, outbox_status = None, None, None
 
     hidden = {"id", "device_id", "snapshot_id", "payload_hash"}
     data = {c.name: getattr(record, c.name) for c in model.__table__.columns if c.name not in hidden}
     data["device_id"] = device_uuid
     if model is Inspection:
         data["snapshot_status"] = record.snapshot_status
-        data["items_status"] = await session.scalar(select(OutboxEvent.status).where(
-            OutboxEvent.event_type == Inspection.__tablename__, OutboxEvent.aggregate_id == record.id,
-            OutboxEvent.revision == 1))
+        data["items_status"] = outbox_status
         items = await session.scalars(select(InspectionItem).where(
             InspectionItem.inspection_id == record.id).order_by(InspectionItem.sequence))
         data["items"] = [item.model_dump(exclude={"id", "inspection_id"}) for item in items]
@@ -160,24 +167,25 @@ async def list_devices(
     """按创建时间倒序分页返回设备列表（缺省 limit=80, page=1，兼容 cursor），附带附件数、质检数与最新 ERP 同步状态。"""
     base_query = select(Device)
     if q and q.strip():
-        pattern = f"%{q.strip()}%"
-        base_query = base_query.where(or_(
-            Device.imei.ilike(pattern),
-            Device.imei2.ilike(pattern),
-            Device.serial_number.ilike(pattern),
-            Device.marketing_name.ilike(pattern),
-            Device.product_name.ilike(pattern),
-            Device.sku.ilike(pattern),
-        ))
+        q_clean = q.strip()
+        if len(q_clean) == 15 and q_clean.isdecimal():
+            base_query = base_query.where(or_(Device.imei == q_clean, Device.imei2 == q_clean))
+        else:
+            pattern = f"%{q_clean}%"
+            base_query = base_query.where(or_(
+                Device.imei.ilike(pattern),
+                Device.imei2.ilike(pattern),
+                Device.serial_number.ilike(pattern),
+                Device.marketing_name.ilike(pattern),
+                Device.product_name.ilike(pattern),
+                Device.sku.ilike(pattern),
+            ))
     if grade:
         base_query = base_query.where(Device.latest_grade == grade)
     if erp_status:
         base_query = base_query.join(ErpSyncJob, ErpSyncJob.inspection_id == Device.latest_inspection_id).where(
             ErpSyncJob.status == erp_status
         )
-
-    total = int((await session.scalar(select(func.count()).select_from(base_query.subquery()))) or 0)
-    total_pages = ceil(total / limit) if total > 0 else 0
 
     query = base_query.options(defer(Device.field_sources))
     if cursor:
@@ -188,13 +196,30 @@ async def list_devices(
                 raise ValueError
         except ValueError as error:
             raise HTTPException(422, "游标无效") from error
-        query = query.where(tuple_(Device.created_at, Device.id) < (before, int(row_id)))
-        ordered = query.order_by(Device.created_at.desc(), Device.id.desc()).limit(limit + 1)
+        total = int((await session.scalar(select(func.count()).select_from(base_query.subquery()))) or 0)
+        ordered = (
+            query.where(tuple_(Device.created_at, Device.id) < (before, int(row_id)))
+            .order_by(Device.created_at.desc(), Device.id.desc())
+            .limit(limit + 1)
+        )
+        rows = list(await session.scalars(ordered))
     else:
         offset = (page - 1) * limit
-        ordered = query.order_by(Device.created_at.desc(), Device.id.desc()).offset(offset).limit(limit + 1)
-
-    rows = list(await session.scalars(ordered))
+        window_query = (
+            query.add_columns(func.count().over().label("_total_count"))
+            .order_by(Device.created_at.desc(), Device.id.desc())
+            .offset(offset)
+            .limit(limit + 1)
+        )
+        result_rows = (await session.execute(window_query)).all()
+        rows = [r[0] for r in result_rows]
+        if result_rows:
+            total = int(result_rows[0][1])
+        elif page > 1:
+            total = int((await session.scalar(select(func.count()).select_from(base_query.subquery()))) or 0)
+        else:
+            total = 0
+    total_pages = ceil(total / limit) if total > 0 else 0
     following = None
     has_more = len(rows) > limit
     if has_more:
@@ -286,8 +311,6 @@ async def history(
     else:
         time, columns = Inspection.completed_at, [
             Inspection.grade, Inspection.status, Inspection.counts, Inspection.processing_status]
-    total = int((await session.scalar(select(func.count()).select_from(model).where(model.device_id == device_id))) or 0)
-    total_pages = ceil(total / limit) if total > 0 else 0
     query = select(model.id, model.uuid, model.source, time, *columns).where(model.device_id == device_id)
     if cursor:
         try:
@@ -297,19 +320,36 @@ async def history(
                 raise ValueError
         except ValueError as error:
             raise HTTPException(422, "游标无效") from error
-        query = query.where(tuple_(time, model.id) < (before, int(row_id)))
-        ordered = query.order_by(time.desc(), model.id.desc()).limit(limit + 1)
+        total = int((await session.scalar(select(func.count()).select_from(model).where(model.device_id == device_id))) or 0)
+        ordered = (
+            query.where(tuple_(time, model.id) < (before, int(row_id)))
+            .order_by(time.desc(), model.id.desc())
+            .limit(limit + 1)
+        )
+        rows = (await session.execute(ordered)).mappings().all()
     else:
         offset = (page - 1) * limit
-        ordered = query.order_by(time.desc(), model.id.desc()).offset(offset).limit(limit + 1)
-    rows = (await session.execute(ordered)).mappings().all()
+        ordered = (
+            query.add_columns(func.count().over().label("_total_count"))
+            .order_by(time.desc(), model.id.desc())
+            .offset(offset)
+            .limit(limit + 1)
+        )
+        rows = (await session.execute(ordered)).mappings().all()
+        if rows:
+            total = int(rows[0]["_total_count"])
+        elif page > 1:
+            total = int((await session.scalar(select(func.count()).select_from(model).where(model.device_id == device_id))) or 0)
+        else:
+            total = 0
+    total_pages = ceil(total / limit) if total > 0 else 0
     following = None
     has_more = len(rows) > limit
     if has_more:
         last = rows[limit - 1]
         following = f"{last[time.key].isoformat()}|{last['id']}"
     return {
-        "items": [{k: v for k, v in row.items() if k != "id"} for row in rows[:limit]],
+        "items": [{k: v for k, v in row.items() if k not in ("id", "_total_count")} for row in rows[:limit]],
         "next_cursor": following,
         "page": page,
         "limit": limit,

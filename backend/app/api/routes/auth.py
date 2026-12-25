@@ -1,7 +1,9 @@
 """FastAPI 公钥下发与基于 ERP 账号的内部控制台登录接口。"""
 
+import json
+
 import httpx
-from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request, Response
 from pydantic import ConfigDict, Field
 from sqlmodel import SQLModel
 
@@ -22,12 +24,26 @@ class ConsoleLoginInput(SQLModel):
 
 @router.get("/utils/rsa/public")
 async def rsa_public_key(request: Request):
-    """返回 FastAPI 托管的 2048 位 RSA 公钥（与 ERP 公钥接口结构一致）。"""
-    return {
-        "code": 200,
-        "state": "success",
-        "data": {"rsa_public": request.app.state.rsa.public_key_pem},
-    }
+    """返回 FastAPI 托管的 2048 位 RSA 公钥（与 ERP 公钥接口结构一致，进程内预序列化缓存）。"""
+    rsa = request.app.state.rsa
+    cached_pem = getattr(request.app.state, "_rsa_public_cache_pem", None)
+    cached_body = getattr(request.app.state, "_rsa_public_cache_body", None)
+    if cached_body is None or cached_pem != rsa.public_key_pem:
+        cached_body = json.dumps(
+            {
+                "code": 200,
+                "state": "success",
+                "data": {"rsa_public": rsa.public_key_pem},
+            },
+            separators=(",", ":"),
+        ).encode("utf-8")
+        request.app.state._rsa_public_cache_pem = rsa.public_key_pem
+        request.app.state._rsa_public_cache_body = cached_body
+    return Response(
+        content=cached_body,
+        media_type="application/json",
+        headers={"Cache-Control": "public, max-age=300"},
+    )
 
 
 @router.post("/auth/login")

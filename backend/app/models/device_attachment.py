@@ -2,7 +2,7 @@ from datetime import datetime
 from typing import Optional
 from uuid import UUID, uuid4
 
-from sqlalchemy import BigInteger, Column, DateTime, ForeignKey, Index, String, Text, func
+from sqlalchemy import BigInteger, Column, DateTime, ForeignKey, Index, String, Text, func, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field as TableField
 
@@ -18,6 +18,26 @@ class Attachment(Base, table=True):
         Index("ix_attachment_inspection", "inspection_id", "id"),
         Index("ix_attachment_imei", "imei"),
         Index("ix_attachment_sn", "serial_number"),
+        Index(
+            "ix_attachment_active_captured",
+            text("captured_at DESC"),
+            text("id DESC"),
+            postgresql_where=text("deleted_at IS NULL"),
+        ),
+        Index(
+            "ix_attachment_active_category_captured",
+            "category",
+            text("captured_at DESC"),
+            text("id DESC"),
+            postgresql_where=text("deleted_at IS NULL"),
+        ),
+        Index(
+            "ix_attachment_active_classification",
+            text("(extra_metadata ->> 'classification')"),
+            text("captured_at DESC"),
+            text("id DESC"),
+            postgresql_where=text("deleted_at IS NULL"),
+        ),
     )
 
     uuid: UUID = TableField(default_factory=uuid4, unique=True)

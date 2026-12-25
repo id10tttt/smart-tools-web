@@ -80,9 +80,10 @@ async def timeline(
     changes_only: bool = False,
     *,
     page: int = 1,
+    device_id: Optional[int] = None,
 ) -> dict:
     """按时间和稳定复合键分页，避免同一快照的多项变化跨页遗漏（缺省 limit=80, page=1，兼容 cursor）。"""
-    device = await session.scalar(select(Device.id).where(Device.uuid == uuid))
+    device = device_id if device_id is not None else await session.scalar(select(Device.id).where(Device.uuid == uuid))
     if not device:
         raise HTTPException(404, "设备不存在")
     params: dict = {"device": device, "size": limit + 1}
@@ -102,20 +103,34 @@ async def timeline(
         params["offset"] = (page - 1) * limit
         offset_clause = " OFFSET :offset"
     union = CHANGES if changes_only else CHANGES + EVENTS
-    total = int((await session.scalar(text(f"SELECT count(*) FROM ({union}) events"), {"device": device})) or 0)
+    if cursor:
+        total = int((await session.scalar(text(f"SELECT count(*) FROM ({union}) events"), {"device": device})) or 0)
+        statement = text(
+            f"SELECT * FROM ({union}) events {where} "
+            f"ORDER BY moment DESC, kind DESC, id DESC, part DESC LIMIT :size"
+        )
+        rows = (await session.execute(statement, params)).mappings().all()
+    else:
+        statement = text(
+            f"WITH events AS ({union}) "
+            f"SELECT events.*, count(*) OVER() AS _total_count FROM events "
+            f"ORDER BY moment DESC, kind DESC, id DESC, part DESC LIMIT :size{offset_clause}"
+        )
+        rows = (await session.execute(statement, params)).mappings().all()
+        if rows:
+            total = int(rows[0]["_total_count"])
+        elif page > 1:
+            total = int((await session.scalar(text(f"SELECT count(*) FROM ({union}) events"), {"device": device})) or 0)
+        else:
+            total = 0
     total_pages = ceil(total / limit) if total > 0 else 0
-    statement = text(
-        f"SELECT * FROM ({union}) events {where} "
-        f"ORDER BY moment DESC, kind DESC, id DESC, part DESC LIMIT :size{offset_clause}"
-    )
-    rows = (await session.execute(statement, params)).mappings().all()
     following = None
     has_more = len(rows) > limit
     if has_more:
         last = rows[limit - 1]
         following = f"{last.moment.isoformat()}|{last.kind}|{last.id}|{last.part}"
     return {
-        "items": [{k: v for k, v in row.items() if k != "id"} for row in rows[:limit]],
+        "items": [{k: v for k, v in row.items() if k not in ("id", "_total_count")} for row in rows[:limit]],
         "next_cursor": following,
         "page": page,
         "limit": limit,
