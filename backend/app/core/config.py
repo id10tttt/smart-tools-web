@@ -138,6 +138,12 @@ class Settings(ServiceSettings):
     CONSOLE_JWT_EXPIRE_SECONDS: int = Field(default=43200, ge=300, le=604800)
     read_limit_per_minute: int = Field(default=0, ge=0)
 
+    # Cloudflare Turnstile 登录人机验证与防暴力破解限流
+    TURNSTILE_SITE_KEY: Optional[str] = None
+    TURNSTILE_SECRET_KEY: Optional[str] = Field(default=None, repr=False)
+    LOGIN_RATE_LIMIT_MAX_ATTEMPTS: int = Field(default=10, ge=3, le=200)
+    LOGIN_RATE_LIMIT_WINDOW_SECONDS: int = Field(default=300, ge=60, le=3600)
+
     RSA_PRIVATE_KEY: Optional[str] = Field(default=None, repr=False)
     RSA_PRIVATE_KEY_FILE: Optional[Path] = None
     RSA_PUBLIC_KEY_FILE: Optional[Path] = None
@@ -161,6 +167,11 @@ class Settings(ServiceSettings):
         return all((self.COS_SECRET_ID, self.COS_SECRET_KEY, self.COS_REGION, self.COS_BUCKET))
 
     @property
+    def turnstile_enabled(self) -> bool:
+        """Site Key 与 Secret Key 同时配置时启用登录 Cloudflare Turnstile 校验。"""
+        return bool(self.TURNSTILE_SITE_KEY and self.TURNSTILE_SECRET_KEY)
+
+    @property
     def jwt_signing_secret(self) -> str:
         """返回控制台 JWT 签名密钥。"""
         return self.CONSOLE_JWT_SECRET
@@ -175,4 +186,6 @@ class Settings(ServiceSettings):
             raise ValueError("COS_SECRET_ID、COS_SECRET_KEY、COS_REGION 和 COS_BUCKET 必须同时配置")
         if self.COS_SCHEME not in ("http", "https"):
             raise ValueError("COS_SCHEME 仅支持 http 或 https")
+        if bool(self.TURNSTILE_SITE_KEY) != bool(self.TURNSTILE_SECRET_KEY):
+            raise ValueError("TURNSTILE_SITE_KEY 和 TURNSTILE_SECRET_KEY 必须同时配置")
         return self

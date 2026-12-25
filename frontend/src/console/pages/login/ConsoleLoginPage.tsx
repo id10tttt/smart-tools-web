@@ -1,10 +1,19 @@
-import { useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { Alert, Button, Flex, Form, Input, Typography, theme } from 'antd'
-import { ArrowLeftOutlined, LockOutlined, UserOutlined } from '@ant-design/icons'
-import { loginWithErp } from '../../api/auth'
+import { Alert, Button, Flex, Form, Input, Segmented, Tooltip, Typography, theme } from 'antd'
+import {
+  ArrowLeftOutlined,
+  DesktopOutlined,
+  LockOutlined,
+  MoonOutlined,
+  SunOutlined,
+  UserOutlined,
+} from '@ant-design/icons'
+import { fetchAuthConfig, loginWithErp, type ConsoleAuthConfig } from '../../api/auth'
 import { ConsoleApiError } from '../../api/client'
 import { BrandLogo } from '../../components/BrandLogo'
+import { TurnstileWidget } from '../../components/TurnstileWidget'
+import type { ConsoleThemePreference } from '../../hooks/useSystemTheme'
 
 const { Title, Text } = Typography
 
@@ -13,20 +22,67 @@ interface LoginFormValues {
   password: string
 }
 
-export function ConsoleLoginPage() {
+interface ConsoleLoginPageProps {
+  resolvedTheme: 'light' | 'dark'
+  themePreference: ConsoleThemePreference
+  onThemePreferenceChange: (next: ConsoleThemePreference) => void
+}
+
+export function ConsoleLoginPage({
+  resolvedTheme,
+  themePreference,
+  onThemePreferenceChange,
+}: ConsoleLoginPageProps) {
   const navigate = useNavigate()
   const { token } = theme.useToken()
   const [submitting, setSubmitting] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [authConfig, setAuthConfig] = useState<ConsoleAuthConfig | null>(null)
+  const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
+  const [turnstileResetKey, setTurnstileResetKey] = useState(0)
+
+  useEffect(() => {
+    let active = true
+    fetchAuthConfig().then((cfg) => {
+      if (active) setAuthConfig(cfg)
+    })
+    return () => {
+      active = false
+    }
+  }, [])
+
+  const turnstileRequired = Boolean(authConfig?.turnstile_enabled && authConfig?.turnstile_site_key)
+
+  const handleTurnstileToken = useCallback((tok: string) => {
+    setTurnstileToken(tok)
+    setError((prev) => (prev?.includes('人机安全验证') ? null : prev))
+  }, [])
+
+  const handleTurnstileExpire = useCallback(() => {
+    setTurnstileToken(null)
+  }, [])
+
+  const handleTurnstileError = useCallback(() => {
+    setTurnstileToken(null)
+    setError('人机安全验证加载或校验异常，请重试')
+  }, [])
 
   const handleFinish = async (values: LoginFormValues) => {
+    if (turnstileRequired && !turnstileToken) {
+      setError('请先完成人机安全验证')
+      return
+    }
     setSubmitting(true)
     setError(null)
     try {
-      await loginWithErp(values.username, values.password)
+      await loginWithErp(values.username, values.password, turnstileToken)
       navigate('/console/devices', { replace: true })
     } catch (err) {
       setError(err instanceof ConsoleApiError ? err.message : '登录失败，请检查网络或账号')
+      if (turnstileRequired) {
+        setTurnstileToken(null)
+        setTurnstileResetKey((prev) => prev + 1)
+      }
     } finally {
       setSubmitting(false)
     }
@@ -45,6 +101,49 @@ export function ConsoleLoginPage() {
         overflow: 'hidden',
       }}
     >
+      {/* Top-right Apple-style theme switcher */}
+      <div
+        style={{
+          position: 'fixed',
+          top: 18,
+          right: 20,
+          zIndex: 10,
+        }}
+      >
+        <Segmented
+          size="small"
+          aria-label="切换主题模式"
+          value={themePreference}
+          onChange={(val) => onThemePreferenceChange(val as ConsoleThemePreference)}
+          options={[
+            {
+              value: 'light',
+              icon: (
+                <Tooltip title="亮色模式">
+                  <SunOutlined />
+                </Tooltip>
+              ),
+            },
+            {
+              value: 'dark',
+              icon: (
+                <Tooltip title="暗色模式">
+                  <MoonOutlined />
+                </Tooltip>
+              ),
+            },
+            {
+              value: 'auto',
+              icon: (
+                <Tooltip title="跟随系统 (Auto)">
+                  <DesktopOutlined />
+                </Tooltip>
+              ),
+            },
+          ]}
+        />
+      </div>
+
       {/* Subtle Apple-style top ambient light */}
       <div
         aria-hidden="true"
@@ -57,7 +156,9 @@ export function ConsoleLoginPage() {
           height: 380,
           borderRadius: '50%',
           background:
-            'radial-gradient(closest-side, rgba(0, 113, 227, 0.10), rgba(0, 113, 227, 0) 75%)',
+            resolvedTheme === 'dark'
+              ? 'radial-gradient(closest-side, rgba(10, 132, 255, 0.14), rgba(10, 132, 255, 0) 75%)'
+              : 'radial-gradient(closest-side, rgba(0, 113, 227, 0.10), rgba(0, 113, 227, 0) 75%)',
           pointerEvents: 'none',
         }}
       />
@@ -135,7 +236,7 @@ export function ConsoleLoginPage() {
             name="password"
             label={<span style={{ fontSize: 13, fontWeight: 500 }}>密码</span>}
             rules={[{ required: true, message: '请输入密码' }]}
-            style={{ marginBottom: 24 }}
+            style={{ marginBottom: turnstileRequired ? 18 : 24 }}
           >
             <Input.Password
               size="large"
@@ -146,6 +247,19 @@ export function ConsoleLoginPage() {
             />
           </Form.Item>
 
+          {turnstileRequired && authConfig?.turnstile_site_key && (
+            <div style={{ marginBottom: 20 }}>
+              <TurnstileWidget
+                siteKey={authConfig.turnstile_site_key}
+                theme={resolvedTheme}
+                resetKey={turnstileResetKey}
+                onToken={handleTurnstileToken}
+                onExpire={handleTurnstileExpire}
+                onError={handleTurnstileError}
+              />
+            </div>
+          )}
+
           <Form.Item style={{ marginBottom: 0 }}>
             <Button
               type="primary"
@@ -153,6 +267,7 @@ export function ConsoleLoginPage() {
               size="large"
               block
               loading={submitting}
+              disabled={turnstileRequired && !turnstileToken}
               style={{
                 height: 44,
                 borderRadius: 999,

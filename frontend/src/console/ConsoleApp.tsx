@@ -58,7 +58,16 @@ export default function ConsoleApp() {
     <ConfigProvider locale={zhCN} theme={themeConfig}>
       <AntdApp>
         <Routes>
-          <Route path="/login" element={<ConsoleLoginPage />} />
+          <Route
+            path="/login"
+            element={
+              <ConsoleLoginPage
+                resolvedTheme={resolvedTheme}
+                themePreference={preference}
+                onThemePreferenceChange={setPreference}
+              />
+            }
+          />
           <Route
             path="/devices"
             element={
