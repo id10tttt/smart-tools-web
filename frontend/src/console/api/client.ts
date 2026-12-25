@@ -43,6 +43,9 @@ export async function authFetch<T>(path: string, init: RequestInit = {}): Promis
   if (token) {
     headers.set('Authorization', `Bearer ${token}`)
   }
+  if (typeof init.body === 'string' && !headers.has('Content-Type')) {
+    headers.set('Content-Type', 'application/json')
+  }
   const resp = await fetch(`${API_BASE}${path}`, { ...init, headers })
   if (resp.status === 401) {
     clearConsoleSession()

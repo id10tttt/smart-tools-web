@@ -145,15 +145,15 @@ export function ConsoleLayout({
   const siderBrand = (isCollapsed: boolean) => (
     <div
       style={{
-        height: 48,
+        height: 54,
         display: 'flex',
         alignItems: 'center',
         justifyContent: isCollapsed ? 'center' : 'flex-start',
-        padding: isCollapsed ? '0 8px' : '0 10px',
+        padding: isCollapsed ? '0 10px' : '0 16px',
         borderBottom: `1px solid ${token.colorBorderSecondary}`,
       }}
     >
-      <BrandLogo collapsed={isCollapsed} size={22} />
+      <BrandLogo collapsed={isCollapsed} size={26} />
     </div>
   )
 
@@ -167,10 +167,10 @@ export function ConsoleLayout({
           collapsible
           collapsed={collapsed}
           trigger={null}
-          width={144}
-          collapsedWidth={56}
+          width={204}
+          collapsedWidth={64}
           theme="light"
-          className="print:hidden"
+          className="console-frosted-sider print:hidden"
           style={{
             borderInlineEnd: `1px solid ${token.colorBorderSecondary}`,
             position: 'sticky',
@@ -185,7 +185,7 @@ export function ConsoleLayout({
             selectedKeys={[selectedKey]}
             items={NAV_ITEMS}
             onClick={handleMenuClick}
-            style={{ borderInlineEnd: 'none', paddingTop: 6 }}
+            style={{ borderInlineEnd: 'none', paddingTop: 10 }}
           />
         </Sider>
       ) : (
@@ -193,7 +193,7 @@ export function ConsoleLayout({
           placement="left"
           open={mobileOpen}
           onClose={() => setMobileOpen(false)}
-          size={176}
+          size={220}
           styles={{ body: { padding: 0 } }}
           closable={false}
         >
@@ -203,18 +203,18 @@ export function ConsoleLayout({
             selectedKeys={[selectedKey]}
             items={NAV_ITEMS}
             onClick={handleMenuClick}
-            style={{ borderInlineEnd: 'none', paddingTop: 8 }}
+            style={{ borderInlineEnd: 'none', paddingTop: 10 }}
           />
         </Drawer>
       )}
 
       <Layout style={{ minWidth: 0, height: isListWorkspace ? '100dvh' : undefined, overflow: isListWorkspace ? 'hidden' : undefined }}>
         <Header
-          className="print:hidden"
+          className="console-frosted-header print:hidden"
           style={{
-            height: 48,
-            lineHeight: '48px',
-            padding: isDesktop ? '0 16px 0 12px' : '0 12px',
+            height: 54,
+            lineHeight: '54px',
+            padding: isDesktop ? '0 20px 0 14px' : '0 14px',
             borderBottom: `1px solid ${token.colorBorderSecondary}`,
             display: 'flex',
             alignItems: 'center',
@@ -301,14 +301,21 @@ export function ConsoleLayout({
             />
 
             <Dropdown menu={{ items: userMenuItems }} placement="bottomRight" trigger={['click']}>
-              <Button type="text" style={{ height: 36, paddingInline: 10 }}>
+              <Button
+                type="text"
+                style={{
+                  height: 34,
+                  paddingInline: 10,
+                  borderRadius: 999,
+                }}
+              >
                 <Space size={8}>
                   <Avatar
-                    size={24}
+                    size={22}
                     icon={<UserOutlined />}
                     style={{ backgroundColor: token.colorPrimary }}
                   />
-                  <Text>{displayName}</Text>
+                  <Text style={{ fontSize: 13, fontWeight: 500 }}>{displayName}</Text>
                 </Space>
               </Button>
             </Dropdown>
@@ -319,7 +326,7 @@ export function ConsoleLayout({
           style={
             isListWorkspace
               ? {
-                  padding: isDesktop ? '12px 16px' : '10px 12px',
+                  padding: isDesktop ? '14px 20px' : '12px 12px',
                   width: '100%',
                   flex: 1,
                   minHeight: 0,
@@ -328,7 +335,7 @@ export function ConsoleLayout({
                   overflow: 'hidden',
                 }
               : {
-                  padding: isDesktop ? 20 : 14,
+                  padding: isDesktop ? '22px 24px' : 14,
                   maxWidth: 1600,
                   width: '100%',
                   margin: '0 auto',

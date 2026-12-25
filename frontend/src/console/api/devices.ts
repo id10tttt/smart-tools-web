@@ -1,4 +1,4 @@
-import { API_BASE, authFetch, ConsoleApiError, parseErrorMessage } from './client'
+import { API_BASE, authFetch, ConsoleApiError, encryptedPost, parseErrorMessage } from './client'
 import { clearConsoleSession, getStoredToken } from './session'
 import type {
   DeviceAttachment,
@@ -75,14 +75,13 @@ export function getErpTraceSyncStatus(): Promise<ErpTraceSyncStatus> {
 export function toggleErpTraceSync(enabled: boolean): Promise<ErpTraceSyncStatus> {
   return authFetch('/devices/erp-trace-sync/toggle', {
     method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ enabled }),
   })
 }
 
 export function triggerErpTraceSync(): Promise<ErpTraceSyncStatus & { ok: boolean; queued: boolean }> {
-  return authFetch('/devices/erp-trace-sync/trigger', {
-    method: 'POST',
-  })
+  return encryptedPost('/devices/erp-trace-sync/trigger', {})
 }
 
 export async function downloadInspectionJson(

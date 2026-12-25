@@ -24,10 +24,23 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 try:
     import orjson
-    from fastapi.responses import ORJSONResponse as DefaultJSONResponse
 except ImportError:  # pragma: no cover - fallback when orjson is not installed
     orjson = None  # type: ignore[assignment]
-    DefaultJSONResponse = JSONResponse  # type: ignore[misc, assignment]
+
+
+class FastJSONResponse(JSONResponse):
+    """基于 orjson 的高速 JSON 响应（避免 FastAPI 弃用内置 ORJSONResponse 的告警）。"""
+
+    def render(self, content: object) -> bytes:
+        if orjson is not None:
+            return orjson.dumps(
+                content,
+                option=orjson.OPT_NON_STR_KEYS | orjson.OPT_SERIALIZE_NUMPY,
+            )
+        return super().render(content)
+
+
+DefaultJSONResponse = FastJSONResponse if orjson is not None else JSONResponse
 
 from app.api.main import api_router
 from app.core.config import API_V1_STR, MAX_ATTACHMENT_BODY, MAX_BODY, Settings

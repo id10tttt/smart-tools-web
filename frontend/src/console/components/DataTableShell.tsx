@@ -67,7 +67,7 @@ export function DataTableShell({
         <div
           style={{
             flexShrink: 0,
-            padding: '10px 14px',
+            padding: '12px 16px',
             borderBottom: `1px solid ${token.colorBorderSecondary}`,
             background: token.colorBgContainer,
           }}
