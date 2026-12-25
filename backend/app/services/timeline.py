@@ -37,7 +37,29 @@ FROM readings WHERE previous_time < captured_at AND previous_value <> value
 
 EVENTS = """
 UNION ALL
-SELECT captured_at, 'snapshot', id, '', uuid, jsonb_build_object('event_type', event_type)
+SELECT captured_at,
+       CASE WHEN source = 'erp_trace' THEN 'erp_trace' ELSE 'snapshot' END,
+       id,
+       '',
+       uuid,
+       CASE
+           WHEN source = 'erp_trace' THEN jsonb_build_object(
+               'event_type', event_type,
+               'source', source,
+               'picking_type_name', payload->>'picking_type_name',
+               'operation_type', payload->>'operation_type',
+               'picking_name', payload->>'picking_name',
+               'reference', payload->>'reference',
+               'origin', payload->>'origin',
+               'location_name', payload->>'location_name',
+               'location_dest_name', payload->>'location_dest_name',
+               'operator_name', payload->>'operator_name',
+               'state', payload->>'state',
+               'defect_data', COALESCE(payload->'defect_data', '[]'::jsonb),
+               'repaired_defect_data', COALESCE(payload->'repaired_defect_data', '[]'::jsonb)
+           )
+           ELSE jsonb_build_object('event_type', event_type)
+       END
 FROM device_snapshots WHERE device_id = :device
 UNION ALL
 SELECT completed_at, 'inspection', id, '', uuid, jsonb_build_object('grade', grade, 'counts', counts)

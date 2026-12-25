@@ -48,8 +48,13 @@ class ServiceSettings(BaseSettings):
     ERP_USERNAME: Optional[str] = None
     ERP_PASSWORD: Optional[str] = Field(default=None, repr=False)
     ERP_REPORT_PATH: str = "/api/v1/giggle/check/report"
+    ERP_TRACES_PATH: str = "/api/v1/stock/lot/traces"
     ERP_SYNC_TIMEOUT_SECONDS: float = Field(default=30.0, gt=0, le=300)
     ERP_SYNC_RATE_LIMIT: str = "30/m"
+    ERP_TRACE_PULL_ENABLED: bool = False
+    ERP_TRACE_PULL_LIMIT: int = Field(default=200, ge=1, le=200)
+    ERP_TRACE_PULL_MAX_PAGES: int = Field(default=10, ge=1, le=100)
+    ERP_TRACE_PULL_INTERVAL_SECONDS: float = Field(default=30.0, gt=0, le=3600)
 
     # Apple VPP (Apps and Books v2) 单位置异步分发配置
     VPP_TOKEN_FILE: Optional[Path] = None
@@ -80,6 +85,20 @@ class ServiceSettings(BaseSettings):
             return None
         base = self.ERP_BASE_URL.rstrip("/")
         path = "/" + self.ERP_REPORT_PATH.lstrip("/")
+        return f"{base}{path}"
+
+    @property
+    def erp_trace_pull_enabled(self) -> bool:
+        """显式开启开关且 ERP 凭据齐全时启用历史/增量追溯拉取任务。"""
+        return self.ERP_TRACE_PULL_ENABLED and self.erp_sync_enabled
+
+    @property
+    def erp_traces_url(self) -> Optional[str]:
+        """拼接 ERP 批次追溯分页拉取地址。"""
+        if not self.ERP_BASE_URL:
+            return None
+        base = self.ERP_BASE_URL.rstrip("/")
+        path = "/" + self.ERP_TRACES_PATH.lstrip("/")
         return f"{base}{path}"
 
     @property

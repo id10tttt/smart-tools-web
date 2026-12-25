@@ -9,6 +9,7 @@ from redis.asyncio import Redis
 from app.core.config import ServiceSettings
 from app.core.db import session_factory
 from app.services.erp_sync import drain_erp_sync
+from app.services.erp_trace_pull import pull_erp_lot_traces
 from app.services.outbox import cleanup, drain
 from app.services.request_log import cleanup_request_logs
 from app.services.vpp_client import AppleVppClient, TokenProvider
@@ -30,11 +31,17 @@ celery.conf.update(
     broker_connection_retry_on_startup=True,
     task_routes={
         "smart.erp_sync": {"queue": "erp_sync"},
+        "smart.erp_trace_pull": {"queue": "erp_sync"},
         "smart.vpp.*": {"queue": "vpp"},
     },
     beat_schedule={
         "drain": {"task": "smart.drain", "schedule": 2.0, "options": {"expires": 15}},
         "erp_sync": {"task": "smart.erp_sync", "schedule": 5.0, "options": {"expires": 30, "queue": "erp_sync"}},
+        "erp_trace_pull": {
+            "task": "smart.erp_trace_pull",
+            "schedule": settings.ERP_TRACE_PULL_INTERVAL_SECONDS,
+            "options": {"expires": max(int(settings.ERP_TRACE_PULL_INTERVAL_SECONDS), 30), "queue": "erp_sync"},
+        },
         "cleanup": {"task": "smart.cleanup", "schedule": 3600.0},
         "vpp_drain": {"task": "smart.vpp.drain", "schedule": 3.0, "options": {"expires": 20, "queue": "vpp"}},
         "vpp_expire": {"task": "smart.vpp.expire", "schedule": 300.0, "options": {"expires": 240, "queue": "vpp"}},
@@ -76,6 +83,19 @@ async def consume_erp_sync() -> int:
         async with session_factory(settings.database_url) as sessions:
             async with sessions() as session:
                 return await drain_erp_sync(session, settings, cache=cache)
+    finally:
+        await cache.aclose()
+
+
+async def consume_erp_trace_pull() -> dict:
+    """按 (write_date, id) 复合游标从 ERP 增量拉取批次详情与追溯生命周期。"""
+    if not settings.erp_trace_pull_enabled:
+        return {"skipped": True}
+    cache = Redis.from_url(settings.redis_url, socket_connect_timeout=0.5, socket_timeout=0.5, decode_responses=True)
+    try:
+        async with session_factory(settings.database_url) as sessions:
+            async with sessions() as session:
+                return await pull_erp_lot_traces(session, settings, cache=cache)
     finally:
         await cache.aclose()
 
@@ -128,6 +148,12 @@ def process_events() -> int:
 def sync_erp_reports() -> int:
     """定期将质检报告单向同步至 ERP。"""
     return asyncio.run(consume_erp_sync())
+
+
+@celery.task(name="smart.erp_trace_pull")
+def pull_erp_traces() -> dict:
+    """定期从 ERP 按 write_date 增量拉取批次详情及追溯节点。"""
+    return asyncio.run(consume_erp_trace_pull())
 
 
 @celery.task(name="smart.cleanup")
