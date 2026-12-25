@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { Typography, theme as antdTheme } from 'antd'
+import { Typography } from 'antd'
 
 const { Text } = Typography
 
@@ -98,7 +98,6 @@ export function TurnstileWidget({
   onExpire,
   onError,
 }: TurnstileWidgetProps) {
-  const { token: antToken } = antdTheme.useToken()
   const containerRef = useRef<HTMLDivElement | null>(null)
   const widgetIdRef = useRef<string | null>(null)
   const [loading, setLoading] = useState(true)
@@ -185,19 +184,28 @@ export function TurnstileWidget({
   return (
     <div
       style={{
-        minHeight: 65,
+        height: 63,
         width: '100%',
         borderRadius: 12,
         overflow: 'hidden',
-        background: isDark ? '#222224' : '#FAFAFC',
-        border: `1px solid ${antToken.colorBorderSecondary}`,
+        colorScheme: theme,
+        background: isDark ? '#232323' : '#FAFAFA',
+        border: `1px solid ${isDark ? 'rgba(255, 255, 255, 0.12)' : 'rgba(0, 0, 0, 0.10)'}`,
         display: 'flex',
         alignItems: 'center',
         justifyContent: 'center',
         position: 'relative',
       }}
     >
-      <div ref={containerRef} style={{ width: '100%', lineHeight: 0 }} />
+      {/* 精准负边距裁掉 Cloudflare Turnstile iframe 自带的 1px 直角外框，避免与 12px 圆角容器叠出白色残边 */}
+      <div
+        ref={containerRef}
+        style={{
+          width: 'calc(100% + 2px)',
+          margin: -1,
+          lineHeight: 0,
+        }}
+      />
 
       {loading && !loadError && (
         <Text
