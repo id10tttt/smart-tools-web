@@ -5,7 +5,6 @@ import {
   Flex,
   Input,
   Popconfirm,
-  Segmented,
   Select,
   Space,
   Table,
@@ -239,22 +238,25 @@ export function VppLicensesTab({
     <DataTableShell
       error={error}
       toolbar={
-        <Flex justify="space-between" align="center" wrap="wrap" gap={8}>
+        <Flex justify="space-between" align="center" wrap="wrap" gap={10}>
           <Space size={8} wrap align="center">
-            <Segmented
-              size="small"
+            <Select
+              aria-label="按许可状态筛选"
+              style={{ width: 128 }}
               value={stateFilter}
               onChange={(val) => {
                 setStateFilter(String(val))
                 setPage(1)
               }}
-              options={STATE_OPTIONS}
+              options={STATE_OPTIONS.map((opt) => ({
+                value: opt.value,
+                label: opt.value === 'all' ? '全部状态' : opt.label,
+              }))}
             />
             <Select
-              size="small"
               allowClear
               placeholder="全部应用"
-              style={{ width: 160 }}
+              style={{ width: 170 }}
               value={appFilter}
               onChange={(val) => {
                 setAppFilter(val)

@@ -4,7 +4,6 @@ import {
   Button,
   Flex,
   Input,
-  Segmented,
   Select,
   Space,
   Table,
@@ -242,22 +241,26 @@ export function VppTasksTab({ appsById, refreshSignal, onMutated }: VppTasksTabP
     <DataTableShell
       error={error}
       toolbar={
-        <Flex justify="space-between" align="center" wrap="wrap" gap={8}>
+        <Flex justify="space-between" align="center" wrap="wrap" gap={10}>
           <Space size={8} wrap align="center">
-            <Segmented
-              size="small"
+            <Select
+              aria-label="按任务状态筛选"
+              style={{ width: 132 }}
               value={statusFilter}
               onChange={(val) => {
                 setStatusFilter(String(val))
                 setPage(1)
               }}
-              options={STATUS_OPTIONS}
+              options={STATUS_OPTIONS.map((opt) => ({
+                value: opt.value,
+                label: opt.value === 'all' ? '全部状态' : opt.label,
+              }))}
             />
             <Select
-              size="small"
               allowClear
-              placeholder="操作类型"
-              style={{ width: 104 }}
+              aria-label="按操作类型筛选"
+              placeholder="全部操作"
+              style={{ width: 120 }}
               value={opFilter}
               onChange={(val) => {
                 setOpFilter(val)
@@ -270,11 +273,10 @@ export function VppTasksTab({ appsById, refreshSignal, onMutated }: VppTasksTabP
             />
           </Space>
           <Input
-            size="small"
             allowClear
             placeholder="按设备序列号筛选"
             prefix={<SearchOutlined />}
-            style={{ width: 200 }}
+            style={{ width: 240 }}
             value={serialInput}
             onChange={(e) => {
               const v = e.target.value

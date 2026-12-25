@@ -9,9 +9,14 @@ export function createConsoleTheme(mode: 'dark' | 'light'): ThemeConfig {
       // Apple System Accent & Semantic Colors
       colorPrimary: isDark ? '#0A84FF' : '#0071E3',
       colorInfo: isDark ? '#0A84FF' : '#0071E3',
-      colorSuccess: isDark ? '#30D158' : '#248A3D',
-      colorWarning: isDark ? '#FF9F0A' : '#B25000',
-      colorError: isDark ? '#FF453A' : '#D70015',
+      colorSuccess: isDark ? '#30D158' : '#34C759',
+      colorSuccessBg: isDark ? 'rgba(48, 209, 88, 0.14)' : 'rgba(52, 199, 89, 0.11)',
+      colorSuccessBorder: isDark ? 'rgba(48, 209, 88, 0.30)' : 'rgba(52, 199, 89, 0.24)',
+      colorSuccessText: isDark ? '#30D158' : '#1D7A36',
+      colorWarning: isDark ? '#FF9F0A' : '#FF9500',
+      colorWarningBg: isDark ? 'rgba(255, 159, 10, 0.15)' : 'rgba(255, 149, 0, 0.11)',
+      colorError: isDark ? '#FF453A' : '#FF3B30',
+      colorErrorBg: isDark ? 'rgba(255, 69, 58, 0.15)' : 'rgba(255, 59, 48, 0.10)',
 
       // Apple Neutral Surface & Typography Hierarchy
       colorBgLayout: isDark ? '#000000' : '#F5F5F7',
