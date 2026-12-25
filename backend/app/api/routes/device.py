@@ -4,7 +4,7 @@ from typing import Annotated, Optional
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, HTTPException, Request
-from pydantic import Field
+from pydantic import BaseModel, Field
 
 from app.api.deps import DEFAULT_LIMIT, DEFAULT_PAGE, Limit, Page, SessionDep, require_reader
 from app.core.config import MAX_BATCH
@@ -12,9 +12,19 @@ from app.models import Inspection, Snapshot
 from app.models.device_identifier import Identity
 from app.services import attachment as attachment_service
 from app.services import device_query
+from app.services.erp_trace_pull import (
+    get_erp_trace_sync_status,
+    set_erp_trace_sync_enabled,
+)
 from app.services.timeline import timeline
 
 router = APIRouter(prefix="/devices", tags=["devices"], dependencies=[Depends(require_reader)])
+
+
+class ErpTraceSyncToggleBody(BaseModel):
+    """ERP 追溯自动同步开关请求体。"""
+
+    enabled: bool
 
 
 def _build_identity(
@@ -55,6 +65,47 @@ async def list_or_lookup_devices(
     return await device_query.list_devices(
         session, limit=limit, page=page, cursor=cursor, q=q, grade=grade, erp_status=erp_status
     )
+
+
+@router.get("/erp-trace-sync/status")
+async def erp_trace_sync_status(request: Request, session: SessionDep):
+    """查询 ERP 批次追溯同步开关、运行态与最近执行结果。"""
+    return await get_erp_trace_sync_status(
+        session,
+        request.app.state.settings,
+        request.app.state.cache,
+    )
+
+
+@router.put("/erp-trace-sync/toggle")
+async def toggle_erp_trace_sync(body: ErpTraceSyncToggleBody, request: Request, session: SessionDep):
+    """动态切换 ERP 批次追溯定时同步开关，无需重启服务。"""
+    settings = request.app.state.settings
+    if body.enabled and not settings.erp_sync_enabled:
+        raise HTTPException(400, "ERP 认证凭据未配置，无法开启同步")
+    try:
+        await set_erp_trace_sync_enabled(request.app.state.cache, body.enabled)
+    except RuntimeError as exc:
+        raise HTTPException(503, str(exc)) from exc
+    return await get_erp_trace_sync_status(session, settings, request.app.state.cache)
+
+
+@router.post("/erp-trace-sync/trigger")
+async def trigger_erp_trace_sync(request: Request, session: SessionDep):
+    """手动投递一次 ERP 批次追溯增量同步任务。"""
+    settings = request.app.state.settings
+    if not settings.erp_sync_enabled:
+        raise HTTPException(400, "ERP 认证凭据未配置，无法触发同步")
+    if not settings.redis_url:
+        raise HTTPException(503, "Redis/Celery 未配置，无法投递异步同步任务")
+    try:
+        from app.worker import celery
+
+        celery.send_task("smart.erp_trace_pull", kwargs={"force": True}, queue="erp_sync")
+    except Exception as exc:
+        raise HTTPException(503, f"投递同步任务失败: {exc}") from exc
+    status_data = await get_erp_trace_sync_status(session, settings, request.app.state.cache)
+    return {"ok": True, "queued": True, **status_data}
 
 
 @router.get("/lifecycle")

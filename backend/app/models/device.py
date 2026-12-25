@@ -4,7 +4,7 @@ from typing import Optional
 from uuid import UUID, uuid4
 
 from pydantic import ConfigDict, Field
-from sqlalchemy import BigInteger, Column, DateTime, ForeignKey, Integer, Numeric, String, Text, func
+from sqlalchemy import BigInteger, Column, DateTime, ForeignKey, Index, Integer, Numeric, String, Text, func, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field as TableField, SQLModel
 
@@ -15,6 +15,10 @@ class Device(Base, table=True):
     """保存一台物理设备的当前有效值，字段来源按采集时间独立维护。"""
 
     __tablename__ = "devices"
+    __table_args__ = (
+        Index("uq_devices_imei", "imei", unique=True, postgresql_where=text("imei IS NOT NULL")),
+        Index("uq_devices_imei2", "imei2", unique=True, postgresql_where=text("imei2 IS NOT NULL")),
+    )
 
     uuid: UUID = TableField(default_factory=uuid4, unique=True)
     imei: Optional[str] = TableField(default=None, sa_column=Column(String(15)))

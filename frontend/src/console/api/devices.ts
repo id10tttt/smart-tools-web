@@ -4,6 +4,7 @@ import type {
   DeviceAttachment,
   DeviceInspectionSummary,
   DeviceListItem,
+  ErpTraceSyncStatus,
   InspectionDetail,
   PaginatedResponse,
   SnapshotDetail,
@@ -65,6 +66,23 @@ export function getInspectionDetail(uuid: string): Promise<InspectionDetail> {
 
 export function getSnapshotDetail(uuid: string): Promise<SnapshotDetail> {
   return authFetch(`/device-snapshots/${uuid}`)
+}
+
+export function getErpTraceSyncStatus(): Promise<ErpTraceSyncStatus> {
+  return authFetch('/devices/erp-trace-sync/status')
+}
+
+export function toggleErpTraceSync(enabled: boolean): Promise<ErpTraceSyncStatus> {
+  return authFetch('/devices/erp-trace-sync/toggle', {
+    method: 'PUT',
+    body: JSON.stringify({ enabled }),
+  })
+}
+
+export function triggerErpTraceSync(): Promise<ErpTraceSyncStatus & { ok: boolean; queued: boolean }> {
+  return authFetch('/devices/erp-trace-sync/trigger', {
+    method: 'POST',
+  })
 }
 
 export async function downloadInspectionJson(

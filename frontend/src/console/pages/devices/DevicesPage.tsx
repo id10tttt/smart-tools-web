@@ -1,20 +1,29 @@
+import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   Button,
   Space,
+  Switch,
   Table,
   Tag,
   Tooltip,
   Typography,
+  message,
   type TableColumnsType,
 } from 'antd'
 import {
+  CloudSyncOutlined,
   FileDoneOutlined,
   PaperClipOutlined,
   ReloadOutlined,
   RightOutlined,
 } from '@ant-design/icons'
-import type { DeviceListItem } from '../../api/types'
+import {
+  getErpTraceSyncStatus,
+  toggleErpTraceSync,
+  triggerErpTraceSync,
+} from '../../api/devices'
+import type { DeviceListItem, ErpTraceSyncStatus } from '../../api/types'
 import { DataTableShell } from '../../components/DataTableShell'
 import { ErpStatusBadge } from '../../components/ErpStatusBadge'
 import { useDevices } from '../../hooks/useDevices'
@@ -26,6 +35,9 @@ const { Text } = Typography
 
 export function DevicesPage() {
   const navigate = useNavigate()
+  const [syncStatus, setSyncStatus] = useState<ErpTraceSyncStatus | null>(null)
+  const [togglingSync, setTogglingSync] = useState(false)
+  const [triggeringSync, setTriggeringSync] = useState(false)
   const {
     items,
     page,
@@ -41,6 +53,56 @@ export function DevicesPage() {
     setLimit,
     refresh,
   } = useDevices()
+
+  const loadSyncStatus = useCallback(async () => {
+    try {
+      const data = await getErpTraceSyncStatus()
+      setSyncStatus(data)
+    } catch {
+      // 忽略状态探测失败，不阻塞设备列表渲染
+    }
+  }, [])
+
+  useEffect(() => {
+    void loadSyncStatus()
+  }, [loadSyncStatus])
+
+  const handleToggleSync = async (checked: boolean) => {
+    setTogglingSync(true)
+    try {
+      const data = await toggleErpTraceSync(checked)
+      setSyncStatus(data)
+      message.success(checked ? '已开启 ERP 追溯自动同步' : '已暂停 ERP 追溯自动同步')
+    } catch (err) {
+      message.error(err instanceof Error ? err.message : '切换同步开关失败')
+    } finally {
+      setTogglingSync(false)
+    }
+  }
+
+  const handleTriggerSync = async () => {
+    setTriggeringSync(true)
+    try {
+      const data = await triggerErpTraceSync()
+      setSyncStatus(data)
+      message.success('已触发 ERP 追溯同步任务')
+    } catch (err) {
+      message.error(err instanceof Error ? err.message : '触发同步失败')
+    } finally {
+      setTriggeringSync(false)
+    }
+  }
+
+  const syncTooltip = (() => {
+    if (!syncStatus) return 'ERP 追溯同步'
+    if (!syncStatus.configured) return 'ERP 凭据未配置'
+    if (syncStatus.running) return 'ERP 追溯正在同步中...'
+    const last = syncStatus.last_run
+    if (!last) return syncStatus.enabled ? '自动同步已开启，等待下次同步' : '自动同步未开启'
+    if (last.error) return `上次同步异常: ${last.error}`
+    const when = last.finished_at ? formatTime(last.finished_at) : '-'
+    return `上次同步 ${when}（新增设备 ${last.devices_created ?? 0}，新增追溯 ${last.traces_created ?? 0}）`
+  })()
 
   const columns: TableColumnsType<DeviceListItem> = [
     {
@@ -148,14 +210,45 @@ export function DevicesPage() {
           onSearch={setQuery}
           onErpStatusChange={setErpStatus}
           extra={
-            <Tooltip title="刷新">
-              <Button
-                icon={<ReloadOutlined />}
-                aria-label="刷新"
-                loading={loading}
-                onClick={() => void refresh()}
-              />
-            </Tooltip>
+            <Space size={8} wrap>
+              <Tooltip title={syncTooltip}>
+                <Space size={6}>
+                  <Text type="secondary" style={{ fontSize: 12 }}>
+                    ERP同步
+                  </Text>
+                  <Switch
+                    size="small"
+                    checked={Boolean(syncStatus?.enabled)}
+                    loading={togglingSync}
+                    disabled={!syncStatus?.configured}
+                    onChange={(checked) => void handleToggleSync(checked)}
+                  />
+                </Space>
+              </Tooltip>
+              <Tooltip title={syncTooltip}>
+                <Button
+                  type="primary"
+                  size="small"
+                  icon={<CloudSyncOutlined />}
+                  loading={triggeringSync || Boolean(syncStatus?.running)}
+                  disabled={!syncStatus?.configured}
+                  onClick={() => void handleTriggerSync()}
+                >
+                  同步追溯
+                </Button>
+              </Tooltip>
+              <Tooltip title="刷新">
+                <Button
+                  icon={<ReloadOutlined />}
+                  aria-label="刷新"
+                  loading={loading}
+                  onClick={() => {
+                    void refresh()
+                    void loadSyncStatus()
+                  }}
+                />
+              </Tooltip>
+            </Space>
           }
         />
       }

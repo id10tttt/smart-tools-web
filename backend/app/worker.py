@@ -87,15 +87,19 @@ async def consume_erp_sync() -> int:
         await cache.aclose()
 
 
-async def consume_erp_trace_pull() -> dict:
-    """按 (write_date, id) 复合游标从 ERP 增量拉取批次详情与追溯生命周期。"""
-    if not settings.erp_trace_pull_enabled:
-        return {"skipped": True}
+async def consume_erp_trace_pull(force: bool = False) -> dict:
+    """按 (write_date, id) 复合游标从 ERP 增量拉取批次详情与追溯生命周期。
+
+    :param force: 是否忽略自动同步开关强制执行一次
+    :return: 本轮同步汇总
+    """
+    if not settings.erp_sync_enabled:
+        return {"skipped": True, "reason": "erp_not_configured"}
     cache = Redis.from_url(settings.redis_url, socket_connect_timeout=0.5, socket_timeout=0.5, decode_responses=True)
     try:
         async with session_factory(settings.database_url) as sessions:
             async with sessions() as session:
-                return await pull_erp_lot_traces(session, settings, cache=cache)
+                return await pull_erp_lot_traces(session, settings, cache=cache, force=force)
     finally:
         await cache.aclose()
 
@@ -151,9 +155,9 @@ def sync_erp_reports() -> int:
 
 
 @celery.task(name="smart.erp_trace_pull")
-def pull_erp_traces() -> dict:
-    """定期从 ERP 按 write_date 增量拉取批次详情及追溯节点。"""
-    return asyncio.run(consume_erp_trace_pull())
+def pull_erp_traces(force: bool = False) -> dict:
+    """定期或手动从 ERP 按 write_date 增量拉取批次详情及追溯节点。"""
+    return asyncio.run(consume_erp_trace_pull(force=force))
 
 
 @celery.task(name="smart.cleanup")

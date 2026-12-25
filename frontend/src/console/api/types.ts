@@ -162,6 +162,25 @@ export interface ErpSyncItem {
   created_at: string
 }
 
+export interface ErpTraceSyncStatus {
+  configured: boolean
+  enabled: boolean
+  running: boolean
+  cursor?: {
+    updated_after?: string | null
+    after_id?: number | null
+  } | null
+  last_run?: {
+    pages?: number
+    devices_created?: number
+    devices_updated?: number
+    traces_created?: number
+    traces_updated?: number
+    error?: string
+    finished_at?: string
+  } | null
+}
+
 export interface PaginatedResponse<T> {
   items: T[]
   next_cursor: string | null

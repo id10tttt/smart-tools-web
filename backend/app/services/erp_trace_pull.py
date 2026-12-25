@@ -28,6 +28,8 @@ from app.services.erp_auth import (
 ERP_TRACE_SOURCE = "erp_trace"
 ERP_TRACE_CURSOR_KEY = "smart:erp:lot_traces:cursor"
 ERP_TRACE_LOCK_KEY = "smart:erp:lot_traces:lock"
+ERP_TRACE_ENABLED_KEY = "smart:erp:lot_traces:enabled"
+ERP_TRACE_LAST_STATUS_KEY = "smart:erp:lot_traces:last_status"
 ERP_TRACE_LOCK_TTL_SECONDS = 300
 SHANGHAI_TZ = timezone(timedelta(hours=8))
 
@@ -179,6 +181,7 @@ def _fill_fallback_device_fields(device: Device, item: dict[str, Any]) -> None:
     fallbacks = (
         ("product_name", item.get("product_name")),
         ("erp_product_id", item.get("product_id")),
+        ("sku", item.get("default_code")),
         ("marketing_name", device_info.get("product_model")),
         ("storage_label", device_info.get("capacity")),
         ("color", device_info.get("color")),
@@ -187,6 +190,30 @@ def _fill_fallback_device_fields(device: Device, item: dict[str, Any]) -> None:
     for field_name, value in fallbacks:
         if value not in (None, "", False) and not getattr(device, field_name):
             setattr(device, field_name, value)
+
+
+async def _lock_identity_keys(session: AsyncSession, keys: set[tuple[str, str, str]]) -> None:
+    """按固定顺序加 PostgreSQL 事务级咨询锁，与实时上报共用同一锁键防止 IMEI 并发重复建档。
+
+    :param session: 异步数据库会话
+    :param keys: 设备标识键集合
+    """
+    if not keys:
+        return
+    lock_keys = [str(key) for key in keys]
+    await session.execute(
+        text(
+            """
+            SELECT pg_advisory_xact_lock(lock_id)
+            FROM (
+                SELECT DISTINCT hashtextextended(k, 0) AS lock_id
+                FROM unnest(CAST(:keys AS text[])) AS k
+                ORDER BY lock_id
+            ) AS ordered
+            """
+        ),
+        {"keys": lock_keys},
+    )
 
 
 async def ingest_erp_lot_batch(
@@ -237,6 +264,7 @@ async def ingest_erp_lot_batch(
     if not parsed_entries:
         return stats
 
+    await _lock_identity_keys(session, all_identity_keys)
     existing_identifiers = await find_identifiers(session, all_identity_keys)
     identifier_map = {
         (row.namespace, row.identifier_type, row.identifier_value): row
@@ -458,6 +486,87 @@ async def _save_cursor(cache: Optional[Redis], cursor: dict[str, Any]) -> None:
         logger.warning("写入 ERP 追溯同步游标到 Redis 失败", exc_info=True)
 
 
+async def is_erp_trace_sync_enabled(settings: ServiceSettings, cache: Optional[Redis]) -> bool:
+    """读取页面动态开关状态，Redis 未设置时回退到配置默认值。
+
+    :param settings: 服务配置
+    :param cache: Redis 客户端或 None
+    :return: 是否开启自动同步
+    """
+    if cache is not None:
+        try:
+            raw = await cache.get(ERP_TRACE_ENABLED_KEY)
+            if raw is not None:
+                return str(raw).strip().lower() in ("1", "true", "yes", "on")
+        except RedisError:
+            pass
+    return bool(settings.ERP_TRACE_PULL_ENABLED)
+
+
+async def set_erp_trace_sync_enabled(cache: Optional[Redis], enabled: bool) -> bool:
+    """将页面切换的自动同步开关状态写入 Redis。
+
+    :param cache: Redis 客户端
+    :param enabled: 是否启用自动同步
+    :return: 写入后的开关状态
+    :raises RuntimeError: Redis 未配置或不可用时抛出
+    """
+    if cache is None:
+        raise RuntimeError("Redis 不可用，无法保存同步开关状态")
+    try:
+        await cache.set(ERP_TRACE_ENABLED_KEY, "1" if enabled else "0")
+    except RedisError as exc:
+        raise RuntimeError(f"保存同步开关状态失败: {exc}") from exc
+    return enabled
+
+
+async def _save_last_status(cache: Optional[Redis], status_data: dict[str, Any]) -> None:
+    """记录最近一次同步任务执行摘要，供控制台页面展示。
+
+    :param cache: Redis 客户端或 None
+    :param status_data: 摘要字典
+    """
+    if cache is None:
+        return
+    try:
+        await cache.set(ERP_TRACE_LAST_STATUS_KEY, json.dumps(status_data, ensure_ascii=False))
+    except RedisError:
+        pass
+
+
+async def get_erp_trace_sync_status(
+    session: AsyncSession,
+    settings: ServiceSettings,
+    cache: Optional[Redis],
+) -> dict[str, Any]:
+    """查询 ERP 追溯同步开关、运行态、当前游标与最近一次执行摘要。
+
+    :param session: 异步数据库会话
+    :param settings: 服务配置
+    :param cache: Redis 客户端或 None
+    :return: 状态响应字典
+    """
+    enabled = await is_erp_trace_sync_enabled(settings, cache)
+    running = False
+    last_run = None
+    if cache is not None:
+        try:
+            running = bool(await cache.exists(ERP_TRACE_LOCK_KEY))
+            raw_last = await cache.get(ERP_TRACE_LAST_STATUS_KEY)
+            if raw_last:
+                last_run = json.loads(raw_last)
+        except (RedisError, ValueError):
+            pass
+    cursor = await _load_cursor(session, cache)
+    return {
+        "configured": settings.erp_sync_enabled,
+        "enabled": enabled,
+        "running": running,
+        "cursor": cursor,
+        "last_run": last_run,
+    }
+
+
 async def _fetch_erp_traces_page(
     client: httpx.AsyncClient,
     settings: ServiceSettings,
@@ -514,6 +623,7 @@ async def pull_erp_lot_traces(
     cache: Optional[Redis] = None,
     http_client: Optional[httpx.AsyncClient] = None,
     catalog: Optional[dict[str, Any]] = None,
+    force: bool = False,
 ) -> dict[str, Any]:
     """按 (write_date, id) 复合游标从 ERP 批量拉取并幂等入库。
 
@@ -522,9 +632,12 @@ async def pull_erp_lot_traces(
     :param cache: 可选 Redis 客户端（用于 Token 缓存、分布式锁与游标持久化）
     :param http_client: 可选外部注入的 httpx.AsyncClient（便于单测）
     :param catalog: 可选商品字典
+    :param force: 是否忽略自动开关强制执行一次（用于页面手动触发）
     :return: 本轮同步汇总字典
     """
-    if not settings.erp_trace_pull_enabled:
+    if not settings.erp_sync_enabled:
+        return {"skipped": True, "reason": "erp_not_configured"}
+    if not force and not await is_erp_trace_sync_enabled(settings, cache):
         return {"skipped": True, "reason": "disabled"}
 
     lock_token = str(uuid4())
@@ -593,10 +706,14 @@ async def pull_erp_lot_traces(
                 break
 
         summary["cursor"] = cursor
+        summary["finished_at"] = datetime.now(UTC).isoformat()
+        await _save_last_status(cache, summary)
         return summary
     except (ErpAuthError, httpx.HTTPError, RuntimeError) as exc:
         logger.warning("ERP 追溯拉取任务失败: %s", exc)
         summary["error"] = str(exc)
+        summary["finished_at"] = datetime.now(UTC).isoformat()
+        await _save_last_status(cache, summary)
         return summary
     finally:
         if owns_client:
