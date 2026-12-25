@@ -493,6 +493,7 @@ async def _load_cursor(session: AsyncSession, cache: Optional[Redis]) -> dict[st
             pass
 
     # Redis 丢失或首次启动时，从已落库的 erp_trace 快照尝试恢复最大 lot_id
+    # 只读查询结束后立即 rollback 释放隐式事务，避免后续 async with session.begin() 报 InvalidRequestError
     row = (
         await session.execute(
             text(
@@ -507,6 +508,8 @@ async def _load_cursor(session: AsyncSession, cache: Optional[Redis]) -> dict[st
             {"src": ERP_TRACE_SOURCE},
         )
     ).first()
+    if session.in_transaction():
+        await session.rollback()
     if row and row.lot_id is not None:
         return {"updated_after": row.wd or None, "after_id": int(row.lot_id)}
     return {"updated_after": None, "after_id": None}
@@ -727,6 +730,8 @@ async def pull_erp_lot_traces(
             if not items:
                 break
 
+            if session.in_transaction():
+                await session.rollback()
             async with session.begin():
                 page_stats = await ingest_erp_lot_batch(session, items, catalog=catalog)
 
@@ -757,9 +762,11 @@ async def pull_erp_lot_traces(
         summary["finished_at"] = datetime.now(UTC).isoformat()
         await _save_last_status(cache, summary)
         return summary
-    except (ErpAuthError, httpx.HTTPError, RuntimeError) as exc:
-        logger.warning("ERP 追溯拉取任务失败: %s", exc)
-        summary["error"] = str(exc)
+    except Exception as exc:
+        if session.in_transaction():
+            await session.rollback()
+        logger.exception("ERP 追溯拉取任务失败: %s", exc)
+        summary["error"] = f"{type(exc).__name__}: {exc}"[:300]
         summary["finished_at"] = datetime.now(UTC).isoformat()
         await _save_last_status(cache, summary)
         return summary

@@ -88,6 +88,15 @@ async def toggle_erp_trace_sync(body: ErpTraceSyncToggleBody, request: Request, 
         await set_erp_trace_sync_enabled(request.app.state.cache, body.enabled)
     except RuntimeError as exc:
         raise HTTPException(503, str(exc)) from exc
+    if body.enabled and settings.redis_url:
+        try:
+            from app.worker import celery
+
+            await asyncio.to_thread(
+                celery.send_task, "smart.erp_trace_pull", kwargs={"force": False}, queue="erp_sync"
+            )
+        except Exception:
+            pass
     return await get_erp_trace_sync_status(session, settings, request.app.state.cache)
 
 
