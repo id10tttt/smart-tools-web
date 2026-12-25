@@ -53,10 +53,33 @@ export interface DeviceListItem {
 
 export interface TimelineEvent {
   moment: string
-  kind: 'snapshot' | 'inspection' | 'attachment' | 'component'
+  kind: 'snapshot' | 'inspection' | 'attachment' | 'component' | 'erp_trace'
   part: string
   uuid: string
   details: Record<string, unknown>
+}
+
+export interface SnapshotDetail {
+  uuid: string
+  device_id: string
+  source: string
+  event_id: string
+  event_type: string
+  captured_at: string
+  received_at?: string | null
+  payload: Record<string, unknown>
+  mapped_attributes: Record<string, unknown>
+  battery_capacity?: number | null
+  cycle_count?: number | null
+  battery_serial_number?: string | null
+  mlb_serial_number?: string | null
+  front_camera_serial_number?: string | null
+  back_camera_serial_number?: string | null
+  product_version?: string | null
+  activation_state?: string | null
+  oem_status?: string | null
+  mdm_status?: string | null
+  icloud_status?: string | null
 }
 
 export interface DeviceAttachment {

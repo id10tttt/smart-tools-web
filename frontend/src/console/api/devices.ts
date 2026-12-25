@@ -6,6 +6,7 @@ import type {
   DeviceListItem,
   InspectionDetail,
   PaginatedResponse,
+  SnapshotDetail,
   TimelineEvent,
 } from './types'
 
@@ -60,6 +61,10 @@ export function getDeviceAttachments(
 
 export function getInspectionDetail(uuid: string): Promise<InspectionDetail> {
   return authFetch(`/inspections/${uuid}`)
+}
+
+export function getSnapshotDetail(uuid: string): Promise<SnapshotDetail> {
+  return authFetch(`/device-snapshots/${uuid}`)
 }
 
 export async function downloadInspectionJson(
