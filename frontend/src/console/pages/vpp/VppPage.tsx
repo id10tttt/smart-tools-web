@@ -91,10 +91,10 @@ export function VppPage() {
     setRefreshSignal((s) => s + 1)
   }
 
-  const handleSync = async (adoptExisting: boolean) => {
+  const handleSync = async () => {
     setSyncing(true)
     try {
-      const res = await syncVppLocation(adoptExisting)
+      const res = await syncVppLocation(false)
       message.success(
         `同步完成：共 ${res.assets_total} 个可分配应用（新增 ${res.created}，更新 ${res.updated}）`
       )
@@ -151,7 +151,7 @@ export function VppPage() {
         autoRefresh={autoRefresh}
         onAutoRefreshChange={setAutoRefresh}
         onRefresh={handleManualRefresh}
-        onSync={(adopt) => void handleSync(adopt)}
+        onSync={() => void handleSync()}
         onOpenAssignModal={() => {
           if (assignableApps.length === 1) {
             assignForm.setFieldValue('app_id', assignableApps[0].id)
@@ -233,7 +233,7 @@ export function VppPage() {
               placeholder="选择已同步且可分配的应用"
               options={assignableApps.map((a) => ({
                 value: a.id,
-                label: `${a.name}（可用 ${a.available_count}）`,
+                label: a.available_count > 0 ? `${a.name}（可用 ${a.available_count}）` : a.name,
               }))}
             />
           </Form.Item>

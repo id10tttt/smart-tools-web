@@ -2,7 +2,6 @@ import {
   Alert,
   Badge,
   Button,
-  Dropdown,
   Flex,
   Space,
   Switch,
@@ -15,7 +14,6 @@ import {
   ApiOutlined,
   AppleOutlined,
   CloudSyncOutlined,
-  DownOutlined,
   PlusOutlined,
   ReloadOutlined,
   SafetyCertificateOutlined,
@@ -33,7 +31,7 @@ interface VppHeaderStripProps {
   autoRefresh: boolean
   onAutoRefreshChange: (next: boolean) => void
   onRefresh: () => void
-  onSync: (adoptExisting: boolean) => void
+  onSync: () => void
   onOpenAssignModal: () => void
 }
 
@@ -195,32 +193,16 @@ export function VppHeaderStrip({
               手动分配
             </Button>
 
-            <Space.Compact size="small">
-              <Button
-                type="primary"
-                icon={<CloudSyncOutlined />}
-                loading={syncing}
-                disabled={!overview?.vpp_enabled}
-                onClick={() => onSync(false)}
-              >
-                同步资产
-              </Button>
-              <Dropdown
-                disabled={!overview?.vpp_enabled || syncing}
-                menu={{
-                  items: [
-                    {
-                      key: 'adopt',
-                      label: '接管原服务 ID 并同步（从旧 ERP 迁移）',
-                      onClick: () => onSync(true),
-                    },
-                  ],
-                }}
-                placement="bottomRight"
-              >
-                <Button type="primary" icon={<DownOutlined />} aria-label="更多同步选项" />
-              </Dropdown>
-            </Space.Compact>
+            <Button
+              size="small"
+              type="primary"
+              icon={<CloudSyncOutlined />}
+              loading={syncing}
+              disabled={!overview?.vpp_enabled}
+              onClick={onSync}
+            >
+              同步资产
+            </Button>
 
             <Tooltip title="立即刷新">
               <Button

@@ -51,6 +51,14 @@ const NAV_ITEMS: MenuProps['items'] = [
     label: '设备与 IMEI',
   },
   {
+    key: '/console/vpp',
+    icon: <AppleOutlined />,
+    label: 'Apple VPP',
+  },
+  {
+    type: 'divider',
+  },
+  {
     key: '/console/erp-sync',
     icon: <CloudSyncOutlined />,
     label: 'ERP 同步',
@@ -59,11 +67,6 @@ const NAV_ITEMS: MenuProps['items'] = [
     key: '/console/logs',
     icon: <ApiOutlined />,
     label: '请求日志',
-  },
-  {
-    key: '/console/vpp',
-    icon: <AppleOutlined />,
-    label: 'Apple VPP',
   },
 ]
 

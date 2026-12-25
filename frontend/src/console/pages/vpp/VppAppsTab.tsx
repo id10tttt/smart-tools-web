@@ -116,10 +116,22 @@ export function VppAppsTab({ apps, loading, error, onUpdated }: VppAppsTabProps)
         ),
     },
     {
-      title: '许可配额（已分配 / 总计）',
+      title: '许可使用情况',
       key: 'quota',
       width: 210,
       render: (_, app) => {
+        if (app.available_count === 0) {
+          return (
+            <Space size={6} align="center">
+              <Text className="font-mono" style={{ fontSize: 12 }}>
+                已分配 <Text strong>{app.assigned_count}</Text> 台
+              </Text>
+              <Tag color="blue" variant="filled" style={{ margin: 0, fontSize: 11 }}>
+                不限配额
+              </Tag>
+            </Space>
+          )
+        }
         const total = app.available_count + app.assigned_count
         const percent = total > 0 ? Math.round((app.assigned_count / total) * 100) : 0
         return (
