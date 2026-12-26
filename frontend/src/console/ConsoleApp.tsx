@@ -1,8 +1,12 @@
-import { useEffect, useMemo, type ReactNode } from 'react'
-import { Navigate, Route, Routes } from 'react-router-dom'
+import { useEffect, useMemo, useRef, type ReactNode } from 'react'
+import { Navigate, Route, Routes, useLocation, useNavigate } from 'react-router-dom'
 import { App as AntdApp, ConfigProvider } from 'antd'
 import zhCN from 'antd/locale/zh_CN'
-import { getStoredToken } from './api/session'
+import {
+  CONSOLE_TOKEN_KEY,
+  getStoredToken,
+  subscribeConsoleSessionExpired,
+} from './api/session'
 import { ConsoleLayout } from './components/ConsoleLayout'
 import {
   useConsoleTheme,
@@ -39,8 +43,49 @@ function RequireConsoleAuth({
 }
 
 export default function ConsoleApp() {
+  const navigate = useNavigate()
+  const location = useLocation()
+  const locationRef = useRef(location)
+  const redirectingRef = useRef(false)
   const { preference, setPreference, resolvedTheme } = useConsoleTheme()
   const themeConfig = useMemo(() => createConsoleTheme(resolvedTheme), [resolvedTheme])
+
+  useEffect(() => {
+    locationRef.current = location
+    if (location.pathname === '/console/login') {
+      redirectingRef.current = false
+    }
+  }, [location])
+
+  useEffect(() => {
+    const redirectToLogin = (expired: boolean) => {
+      if (locationRef.current.pathname === '/console/login' || redirectingRef.current) {
+        return
+      }
+      redirectingRef.current = true
+      const from = `${locationRef.current.pathname}${locationRef.current.search}`
+      navigate('/console/login', {
+        replace: true,
+        state: expired ? { expired: true, from } : { from },
+      })
+    }
+
+    const unsubscribe = subscribeConsoleSessionExpired(() => {
+      redirectToLogin(true)
+    })
+
+    const handleStorage = (e: StorageEvent) => {
+      if (e.key === CONSOLE_TOKEN_KEY && !e.newValue) {
+        redirectToLogin(false)
+      }
+    }
+
+    window.addEventListener('storage', handleStorage)
+    return () => {
+      unsubscribe()
+      window.removeEventListener('storage', handleStorage)
+    }
+  }, [navigate])
 
   useEffect(() => {
     const root = document.documentElement

@@ -1,5 +1,5 @@
 import { API_BASE, authFetch, ConsoleApiError, encryptedPost, parseErrorMessage } from './client'
-import { clearConsoleSession, getStoredToken } from './session'
+import { expireConsoleSession, getStoredToken } from './session'
 import type {
   DeviceAttachment,
   DeviceInspectionSummary,
@@ -93,7 +93,7 @@ export async function downloadInspectionJson(
     headers: token ? { Authorization: `Bearer ${token}` } : {},
   })
   if (resp.status === 401) {
-    clearConsoleSession()
+    expireConsoleSession()
     throw new ConsoleApiError(401, '登录已过期，请重新登录')
   }
   if (!resp.ok) {

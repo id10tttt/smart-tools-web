@@ -14,6 +14,7 @@ import {
   type TableColumnsType,
 } from 'antd'
 import { RollbackOutlined, SearchOutlined } from '@ant-design/icons'
+import { isUnauthorizedError } from '../../api/client'
 import {
   batchRevokeVppLicenses,
   listVppLicenses,
@@ -74,6 +75,7 @@ export function VppLicensesTab({
       setTotal(res.total)
       setSelectedRowKeys([])
     } catch (err) {
+      if (isUnauthorizedError(err)) return
       setError(err instanceof Error ? err.message : '加载设备许可失败')
     } finally {
       setLoading(false)
@@ -104,6 +106,7 @@ export function VppLicensesTab({
       onMutated()
       await load()
     } catch (err) {
+      if (isUnauthorizedError(err)) return
       message.error(err instanceof Error ? err.message : '提交回收失败')
     } finally {
       setRevoking(false)

@@ -20,6 +20,7 @@ import {
   LinkOutlined,
   StopOutlined,
 } from '@ant-design/icons'
+import { isUnauthorizedError } from '../../api/client'
 import { updateVppApp, type VppAppItem } from '../../api/vpp'
 import { DataTableShell } from '../../components/DataTableShell'
 import { formatTime } from '../../utils/format'
@@ -71,6 +72,7 @@ export function VppAppsTab({ apps, loading, error, onUpdated }: VppAppsTabProps)
       setEditing(null)
       onUpdated()
     } catch (err) {
+      if (isUnauthorizedError(err)) return
       message.error(err instanceof Error ? err.message : '保存失败')
     } finally {
       setSaving(false)

@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useLocation, useNavigate } from 'react-router-dom'
 import { Alert, Button, Flex, Form, Input, Segmented, Tooltip, Typography, theme } from 'antd'
 import {
   ArrowLeftOutlined,
@@ -28,18 +28,32 @@ interface ConsoleLoginPageProps {
   onThemePreferenceChange: (next: ConsoleThemePreference) => void
 }
 
+interface LoginRouteState {
+  expired?: boolean
+  from?: string
+}
+
 export function ConsoleLoginPage({
   resolvedTheme,
   themePreference,
   onThemePreferenceChange,
 }: ConsoleLoginPageProps) {
   const navigate = useNavigate()
+  const location = useLocation()
+  const routeState = (location.state as LoginRouteState | null) ?? null
   const { token } = theme.useToken()
   const [submitting, setSubmitting] = useState(false)
+  const [expiredNotice, setExpiredNotice] = useState(Boolean(routeState?.expired))
   const [error, setError] = useState<string | null>(null)
   const [authConfig, setAuthConfig] = useState<ConsoleAuthConfig | null>(null)
   const [turnstileToken, setTurnstileToken] = useState<string | null>(null)
   const [turnstileResetKey, setTurnstileResetKey] = useState(0)
+
+  useEffect(() => {
+    if (routeState?.expired) {
+      setExpiredNotice(true)
+    }
+  }, [routeState?.expired])
 
   useEffect(() => {
     let active = true
@@ -74,9 +88,16 @@ export function ConsoleLoginPage({
     }
     setSubmitting(true)
     setError(null)
+    setExpiredNotice(false)
     try {
       await loginWithErp(values.username, values.password, turnstileToken)
-      navigate('/console/devices', { replace: true })
+      const redirectTarget =
+        routeState?.from &&
+        routeState.from.startsWith('/console/') &&
+        !routeState.from.startsWith('/console/login')
+          ? routeState.from
+          : '/console/devices'
+      navigate(redirectTarget, { replace: true })
     } catch (err) {
       setError(err instanceof ConsoleApiError ? err.message : '登录失败，请检查网络或账号')
       if (turnstileRequired) {
@@ -201,6 +222,15 @@ export function ConsoleLoginPage({
             </Text>
           </div>
         </Flex>
+
+        {expiredNotice && !error && (
+          <Alert
+            type="warning"
+            showIcon
+            title="登录已过期，请重新登录"
+            style={{ marginBottom: 20, borderRadius: 12 }}
+          />
+        )}
 
         {error && (
           <Alert

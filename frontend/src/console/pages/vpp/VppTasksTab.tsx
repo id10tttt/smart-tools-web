@@ -12,6 +12,7 @@ import {
   type TableColumnsType,
 } from 'antd'
 import { SearchOutlined, SyncOutlined } from '@ant-design/icons'
+import { isUnauthorizedError } from '../../api/client'
 import {
   listVppTasks,
   retryVppTask,
@@ -68,6 +69,7 @@ export function VppTasksTab({ appsById, refreshSignal, onMutated }: VppTasksTabP
       setItems(res.items)
       setTotal(res.total)
     } catch (err) {
+      if (isUnauthorizedError(err)) return
       setError(err instanceof Error ? err.message : '加载任务列表失败')
     } finally {
       setLoading(false)
@@ -86,6 +88,7 @@ export function VppTasksTab({ appsById, refreshSignal, onMutated }: VppTasksTabP
       onMutated()
       await load()
     } catch (err) {
+      if (isUnauthorizedError(err)) return
       message.error(err instanceof Error ? err.message : '重试失败')
     } finally {
       setRetryingId(null)

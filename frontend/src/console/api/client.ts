@@ -1,5 +1,5 @@
 import { encryptRsaMessage } from '../../utils/rsaEncrypt'
-import { clearConsoleSession, getStoredToken } from './session'
+import { expireConsoleSession, getStoredToken } from './session'
 
 export const API_BASE = '/internal-api'
 
@@ -11,6 +11,10 @@ export class ConsoleApiError extends Error {
     super(message)
     this.status = status
   }
+}
+
+export function isUnauthorizedError(err: unknown): boolean {
+  return err instanceof ConsoleApiError && err.status === 401
 }
 
 async function getBackendRsaPublicKey(forceRefresh = false): Promise<string> {
@@ -48,7 +52,7 @@ export async function authFetch<T>(path: string, init: RequestInit = {}): Promis
   }
   const resp = await fetch(`${API_BASE}${path}`, { ...init, headers })
   if (resp.status === 401) {
-    clearConsoleSession()
+    expireConsoleSession()
     throw new ConsoleApiError(401, '登录已过期，请重新登录')
   }
   if (!resp.ok) {
@@ -95,7 +99,7 @@ export async function encryptedPost<T>(
   }
 
   if (resp.status === 401 && withAuth) {
-    clearConsoleSession()
+    expireConsoleSession()
     throw new ConsoleApiError(401, '登录已过期，请重新登录')
   }
   if (!resp.ok) {

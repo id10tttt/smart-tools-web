@@ -18,6 +18,7 @@ import {
   ReloadOutlined,
   RightOutlined,
 } from '@ant-design/icons'
+import { isUnauthorizedError } from '../../api/client'
 import {
   getErpTraceSyncStatus,
   toggleErpTraceSync,
@@ -74,6 +75,7 @@ export function DevicesPage() {
       setSyncStatus(data)
       message.success(checked ? '已开启 ERP 追溯自动同步' : '已暂停 ERP 追溯自动同步')
     } catch (err) {
+      if (isUnauthorizedError(err)) return
       message.error(err instanceof Error ? err.message : '切换同步开关失败')
     } finally {
       setTogglingSync(false)
@@ -87,6 +89,7 @@ export function DevicesPage() {
       setSyncStatus(data)
       message.success('已触发 ERP 追溯同步任务')
     } catch (err) {
+      if (isUnauthorizedError(err)) return
       message.error(err instanceof Error ? err.message : '触发同步失败')
     } finally {
       setTriggeringSync(false)

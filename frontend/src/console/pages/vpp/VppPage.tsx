@@ -13,6 +13,7 @@ import {
   SafetyCertificateOutlined,
   UnorderedListOutlined,
 } from '@ant-design/icons'
+import { isUnauthorizedError } from '../../api/client'
 import {
   createVppAssignTask,
   getVppLocationOverview,
@@ -64,6 +65,7 @@ export function VppPage() {
       setOverview(ov)
       setApps(appRes.items)
     } catch (err) {
+      if (isUnauthorizedError(err)) return
       setAppsError(err instanceof Error ? err.message : '加载 VPP 配置失败')
     } finally {
       setLoading(false)
@@ -100,6 +102,7 @@ export function VppPage() {
       )
       handleManualRefresh()
     } catch (err) {
+      if (isUnauthorizedError(err)) return
       message.error(err instanceof Error ? err.message : '同步 Apple 资产失败')
     } finally {
       setSyncing(false)
@@ -127,6 +130,7 @@ export function VppPage() {
       setActiveTab('tasks')
       handleManualRefresh()
     } catch (err) {
+      if (isUnauthorizedError(err)) return
       message.error(err instanceof Error ? err.message : '提交分配任务失败')
     } finally {
       setAssignSubmitting(false)
