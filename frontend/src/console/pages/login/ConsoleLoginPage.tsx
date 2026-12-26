@@ -15,7 +15,7 @@ import { BrandLogo } from '../../components/BrandLogo'
 import { TurnstileWidget } from '../../components/TurnstileWidget'
 import type { ConsoleThemePreference } from '../../hooks/useSystemTheme'
 
-const { Title, Text } = Typography
+const { Title } = Typography
 
 interface LoginFormValues {
   username: string
@@ -196,31 +196,18 @@ export function ConsoleLoginPage({
       >
         <Flex vertical align="center" gap={12} style={{ marginBottom: 28, textAlign: 'center' }}>
           <BrandLogo collapsed size={52} />
-          <div>
-            <Title
-              level={3}
-              style={{
-                margin: 0,
-                fontSize: 23,
-                fontWeight: 600,
-                letterSpacing: '-0.025em',
-                color: token.colorText,
-              }}
-            >
-              Smart Tools
-            </Title>
-            <Text
-              type="secondary"
-              style={{
-                display: 'block',
-                marginTop: 4,
-                fontSize: 13,
-                letterSpacing: '-0.005em',
-              }}
-            >
-              内部设备档案、质检与 Apple VPP 控制台
-            </Text>
-          </div>
+          <Title
+            level={3}
+            style={{
+              margin: 0,
+              fontSize: 23,
+              fontWeight: 600,
+              letterSpacing: '-0.025em',
+              color: token.colorText,
+            }}
+          >
+            Smart Tools
+          </Title>
         </Flex>
 
         {expiredNotice && !error && (
@@ -306,7 +293,7 @@ export function ConsoleLoginPage({
                 letterSpacing: '-0.01em',
               }}
             >
-              登录控制台
+              登录
             </Button>
           </Form.Item>
         </Form>
