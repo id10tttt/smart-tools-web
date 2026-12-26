@@ -101,7 +101,7 @@ export function VppLicensesTab({
         const res = await batchRevokeVppLicenses(appId, serials)
         submitted += res.count
       }
-      message.success(`已提交 ${submitted} 台设备的批量回收任务，Worker 将合并调用 Apple 回收`)
+      message.success(`已提交 ${submitted} 台设备的回收任务`)
       setSelectedRowKeys([])
       onMutated()
       await load()
@@ -219,7 +219,7 @@ export function VppLicensesTab({
         return canRevoke ? (
           <Popconfirm
             title={`确认回收设备 ${row.serial_number} 的许可？`}
-            description="回收不会卸载手机上的 App，仅释放 Apple Business 许可配额。"
+            description="仅释放许可配额，不会卸载设备上的 App"
             okText="确认回收"
             cancelText="取消"
             onConfirm={() => void submitRevokeForRows([row])}
@@ -270,7 +270,6 @@ export function VppLicensesTab({
             {selectedRows.length > 0 && (
               <Popconfirm
                 title={`确认批量回收选中的 ${selectedRows.length} 台设备许可？`}
-                description="后台将按应用自动合并，单次请求最多 100 台提交给 Apple。"
                 okText="批量回收"
                 cancelText="取消"
                 onConfirm={() => void submitRevokeForRows(selectedRows)}

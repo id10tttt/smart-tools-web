@@ -6,7 +6,6 @@ import {
   Modal,
   Segmented,
   Select,
-  Typography,
 } from 'antd'
 import {
   AppstoreOutlined,
@@ -26,8 +25,6 @@ import { VppAppsTab } from './VppAppsTab'
 import { VppHeaderStrip } from './VppHeaderStrip'
 import { VppLicensesTab } from './VppLicensesTab'
 import { VppTasksTab } from './VppTasksTab'
-
-const { Text } = Typography
 
 type VppTabKey = 'tasks' | 'licenses' | 'apps'
 
@@ -124,7 +121,7 @@ export function VppPage() {
         request_key: reqKey,
         station_id: 'console-manual',
       })
-      message.success(`已提交异步分配任务（${task.serial_number}），等待 Apple Webhook 确认`)
+      message.success(`已提交分配任务（${task.serial_number}）`)
       setAssignModalOpen(false)
       assignForm.resetFields()
       setActiveTab('tasks')
@@ -215,18 +212,15 @@ export function VppPage() {
       </div>
 
       <Modal
-        title="手动分配 Apple 设备许可"
+        title="分配设备许可"
         open={assignModalOpen}
         onCancel={() => setAssignModalOpen(false)}
         onOk={() => void handleAssignSubmit()}
         confirmLoading={assignSubmitting}
-        okText="提交异步分配"
+        okText="提交"
         cancelText="取消"
         destroyOnClose
       >
-        <Text type="secondary" style={{ display: 'block', marginBottom: 14, fontSize: 13 }}>
-          任务会立即入队并由后台 Celery 异步调用 Apple，结果通过 Webhook 实时回写并经 Apple 核实。
-        </Text>
         <Form form={assignForm} layout="vertical" requiredMark="optional">
           <Form.Item
             name="app_id"
@@ -234,7 +228,7 @@ export function VppPage() {
             rules={[{ required: true, message: '请选择要分配的应用' }]}
           >
             <Select
-              placeholder="选择已同步且可分配的应用"
+              placeholder="选择应用"
               options={assignableApps.map((a) => ({
                 value: a.id,
                 label: a.available_count > 0 ? `${a.name}（可用 ${a.available_count}）` : a.name,

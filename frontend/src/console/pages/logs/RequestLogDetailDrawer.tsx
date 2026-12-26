@@ -286,7 +286,7 @@ export function RequestLogDetailDrawer({ log, onClose }: RequestLogDetailDrawerP
               >
                 <Empty
                   image={Empty.PRESENTED_IMAGE_SIMPLE}
-                  description="该请求无请求体内容（敏感字段如密码/令牌已自动脱敏）"
+                  description="无请求体"
                 />
               </div>
             )}

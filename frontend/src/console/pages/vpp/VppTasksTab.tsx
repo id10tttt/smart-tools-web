@@ -84,7 +84,7 @@ export function VppTasksTab({ appsById, refreshSignal, onMutated }: VppTasksTabP
     setRetryingId(taskId)
     try {
       await retryVppTask(taskId)
-      message.success('已重新入队，正在推进 Apple 许可')
+      message.success('已重新提交')
       onMutated()
       await load()
     } catch (err) {

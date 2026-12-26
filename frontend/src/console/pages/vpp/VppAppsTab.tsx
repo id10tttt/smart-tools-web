@@ -305,8 +305,8 @@ export function VppAppsTab({ apps, loading, error, onUpdated }: VppAppsTabProps)
             label="正式包清单或下载地址（HTTPS）"
             extra={
               isManifest
-                ? '已识别为 .json 清单模式：版本号和 SHA-256 将由桌面端提交任务快照时自动锁定。'
-                : '支持 .json 清单 URL，或直接填写 .ipa/.zip 的 HTTPS 下载链接。'
+                ? '清单模式：版本号和 SHA-256 自动解析'
+                : '支持 .json 清单或 .ipa / .zip 链接'
             }
             rules={[
               {
@@ -343,7 +343,7 @@ export function VppAppsTab({ apps, loading, error, onUpdated }: VppAppsTabProps)
                   },
                 ]}
               >
-                <Input className="font-mono" placeholder="64 位小写或大写十六进制摘要" />
+                <Input className="font-mono" placeholder="64 位十六进制" />
               </Form.Item>
             </>
           )}
