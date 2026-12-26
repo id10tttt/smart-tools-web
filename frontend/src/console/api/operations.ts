@@ -4,6 +4,7 @@ import type {
   PaginatedResponse,
   RequestLogDetail,
   RequestLogItem,
+  WorkerLogsResponse,
 } from './types'
 
 export function listErpSync(status = 'all', limit = 80, page = 1): Promise<ErpSyncOverview> {
@@ -40,4 +41,19 @@ export function listRequestLogs(params: {
 
 export function getRequestLogDetail(logId: number): Promise<RequestLogDetail> {
   return authFetch(`/operations/request-logs/${logId}`)
+}
+
+export function listWorkerLogs(params: {
+  level?: string
+  source?: string
+  q?: string
+  limit?: number
+}): Promise<WorkerLogsResponse> {
+  const sp = new URLSearchParams()
+  if (params.level) sp.set('level', params.level)
+  if (params.source) sp.set('source', params.source)
+  if (params.q) sp.set('q', params.q)
+  if (params.limit) sp.set('limit', String(params.limit))
+  const suffix = sp.toString() ? `?${sp.toString()}` : ''
+  return authFetch<WorkerLogsResponse>(`/operations/worker-logs${suffix}`)
 }

@@ -17,6 +17,7 @@ import { DevicesPage } from './pages/devices/DevicesPage'
 import { ErpSyncPage } from './pages/erp-sync/ErpSyncPage'
 import { ConsoleLoginPage } from './pages/login/ConsoleLoginPage'
 import { RequestLogsPage } from './pages/logs/RequestLogsPage'
+import { WorkerLogsPage } from './pages/logs/WorkerLogsPage'
 import { VppPage } from './pages/vpp/VppPage'
 import { createConsoleTheme } from './theme/consoleTheme'
 
@@ -154,6 +155,17 @@ export default function ConsoleApp() {
                 onThemePreferenceChange={setPreference}
               >
                 <RequestLogsPage />
+              </RequireConsoleAuth>
+            }
+          />
+          <Route
+            path="/worker-logs"
+            element={
+              <RequireConsoleAuth
+                themePreference={preference}
+                onThemePreferenceChange={setPreference}
+              >
+                <WorkerLogsPage />
               </RequireConsoleAuth>
             }
           />

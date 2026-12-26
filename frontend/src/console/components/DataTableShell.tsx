@@ -9,8 +9,8 @@ interface DataTableShellProps {
   error?: string | null
   /** 表格区域渲染函数：接收由 ResizeObserver 实时测量的表体可用高度 bodyHeight（用于 AntD scroll.y 冻结表头） */
   children: (bodyHeight: number) => ReactNode
-  /** 底部固定分页栏参数 */
-  pagination: TablePaginationBarProps
+  /** 底部固定分页栏参数（可选） */
+  pagination?: TablePaginationBarProps
   /** 表头预估高度（默认 small=39px / middle=47px） */
   headerHeight?: number
 }
@@ -95,9 +95,11 @@ export function DataTableShell({
         {children(bodyHeight)}
       </div>
 
-      <div style={{ flexShrink: 0 }}>
-        <TablePaginationBar {...pagination} />
-      </div>
+      {pagination && (
+        <div style={{ flexShrink: 0 }}>
+          <TablePaginationBar {...pagination} />
+        </div>
+      )}
     </div>
   )
 }

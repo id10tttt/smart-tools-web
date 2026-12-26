@@ -3,6 +3,7 @@
 import asyncio
 
 from celery import Celery
+from celery.signals import after_setup_logger, after_setup_task_logger
 import httpx
 from redis.asyncio import Redis
 
@@ -19,6 +20,7 @@ from app.services.vpp_service import (
     process_single_task,
     sync_location_and_assets,
 )
+from app.services.worker_log import attach_redis_log_handler, silence_noisy_celery_loggers
 
 settings = ServiceSettings()
 if not settings.redis_url:
@@ -47,6 +49,18 @@ celery.conf.update(
         "vpp_expire": {"task": "smart.vpp.expire", "schedule": 300.0, "options": {"expires": 240, "queue": "vpp"}},
     },
 )
+
+
+@after_setup_logger.connect
+def _setup_worker_root_logger(**_kwargs) -> None:
+    """Celery 初始化根 logger 后挂载 Redis Stream 采集器并压低高频调度噪音。"""
+    attach_redis_log_handler(settings.redis_url)
+
+
+@after_setup_task_logger.connect
+def _setup_worker_task_logger(**_kwargs) -> None:
+    """确保 task logger 初始化后仍保持高频调度噪音为 WARNING。"""
+    silence_noisy_celery_loggers()
 
 
 def _worker_session_factory():

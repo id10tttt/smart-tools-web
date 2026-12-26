@@ -220,3 +220,21 @@ export interface RequestLogItem {
 export interface RequestLogDetail extends RequestLogItem {
   request_body?: string | null
 }
+
+export interface WorkerLogItem {
+  id: string
+  ts: string
+  level: string
+  source: string
+  logger: string
+  task?: string | null
+  pid?: string | null
+  message: string
+  exc?: string | null
+}
+
+export interface WorkerLogsResponse {
+  items: WorkerLogItem[]
+  total_buffered: number
+  redis_available: boolean
+}

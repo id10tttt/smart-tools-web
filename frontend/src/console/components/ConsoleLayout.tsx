@@ -20,6 +20,7 @@ import {
   ApiOutlined,
   AppleOutlined,
   CloudSyncOutlined,
+  CodeOutlined,
   DesktopOutlined,
   HomeOutlined,
   LogoutOutlined,
@@ -68,6 +69,11 @@ const NAV_ITEMS: MenuProps['items'] = [
     icon: <ApiOutlined />,
     label: '请求日志',
   },
+  {
+    key: '/console/worker-logs',
+    icon: <CodeOutlined />,
+    label: 'Worker 日志',
+  },
 ]
 
 function resolveRouteMeta(pathname: string): {
@@ -83,6 +89,9 @@ function resolveRouteMeta(pathname: string): {
   }
   if (pathname.startsWith('/console/logs')) {
     return { key: '/console/logs', crumbs: [{ title: '请求日志' }], isListWorkspace: true }
+  }
+  if (pathname.startsWith('/console/worker-logs')) {
+    return { key: '/console/worker-logs', crumbs: [{ title: 'Worker 日志' }], isListWorkspace: true }
   }
   if (pathname.startsWith('/console/devices/')) {
     return {

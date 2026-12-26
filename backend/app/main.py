@@ -54,7 +54,11 @@ logger = logging.getLogger("uvicorn.error")
 ATTACHMENT_UPLOAD_PATH = f"{API_V1_STR}/attachments"
 VPP_WEBHOOK_PATH = f"{API_V1_STR}/vpp/webhook"
 MAX_CLOCK_SKEW_MS = 10 * 60 * 1000
-SKIP_AUDIT_PATHS = ("/health/", f"{API_V1_STR}/operations/request-logs")
+SKIP_AUDIT_PATHS = (
+    "/health/",
+    f"{API_V1_STR}/operations/request-logs",
+    f"{API_V1_STR}/operations/worker-logs",
+)
 
 
 def _request_id(request: Request) -> str:

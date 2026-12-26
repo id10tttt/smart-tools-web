@@ -3,13 +3,14 @@
 from typing import Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Query, Request
 
 from app.api.deps import DEFAULT_LIMIT, DEFAULT_PAGE, Limit, Page, SessionDep, require_reader
 from app.api.routes import attachment, auth, client, device, device_inspection, device_snapshot, vpp
 from app.services.device_query import backlog
 from app.services.erp_sync import erp_sync_overview, retry_erp_sync
 from app.services.request_log import get_request_log, list_request_logs
+from app.services.worker_log import list_worker_logs
 
 api_router = APIRouter()
 api_router.include_router(auth.router)
@@ -81,3 +82,16 @@ async def request_log_detail(log_id: int, request: Request, session: SessionDep)
     if log_buffer is not None:
         await log_buffer.flush(max_batches=2)
     return await get_request_log(session, log_id)
+
+
+@api_router.get("/operations/worker-logs", dependencies=[Depends(require_reader)])
+async def worker_logs(
+    request: Request,
+    level: Optional[str] = None,
+    source: Optional[str] = None,
+    q: Optional[str] = None,
+    limit: int = Query(default=100, ge=1, le=500),
+):
+    """按时间倒序读取 Redis Stream 中缓存的 Celery Worker / Beat 日志。"""
+    cache = getattr(request.app.state, "cache", None)
+    return await list_worker_logs(cache, level=level, source=source, q=q, limit=limit)
