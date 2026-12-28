@@ -3,6 +3,7 @@ import {
   Button,
   Divider,
   Flex,
+  Grid,
   Space,
   Switch,
   Tooltip,
@@ -49,6 +50,8 @@ export function VppHeaderStrip({
   onOpenAssignModal,
 }: VppHeaderStripProps) {
   const { token } = theme.useToken()
+  const screens = Grid.useBreakpoint()
+  const isMobile = !screens.md
   const isDark = token.colorBgLayout === '#000000'
   const loc = overview?.location
   const counts = overview?.task_counts ?? {}
@@ -99,7 +102,7 @@ export function VppHeaderStrip({
           background: token.colorBgContainer,
           border: `1px solid ${token.colorBorderSecondary}`,
           borderRadius: token.borderRadiusLG,
-          padding: '14px 18px',
+          padding: isMobile ? '12px 14px' : '14px 18px',
         }}
       >
         <Flex justify="space-between" align="center" wrap="wrap" gap={16}>
@@ -276,9 +279,9 @@ export function VppHeaderStrip({
               </Space>
             </Flex>
 
-            <Divider type="vertical" style={{ margin: 0, height: 20 }} />
+            {!isMobile && <Divider type="vertical" style={{ margin: 0, height: 20 }} />}
 
-            <Space size={8} align="center">
+            <Space size={8} wrap align="center">
               <Tooltip title="每 5 秒自动刷新任务与许可状态">
                 <Space size={5} align="center">
                   <Text type="secondary" style={{ fontSize: 12 }}>

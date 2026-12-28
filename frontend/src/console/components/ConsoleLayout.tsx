@@ -21,6 +21,7 @@ import {
   AppleOutlined,
   CloudSyncOutlined,
   CodeOutlined,
+  DashboardOutlined,
   DesktopOutlined,
   HomeOutlined,
   LogoutOutlined,
@@ -46,6 +47,11 @@ interface ConsoleLayoutProps {
 }
 
 const NAV_ITEMS: MenuProps['items'] = [
+  {
+    key: '/console/dashboard',
+    icon: <DashboardOutlined />,
+    label: 'Dashboard',
+  },
   {
     key: '/console/devices',
     icon: <MobileOutlined />,
@@ -81,8 +87,11 @@ function resolveRouteMeta(pathname: string): {
   crumbs: Array<{ title: string; path?: string }>
   isListWorkspace: boolean
 } {
+  if (pathname.startsWith('/console/dashboard')) {
+    return { key: '/console/dashboard', crumbs: [{ title: 'Dashboard' }], isListWorkspace: false }
+  }
   if (pathname.startsWith('/console/vpp')) {
-    return { key: '/console/vpp', crumbs: [{ title: 'Apple VPP 分发' }], isListWorkspace: true }
+    return { key: '/console/vpp', crumbs: [{ title: 'Apple VPP' }], isListWorkspace: true }
   }
   if (pathname.startsWith('/console/erp-sync')) {
     return { key: '/console/erp-sync', crumbs: [{ title: 'ERP 同步' }], isListWorkspace: true }
@@ -106,6 +115,13 @@ function resolveRouteMeta(pathname: string): {
   return { key: '/console/devices', crumbs: [{ title: '设备与 IMEI' }], isListWorkspace: true }
 }
 
+const THEME_CYCLE: ConsoleThemePreference[] = ['light', 'dark', 'auto']
+const THEME_META: Record<ConsoleThemePreference, { label: string; icon: ReactNode }> = {
+  light: { label: '亮色模式（点击切换）', icon: <SunOutlined /> },
+  dark: { label: '暗色模式（点击切换）', icon: <MoonOutlined /> },
+  auto: { label: '跟随系统（点击切换）', icon: <DesktopOutlined /> },
+}
+
 export function ConsoleLayout({
   children,
   themePreference,
@@ -121,8 +137,11 @@ export function ConsoleLayout({
   const [mobileOpen, setMobileOpen] = useState(false)
 
   const isDesktop = Boolean(screens.lg)
+  const isCompactMobile = !screens.sm
   const { key: selectedKey, crumbs, isListWorkspace } = resolveRouteMeta(location.pathname)
+  const lockViewport = isDesktop && isListWorkspace
   const displayName = user?.name || user?.username || '管理员'
+  const mobileTitle = crumbs[crumbs.length - 1]?.title || 'Smart Tools'
 
   const handleLogout = () => {
     clearConsoleSession()
@@ -134,7 +153,27 @@ export function ConsoleLayout({
     setMobileOpen(false)
   }
 
+  const cycleTheme = () => {
+    const idx = THEME_CYCLE.indexOf(themePreference)
+    const next = THEME_CYCLE[(idx + 1) % THEME_CYCLE.length]
+    onThemePreferenceChange(next)
+  }
+
   const userMenuItems: MenuProps['items'] = [
+    ...(isCompactMobile
+      ? [
+          {
+            key: 'whoami',
+            disabled: true,
+            label: (
+              <Text strong style={{ fontSize: 13 }}>
+                {displayName}
+              </Text>
+            ),
+          },
+          { type: 'divider' as const },
+        ]
+      : []),
     {
       key: 'home',
       icon: <HomeOutlined />,
@@ -169,7 +208,11 @@ export function ConsoleLayout({
   return (
     <Layout
       className="print:hidden"
-      style={{ minHeight: '100dvh', height: isListWorkspace ? '100dvh' : undefined }}
+      style={{
+        minHeight: '100dvh',
+        height: lockViewport ? '100dvh' : undefined,
+        overflowX: 'clip',
+      }}
     >
       {isDesktop ? (
         <Sider
@@ -202,39 +245,84 @@ export function ConsoleLayout({
           placement="left"
           open={mobileOpen}
           onClose={() => setMobileOpen(false)}
-          size={220}
-          styles={{ body: { padding: 0 } }}
+          size={248}
+          styles={{
+            body: {
+              padding: 0,
+              display: 'flex',
+              flexDirection: 'column',
+              paddingBottom: 'env(safe-area-inset-bottom)',
+            },
+          }}
           closable={false}
         >
           {siderBrand(false)}
-          <Menu
-            mode="inline"
-            selectedKeys={[selectedKey]}
-            items={NAV_ITEMS}
-            onClick={handleMenuClick}
-            style={{ borderInlineEnd: 'none', paddingTop: 10 }}
-          />
+          <div style={{ flex: 1, overflowY: 'auto' }}>
+            <Menu
+              mode="inline"
+              selectedKeys={[selectedKey]}
+              items={NAV_ITEMS}
+              onClick={handleMenuClick}
+              style={{ borderInlineEnd: 'none', paddingTop: 10 }}
+            />
+          </div>
+          <div
+            style={{
+              padding: '12px 16px',
+              borderTop: `1px solid ${token.colorBorderSecondary}`,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 8,
+            }}
+          >
+            <Space size={8} style={{ minWidth: 0 }}>
+              <Avatar
+                size={26}
+                icon={<UserOutlined />}
+                style={{ backgroundColor: token.colorPrimary, flexShrink: 0 }}
+              />
+              <Text ellipsis style={{ fontSize: 13, fontWeight: 500 }}>
+                {displayName}
+              </Text>
+            </Space>
+            <Button
+              type="text"
+              size="small"
+              danger
+              icon={<LogoutOutlined />}
+              aria-label="退出登录"
+              onClick={handleLogout}
+            />
+          </div>
         </Drawer>
       )}
 
-      <Layout style={{ minWidth: 0, height: isListWorkspace ? '100dvh' : undefined, overflow: isListWorkspace ? 'hidden' : undefined }}>
+      <Layout
+        style={{
+          minWidth: 0,
+          height: lockViewport ? '100dvh' : undefined,
+          overflow: lockViewport ? 'hidden' : undefined,
+        }}
+      >
         <Header
           className="console-frosted-header print:hidden"
           style={{
             height: 54,
             lineHeight: '54px',
-            padding: isDesktop ? '0 20px 0 14px' : '0 14px',
+            padding: isDesktop ? '0 20px 0 14px' : '0 10px',
             borderBottom: `1px solid ${token.colorBorderSecondary}`,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
+            gap: 8,
             position: 'sticky',
             top: 0,
-            zIndex: 10,
+            zIndex: 20,
             flexShrink: 0,
           }}
         >
-          <Space size={12} align="center">
+          <div style={{ display: 'flex', alignItems: 'center', gap: isDesktop ? 12 : 6, minWidth: 0, flex: 1 }}>
             {isDesktop ? (
               <Tooltip title={collapsed ? '展开侧边栏' : '收起侧边栏'}>
                 <Button
@@ -250,6 +338,7 @@ export function ConsoleLayout({
                 icon={<MenuOutlined />}
                 aria-label="打开导航"
                 onClick={() => setMobileOpen(true)}
+                style={{ width: 40, height: 40, flexShrink: 0 }}
               />
             )}
 
@@ -271,60 +360,89 @@ export function ConsoleLayout({
                 }))}
               />
             ) : (
-              <BrandLogo size={24} />
+              <div style={{ display: 'flex', alignItems: 'center', gap: 8, minWidth: 0 }}>
+                <BrandLogo collapsed size={24} />
+                <Text
+                  strong
+                  ellipsis
+                  style={{
+                    fontSize: 15,
+                    letterSpacing: '-0.015em',
+                    lineHeight: 1.2,
+                  }}
+                >
+                  {mobileTitle}
+                </Text>
+              </div>
             )}
-          </Space>
+          </div>
 
-          <Space size={10} align="center">
-            <Segmented
-              size="small"
-              aria-label="切换主题模式"
-              value={themePreference}
-              onChange={(val) => onThemePreferenceChange(val as ConsoleThemePreference)}
-              options={[
-                {
-                  value: 'light',
-                  icon: (
-                    <Tooltip title="亮色模式">
-                      <SunOutlined />
-                    </Tooltip>
-                  ),
-                },
-                {
-                  value: 'dark',
-                  icon: (
-                    <Tooltip title="暗色模式">
-                      <MoonOutlined />
-                    </Tooltip>
-                  ),
-                },
-                {
-                  value: 'auto',
-                  icon: (
-                    <Tooltip title="跟随系统 (Auto)">
-                      <DesktopOutlined />
-                    </Tooltip>
-                  ),
-                },
-              ]}
-            />
+          <Space size={isCompactMobile ? 4 : 10} align="center" style={{ flexShrink: 0 }}>
+            {isCompactMobile ? (
+              <Tooltip title={THEME_META[themePreference].label}>
+                <Button
+                  type="text"
+                  icon={THEME_META[themePreference].icon}
+                  aria-label={THEME_META[themePreference].label}
+                  onClick={cycleTheme}
+                  style={{ width: 38, height: 38 }}
+                />
+              </Tooltip>
+            ) : (
+              <Segmented
+                size="small"
+                aria-label="切换主题模式"
+                value={themePreference}
+                onChange={(val) => onThemePreferenceChange(val as ConsoleThemePreference)}
+                options={[
+                  {
+                    value: 'light',
+                    icon: (
+                      <Tooltip title="亮色模式">
+                        <SunOutlined />
+                      </Tooltip>
+                    ),
+                  },
+                  {
+                    value: 'dark',
+                    icon: (
+                      <Tooltip title="暗色模式">
+                        <MoonOutlined />
+                      </Tooltip>
+                    ),
+                  },
+                  {
+                    value: 'auto',
+                    icon: (
+                      <Tooltip title="跟随系统 (Auto)">
+                        <DesktopOutlined />
+                      </Tooltip>
+                    ),
+                  },
+                ]}
+              />
+            )}
 
             <Dropdown menu={{ items: userMenuItems }} placement="bottomRight" trigger={['click']}>
               <Button
                 type="text"
+                aria-label={`账号菜单：${displayName}`}
                 style={{
-                  height: 34,
-                  paddingInline: 10,
+                  height: isCompactMobile ? 38 : 34,
+                  width: isCompactMobile ? 38 : undefined,
+                  paddingInline: isCompactMobile ? 0 : 10,
                   borderRadius: 999,
                 }}
               >
                 <Space size={8}>
                   <Avatar
-                    size={22}
+                    size={isCompactMobile ? 26 : 22}
                     icon={<UserOutlined />}
                     style={{ backgroundColor: token.colorPrimary }}
                   />
-                  <Text style={{ fontSize: 13, fontWeight: 500 }}>{displayName}</Text>
+                  {!isCompactMobile && (
+                    <Text style={{ fontSize: 13, fontWeight: 500 }}>{displayName}</Text>
+                  )}
                 </Space>
               </Button>
             </Dropdown>
@@ -333,9 +451,9 @@ export function ConsoleLayout({
 
         <Content
           style={
-            isListWorkspace
+            lockViewport
               ? {
-                  padding: isDesktop ? '14px 20px' : '12px 12px',
+                  padding: '14px 20px',
                   width: '100%',
                   flex: 1,
                   minHeight: 0,
@@ -344,7 +462,7 @@ export function ConsoleLayout({
                   overflow: 'hidden',
                 }
               : {
-                  padding: isDesktop ? '22px 24px' : 14,
+                  padding: isDesktop ? '22px 24px' : '12px 12px calc(18px + env(safe-area-inset-bottom))',
                   maxWidth: 1600,
                   width: '100%',
                   margin: '0 auto',

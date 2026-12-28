@@ -3,11 +3,29 @@ export interface ConsoleUser {
   name: string
 }
 
+export interface DailyTrendPoint {
+  date: string
+  activations: number
+  inspections: number
+}
+
+export interface TodaySkuStat {
+  sku?: string | null
+  marketing_name?: string | null
+  storage_label?: string | null
+  activations: number
+  inspections: number
+}
+
 export interface DeviceDailyStats {
+  date?: string
+  timezone?: string
   today_activations: number
   today_inspections: number
   yesterday_activations: number
   yesterday_inspections: number
+  daily_trend?: DailyTrendPoint[]
+  today_by_sku?: TodaySkuStat[]
 }
 
 export interface DeviceListItem {

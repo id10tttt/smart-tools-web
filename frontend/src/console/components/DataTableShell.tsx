@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { Alert, theme } from 'antd'
+import { Alert, Grid, theme } from 'antd'
 import { TablePaginationBar, type TablePaginationBarProps } from './TablePaginationBar'
 
 interface DataTableShellProps {
@@ -7,8 +7,8 @@ interface DataTableShellProps {
   toolbar?: ReactNode
   /** 错误提示条（固定在工具栏下方） */
   error?: string | null
-  /** 表格区域渲染函数：接收由 ResizeObserver 实时测量的表体可用高度 bodyHeight（用于 AntD scroll.y 冻结表头） */
-  children: (bodyHeight: number) => ReactNode
+  /** 表格区域渲染函数：桌面端接收 ResizeObserver 测量的表体高度用于冻结表头；移动端为 undefined（自然滚动） */
+  children: (bodyHeight: number | undefined, isMobile: boolean) => ReactNode
   /** 底部固定分页栏参数（可选） */
   pagination?: TablePaginationBarProps
   /** 表头预估高度（默认 small=39px / middle=47px） */
@@ -16,10 +16,9 @@ interface DataTableShellProps {
 }
 
 /**
- * 全视口高利用率数据表格工作台容器：
- * - 顶部工具栏固定
- * - 中间表体铺满剩余全部视口高度，AntD 表头原生冻结（scroll.y），仅表体滚动
- * - 底部页码栏无论 0 条、1 条还是 80 条数据，始终锚定在视口底部
+ * 响应式数据表格工作台容器：
+ * - 桌面端（lg+）：全视口高利用率布局，表头冻结、表体滚动、底部页码栏锚定视口底部
+ * - 移动端（< lg）：自然流式高度，避免小屏视口被固定高度挤压变形，支持卡片列表或自然滚动表格
  */
 export function DataTableShell({
   toolbar,
@@ -29,10 +28,14 @@ export function DataTableShell({
   headerHeight = 40,
 }: DataTableShellProps) {
   const { token } = theme.useToken()
+  const screens = Grid.useBreakpoint()
+  const isDesktop = Boolean(screens.lg)
+  const isMobile = !screens.md
   const bodyWrapRef = useRef<HTMLDivElement | null>(null)
   const [bodyHeight, setBodyHeight] = useState(420)
 
   useEffect(() => {
+    if (!isDesktop) return
     const el = bodyWrapRef.current
     if (!el) return
 
@@ -47,14 +50,14 @@ export function DataTableShell({
     const observer = new ResizeObserver(update)
     observer.observe(el)
     return () => observer.disconnect()
-  }, [headerHeight])
+  }, [headerHeight, isDesktop])
 
   return (
     <div
       className="console-table-shell"
       style={{
-        flex: 1,
-        minHeight: 0,
+        flex: isDesktop ? 1 : undefined,
+        minHeight: isDesktop ? 0 : undefined,
         display: 'flex',
         flexDirection: 'column',
         borderRadius: token.borderRadiusLG,
@@ -67,7 +70,7 @@ export function DataTableShell({
         <div
           style={{
             flexShrink: 0,
-            padding: '12px 16px',
+            padding: isMobile ? '12px 12px' : '12px 16px',
             borderBottom: `1px solid ${token.colorBorderSecondary}`,
             background: token.colorBgContainer,
           }}
@@ -77,22 +80,22 @@ export function DataTableShell({
       )}
 
       {error && (
-        <div style={{ flexShrink: 0, padding: '8px 14px 0' }}>
+        <div style={{ flexShrink: 0, padding: '8px 12px 0' }}>
           <Alert type="error" showIcon title={error} />
         </div>
       )}
 
       <div
         ref={bodyWrapRef}
-        className="console-table-body-wrap"
+        className={isDesktop ? 'console-table-body-wrap' : undefined}
         style={{
-          flex: 1,
-          minHeight: 0,
-          overflow: 'hidden',
+          flex: isDesktop ? 1 : undefined,
+          minHeight: isDesktop ? 0 : undefined,
+          overflow: isDesktop ? 'hidden' : 'visible',
           position: 'relative',
         }}
       >
-        {children(bodyHeight)}
+        {children(isDesktop ? bodyHeight : undefined, isMobile)}
       </div>
 
       {pagination && (

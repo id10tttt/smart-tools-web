@@ -3,6 +3,7 @@ import {
   Button,
   Divider,
   Flex,
+  Grid,
   InputNumber,
   Pagination,
   Select,
@@ -38,6 +39,9 @@ export function TablePaginationBar({
   onLimitChange,
 }: TablePaginationBarProps) {
   const { token } = theme.useToken()
+  const screens = Grid.useBreakpoint()
+  const isMobile = !screens.md
+
   const safeTotalPages = Math.max(1, totalPages || (total > 0 ? Math.ceil(total / limit) : 1))
   const safePage = Math.min(Math.max(1, page), safeTotalPages)
 
@@ -82,6 +86,66 @@ export function TablePaginationBar({
   if (!presetOptions.some((opt) => opt.value === limit)) {
     presetOptions.push({ value: limit, label: `${limit} 条/页 (自定义)` })
     presetOptions.sort((a, b) => a.value - b.value)
+  }
+
+  if (isMobile) {
+    return (
+      <Flex
+        vertical
+        gap={10}
+        style={{
+          padding: '12px',
+          borderTop: `1px solid ${token.colorBorderSecondary}`,
+          background: token.colorBgContainer,
+          borderBottomLeftRadius: token.borderRadiusLG,
+          borderBottomRightRadius: token.borderRadiusLG,
+        }}
+      >
+        <Flex justify="space-between" align="center" gap={8}>
+          <Text type="secondary" style={{ fontSize: 12 }}>
+            共{' '}
+            <Text strong className="font-mono" style={{ fontVariantNumeric: 'tabular-nums' }}>
+              {total.toLocaleString()}
+            </Text>{' '}
+            条 · 第{' '}
+            <Text strong className="font-mono">
+              {total === 0 ? 0 : safePage}/{total === 0 ? 0 : safeTotalPages}
+            </Text>{' '}
+            页
+          </Text>
+
+          <Select
+            size="small"
+            value={limit}
+            disabled={loading}
+            options={presetOptions}
+            aria-label="选择每页显示条数"
+            style={{ width: 96 }}
+            onChange={(val) => onLimitChange(val)}
+          />
+        </Flex>
+
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+          <Button
+            icon={<LeftOutlined />}
+            disabled={loading || safePage <= 1 || total === 0}
+            onClick={() => onPageChange(safePage - 1)}
+            style={{ height: 38 }}
+          >
+            上一页
+          </Button>
+          <Button
+            icon={<RightOutlined />}
+            iconPlacement="end"
+            disabled={loading || safePage >= safeTotalPages || total === 0}
+            onClick={() => onPageChange(safePage + 1)}
+            style={{ height: 38 }}
+          >
+            下一页
+          </Button>
+        </div>
+      </Flex>
+    )
   }
 
   return (

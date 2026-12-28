@@ -422,9 +422,9 @@ export function LifecycleTimelineCard({ timeline }: LifecycleTimelineCardProps) 
         width={680}
         title={
           selectedEvent ? (
-            <Space size={8}>
+            <Space size={8} wrap>
               <span>{getEventLabel(selectedEvent)}</span>
-              <Text type="secondary" className="font-mono" style={{ fontSize: 12 }}>
+              <Text type="secondary" className="font-mono" style={{ fontSize: 12, wordBreak: 'break-all' }}>
                 {selectedEvent.uuid}
               </Text>
             </Space>

@@ -2,13 +2,18 @@ import { useCallback, useEffect, useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import {
   Button,
+  Empty,
+  Flex,
+  Grid,
   Space,
+  Spin,
   Switch,
   Table,
   Tag,
   Tooltip,
   Typography,
   message,
+  theme,
   type TableColumnsType,
 } from 'antd'
 import {
@@ -20,26 +25,26 @@ import {
 } from '@ant-design/icons'
 import { isUnauthorizedError } from '../../api/client'
 import {
-  getDeviceStats,
   getErpTraceSyncStatus,
   toggleErpTraceSync,
   triggerErpTraceSync,
 } from '../../api/devices'
-import type { DeviceDailyStats, DeviceListItem, ErpTraceSyncStatus } from '../../api/types'
+import type { DeviceListItem, ErpTraceSyncStatus } from '../../api/types'
 import { DataTableShell } from '../../components/DataTableShell'
 import { ErpStatusBadge } from '../../components/ErpStatusBadge'
 import { useDevices } from '../../hooks/useDevices'
 import { resolveDeviceDisplay } from '../../utils/deviceDisplay'
 import { formatTime } from '../../utils/format'
 import { DeviceFilterBar } from './DeviceFilterBar'
-import { DeviceStatsStrip } from './DeviceStatsStrip'
 
 const { Text } = Typography
 
 export function DevicesPage() {
   const navigate = useNavigate()
-  const [stats, setStats] = useState<DeviceDailyStats | null>(null)
-  const [statsLoading, setStatsLoading] = useState(true)
+  const { token } = theme.useToken()
+  const screens = Grid.useBreakpoint()
+  const isDesktop = Boolean(screens.lg)
+
   const [syncStatus, setSyncStatus] = useState<ErpTraceSyncStatus | null>(null)
   const [togglingSync, setTogglingSync] = useState(false)
   const [triggeringSync, setTriggeringSync] = useState(false)
@@ -61,18 +66,6 @@ export function DevicesPage() {
     refresh,
   } = useDevices()
 
-  const loadStats = useCallback(async () => {
-    setStatsLoading(true)
-    try {
-      const data = await getDeviceStats()
-      setStats(data)
-    } catch {
-      // 忽略统计加载失败，不阻塞设备列表渲染
-    } finally {
-      setStatsLoading(false)
-    }
-  }, [])
-
   const loadSyncStatus = useCallback(async () => {
     try {
       const data = await getErpTraceSyncStatus()
@@ -83,9 +76,8 @@ export function DevicesPage() {
   }, [])
 
   useEffect(() => {
-    void loadStats()
     void loadSyncStatus()
-  }, [loadStats, loadSyncStatus])
+  }, [loadSyncStatus])
 
   const handleToggleSync = async (checked: boolean) => {
     setTogglingSync(true)
@@ -240,13 +232,11 @@ export function DevicesPage() {
         display: 'flex',
         flexDirection: 'column',
         gap: 10,
-        flex: 1,
-        minHeight: 0,
-        overflow: 'hidden',
+        flex: isDesktop ? 1 : undefined,
+        minHeight: isDesktop ? 0 : undefined,
+        overflow: isDesktop ? 'hidden' : undefined,
       }}
     >
-      <DeviceStatsStrip stats={stats} loading={statsLoading} />
-
       <DataTableShell
         error={error}
         toolbar={
@@ -291,7 +281,6 @@ export function DevicesPage() {
                     loading={loading}
                     onClick={() => {
                       void refresh()
-                      void loadStats()
                       void loadSyncStatus()
                     }}
                   />
@@ -310,22 +299,116 @@ export function DevicesPage() {
           onLimitChange: setLimit,
         }}
       >
-        {(bodyHeight) => (
-          <Table<DeviceListItem>
-            rowKey="uuid"
-            size="small"
-            columns={columns}
-            dataSource={items}
-            loading={loading}
-            pagination={false}
-            scroll={{ x: 924, y: bodyHeight }}
-            locale={{ emptyText: '暂无设备记录' }}
-            onRow={(record) => ({
-              onClick: () => navigate(`/console/devices/${record.uuid}`),
-              style: { cursor: 'pointer' },
-            })}
-          />
-        )}
+        {(bodyHeight, isMobile) =>
+          isMobile ? (
+            <Spin spinning={loading}>
+              {items.length === 0 ? (
+                <div style={{ padding: '36px 16px' }}>
+                  <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无设备记录" />
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  {items.map((dev, idx) => {
+                    const display = resolveDeviceDisplay(dev)
+                    return (
+                      <div
+                        key={dev.uuid}
+                        role="button"
+                        tabIndex={0}
+                        onClick={() => navigate(`/console/devices/${dev.uuid}`)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' || e.key === ' ') {
+                            e.preventDefault()
+                            navigate(`/console/devices/${dev.uuid}`)
+                          }
+                        }}
+                        style={{
+                          padding: '12px 14px',
+                          borderBottom:
+                            idx < items.length - 1
+                              ? `1px solid ${token.colorBorderSecondary}`
+                              : undefined,
+                          cursor: 'pointer',
+                        }}
+                      >
+                        <Flex justify="space-between" align="flex-start" gap={8}>
+                          <div style={{ minWidth: 0, flex: 1 }}>
+                            <Text strong className="font-mono" style={{ fontSize: 14 }}>
+                              {dev.imei || '无 IMEI'}
+                            </Text>
+                            <div>
+                              <Text type="secondary" className="font-mono" style={{ fontSize: 12 }}>
+                                SN: {dev.serial_number || '-'}
+                              </Text>
+                            </div>
+                          </div>
+
+                          <Space size={6} align="center" style={{ flexShrink: 0 }}>
+                            {dev.latest_grade && (
+                              <Tag color="green" variant="filled" style={{ margin: 0 }}>
+                                {dev.latest_grade}
+                              </Tag>
+                            )}
+                            <RightOutlined style={{ fontSize: 12, color: token.colorTextTertiary }} />
+                          </Space>
+                        </Flex>
+
+                        <div style={{ marginTop: 6 }}>
+                          <Text style={{ fontSize: 13, fontWeight: 500 }}>
+                            {display.marketingName}
+                          </Text>
+                          {(display.specSummary || display.productType) && (
+                            <Text type="secondary" style={{ fontSize: 12, marginLeft: 6 }}>
+                              {display.specSummary || display.productType}
+                            </Text>
+                          )}
+                        </div>
+
+                        <Flex
+                          justify="space-between"
+                          align="center"
+                          wrap="wrap"
+                          gap={8}
+                          style={{ marginTop: 8 }}
+                        >
+                          <Space size={10} className="font-mono" style={{ fontSize: 12 }}>
+                            <Text>
+                              <FileDoneOutlined style={{ marginRight: 4 }} />
+                              {dev.inspections_count}
+                            </Text>
+                            <Text type="secondary">
+                              <PaperClipOutlined style={{ marginRight: 4 }} />
+                              {dev.attachments_count}
+                            </Text>
+                            <ErpStatusBadge status={dev.erp_sync_status} />
+                          </Space>
+                          <Text type="secondary" className="font-mono" style={{ fontSize: 11 }}>
+                            {formatTime(dev.created_at)}
+                          </Text>
+                        </Flex>
+                      </div>
+                    )
+                  })}
+                </div>
+              )}
+            </Spin>
+          ) : (
+            <Table<DeviceListItem>
+              rowKey="uuid"
+              size="small"
+              columns={columns}
+              dataSource={items}
+              loading={loading}
+              pagination={false}
+              scroll={bodyHeight !== undefined ? { x: 924, y: bodyHeight } : { x: 924 }}
+              locale={{ emptyText: '暂无设备记录' }}
+              onRow={(record) => ({
+                onClick: () => navigate(`/console/devices/${record.uuid}`),
+                style: { cursor: 'pointer' },
+              })}
+            />
+          )
+        }
       </DataTableShell>
     </div>
   )

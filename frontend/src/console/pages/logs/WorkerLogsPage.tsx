@@ -4,10 +4,13 @@ import {
   Button,
   Descriptions,
   Drawer,
+  Empty,
   Flex,
+  Grid,
   Input,
   Select,
   Space,
+  Spin,
   Switch,
   Table,
   Tag,
@@ -61,6 +64,9 @@ function levelColor(level: string): string {
 export function WorkerLogsPage() {
   const { message } = AntdApp.useApp()
   const { token } = theme.useToken()
+  const screens = Grid.useBreakpoint()
+  const isCompact = !screens.md
+
   const [items, setItems] = useState<WorkerLogItem[]>([])
   const [totalBuffered, setTotalBuffered] = useState(0)
   const [redisAvailable, setRedisAvailable] = useState(true)
@@ -206,34 +212,12 @@ export function WorkerLogsPage() {
       <DataTableShell
         error={displayError}
         toolbar={
-          <Flex justify="space-between" align="center" wrap="wrap" gap={10}>
-            <Space size={8} wrap align="center">
-              <Select
-                aria-label="按日志级别筛选"
-                style={{ width: 124 }}
-                value={level}
-                onChange={setLevel}
-                options={LEVEL_OPTIONS}
-              />
-              <Select
-                aria-label="按进程筛选"
-                style={{ width: 112 }}
-                value={source}
-                onChange={setSource}
-                options={SOURCE_OPTIONS}
-              />
-              <Select
-                aria-label="显示条数"
-                style={{ width: 124 }}
-                value={limit}
-                onChange={setLimit}
-                options={LIMIT_OPTIONS}
-              />
+          isCompact ? (
+            <Flex vertical gap={8}>
               <Input
                 allowClear
                 placeholder="搜索任务 / 模块 / 内容"
                 prefix={<SearchOutlined />}
-                style={{ width: 240 }}
                 value={queryInput}
                 onChange={(e) => {
                   const v = e.target.value
@@ -242,53 +226,207 @@ export function WorkerLogsPage() {
                 }}
                 onPressEnter={() => setQuery(queryInput.trim())}
               />
-            </Space>
-
-            <Space size={10} align="center">
-              <Text type="secondary" style={{ fontSize: 12 }}>
-                缓存 {totalBuffered} 条
-              </Text>
-              <Space size={6} align="center">
-                <Text type="secondary" style={{ fontSize: 12 }}>
-                  自动刷新
-                </Text>
-                <Switch size="small" checked={autoRefresh} onChange={setAutoRefresh} />
-              </Space>
-              <Tooltip title="刷新">
-                <Button
-                  icon={<ReloadOutlined />}
-                  aria-label="刷新"
-                  loading={loading}
-                  onClick={() => void load()}
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 6 }}>
+                <Select
+                  aria-label="按日志级别筛选"
+                  value={level}
+                  onChange={setLevel}
+                  options={LEVEL_OPTIONS}
                 />
-              </Tooltip>
-            </Space>
-          </Flex>
+                <Select
+                  aria-label="按进程筛选"
+                  value={source}
+                  onChange={setSource}
+                  options={SOURCE_OPTIONS}
+                />
+                <Select
+                  aria-label="显示条数"
+                  value={limit}
+                  onChange={setLimit}
+                  options={LIMIT_OPTIONS}
+                />
+              </div>
+              <Flex justify="space-between" align="center" gap={8}>
+                <Text type="secondary" style={{ fontSize: 12 }}>
+                  缓存 {totalBuffered} 条
+                </Text>
+                <Space size={10} align="center">
+                  <Space size={6} align="center">
+                    <Text type="secondary" style={{ fontSize: 12 }}>
+                      自动刷新
+                    </Text>
+                    <Switch size="small" checked={autoRefresh} onChange={setAutoRefresh} />
+                  </Space>
+                  <Button
+                    icon={<ReloadOutlined />}
+                    aria-label="刷新"
+                    loading={loading}
+                    onClick={() => void load()}
+                  />
+                </Space>
+              </Flex>
+            </Flex>
+          ) : (
+            <Flex justify="space-between" align="center" wrap="wrap" gap={10}>
+              <Space size={8} wrap align="center">
+                <Select
+                  aria-label="按日志级别筛选"
+                  style={{ width: 124 }}
+                  value={level}
+                  onChange={setLevel}
+                  options={LEVEL_OPTIONS}
+                />
+                <Select
+                  aria-label="按进程筛选"
+                  style={{ width: 112 }}
+                  value={source}
+                  onChange={setSource}
+                  options={SOURCE_OPTIONS}
+                />
+                <Select
+                  aria-label="显示条数"
+                  style={{ width: 124 }}
+                  value={limit}
+                  onChange={setLimit}
+                  options={LIMIT_OPTIONS}
+                />
+                <Input
+                  allowClear
+                  placeholder="搜索任务 / 模块 / 内容"
+                  prefix={<SearchOutlined />}
+                  style={{ width: 240 }}
+                  value={queryInput}
+                  onChange={(e) => {
+                    const v = e.target.value
+                    setQueryInput(v)
+                    if (!v) setQuery('')
+                  }}
+                  onPressEnter={() => setQuery(queryInput.trim())}
+                />
+              </Space>
+
+              <Space size={10} align="center">
+                <Text type="secondary" style={{ fontSize: 12 }}>
+                  缓存 {totalBuffered} 条
+                </Text>
+                <Space size={6} align="center">
+                  <Text type="secondary" style={{ fontSize: 12 }}>
+                    自动刷新
+                  </Text>
+                  <Switch size="small" checked={autoRefresh} onChange={setAutoRefresh} />
+                </Space>
+                <Tooltip title="刷新">
+                  <Button
+                    icon={<ReloadOutlined />}
+                    aria-label="刷新"
+                    loading={loading}
+                    onClick={() => void load()}
+                  />
+                </Tooltip>
+              </Space>
+            </Flex>
+          )
         }
       >
-        {(bodyHeight) => (
-          <Table<WorkerLogItem>
-            rowKey="id"
-            size="small"
-            columns={columns}
-            dataSource={items}
-            loading={loading}
-            pagination={false}
-            scroll={{ x: 960, y: bodyHeight }}
-            locale={{ emptyText: '暂无 Worker 日志' }}
-            onRow={(record) => ({
-              onClick: () => setSelected(record),
-              style: { cursor: 'pointer' },
-            })}
-          />
-        )}
+        {(bodyHeight, isMobile) =>
+          isMobile ? (
+            <Spin spinning={loading}>
+              {items.length === 0 ? (
+                <div style={{ padding: '36px 16px' }}>
+                  <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无 Worker 日志" />
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  {items.map((row, idx) => (
+                    <div
+                      key={row.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setSelected(row)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault()
+                          setSelected(row)
+                        }
+                      }}
+                      style={{
+                        padding: '12px 14px',
+                        borderBottom:
+                          idx < items.length - 1
+                            ? `1px solid ${token.colorBorderSecondary}`
+                            : undefined,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <Flex justify="space-between" align="center" gap={8}>
+                        <Space size={6}>
+                          <Tag color={levelColor(row.level)} variant="filled" style={{ margin: 0 }}>
+                            {row.level}
+                          </Tag>
+                          <Tag color={row.source === 'beat' ? 'purple' : 'default'} variant="filled" style={{ margin: 0 }}>
+                            {row.source}
+                          </Tag>
+                          {row.exc && (
+                            <Tag color="error" variant="filled" style={{ margin: 0 }}>
+                              堆栈
+                            </Tag>
+                          )}
+                        </Space>
+                        <Text type="secondary" className="font-mono" style={{ fontSize: 11 }}>
+                          {formatTime(row.ts)}
+                        </Text>
+                      </Flex>
+
+                      <div style={{ marginTop: 6 }}>
+                        <Text
+                          className="font-mono"
+                          style={{
+                            fontSize: 12,
+                            display: '-webkit-box',
+                            WebkitLineClamp: 2,
+                            WebkitBoxOrient: 'vertical',
+                            overflow: 'hidden',
+                            wordBreak: 'break-word',
+                          }}
+                        >
+                          {row.message}
+                        </Text>
+                      </div>
+
+                      <div style={{ marginTop: 4 }}>
+                        <Text type="secondary" className="font-mono" style={{ fontSize: 11 }}>
+                          {row.task || row.logger}
+                        </Text>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Spin>
+          ) : (
+            <Table<WorkerLogItem>
+              rowKey="id"
+              size="small"
+              columns={columns}
+              dataSource={items}
+              loading={loading}
+              pagination={false}
+              scroll={bodyHeight !== undefined ? { x: 960, y: bodyHeight } : { x: 960 }}
+              locale={{ emptyText: '暂无 Worker 日志' }}
+              onRow={(record) => ({
+                onClick: () => setSelected(record),
+                style: { cursor: 'pointer' },
+              })}
+            />
+          )
+        }
       </DataTableShell>
 
       <Drawer
         title="日志详情"
         open={Boolean(selected)}
         onClose={() => setSelected(null)}
-        width={640}
+        width={isCompact ? '100%' : 640}
         extra={
           selected && (
             <Button
@@ -307,7 +445,7 @@ export function WorkerLogsPage() {
       >
         {selected && (
           <Flex vertical gap={16}>
-            <Descriptions size="small" column={2} bordered>
+            <Descriptions size="small" column={{ xs: 1, sm: 2 }} bordered>
               <Descriptions.Item label="时间">
                 <span className="font-mono">{formatTime(selected.ts)}</span>
               </Descriptions.Item>

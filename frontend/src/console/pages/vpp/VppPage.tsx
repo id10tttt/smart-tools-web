@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react'
 import {
   App as AntdApp,
   Form,
+  Grid,
   Input,
   Modal,
   Segmented,
@@ -30,6 +31,9 @@ type VppTabKey = 'tasks' | 'licenses' | 'apps'
 
 export function VppPage() {
   const { message } = AntdApp.useApp()
+  const screens = Grid.useBreakpoint()
+  const isDesktop = Boolean(screens.lg)
+  const isCompact = !screens.sm
   const [activeTab, setActiveTab] = useState<VppTabKey>('tasks')
   const [overview, setOverview] = useState<VppLocationOverview | null>(null)
   const [apps, setApps] = useState<VppAppItem[]>([])
@@ -140,9 +144,9 @@ export function VppPage() {
         display: 'flex',
         flexDirection: 'column',
         gap: 10,
-        flex: 1,
-        minHeight: 0,
-        overflow: 'hidden',
+        flex: isDesktop ? 1 : undefined,
+        minHeight: isDesktop ? 0 : undefined,
+        overflow: isDesktop ? 'hidden' : undefined,
       }}
     >
       <VppHeaderStrip
@@ -163,6 +167,7 @@ export function VppPage() {
 
       <div style={{ flexShrink: 0 }}>
         <Segmented
+          block={isCompact}
           value={activeTab}
           onChange={(val) => setActiveTab(val as VppTabKey)}
           options={[
@@ -179,13 +184,20 @@ export function VppPage() {
             {
               value: 'apps',
               icon: <AppstoreOutlined />,
-              label: `应用资产 (${apps.length})`,
+              label: isCompact ? `应用 (${apps.length})` : `应用资产 (${apps.length})`,
             },
           ]}
         />
       </div>
 
-      <div style={{ flex: 1, minHeight: 0, display: 'flex', flexDirection: 'column' }}>
+      <div
+        style={{
+          flex: isDesktop ? 1 : undefined,
+          minHeight: isDesktop ? 0 : undefined,
+          display: 'flex',
+          flexDirection: 'column',
+        }}
+      >
         {activeTab === 'tasks' && (
           <VppTasksTab
             appsById={appsById}

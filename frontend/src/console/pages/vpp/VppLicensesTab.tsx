@@ -2,15 +2,19 @@ import { useCallback, useEffect, useState } from 'react'
 import {
   App as AntdApp,
   Button,
+  Empty,
   Flex,
+  Grid,
   Input,
   Popconfirm,
   Select,
   Space,
+  Spin,
   Table,
   Tag,
   Tooltip,
   Typography,
+  theme,
   type TableColumnsType,
 } from 'antd'
 import { RollbackOutlined, SearchOutlined } from '@ant-design/icons'
@@ -47,6 +51,9 @@ export function VppLicensesTab({
   onMutated,
 }: VppLicensesTabProps) {
   const { message } = AntdApp.useApp()
+  const { token } = theme.useToken()
+  const screens = Grid.useBreakpoint()
+  const isCompact = !screens.md
   const [items, setItems] = useState<VppLicenseItem[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
@@ -241,66 +248,113 @@ export function VppLicensesTab({
     <DataTableShell
       error={error}
       toolbar={
-        <Flex justify="space-between" align="center" wrap="wrap" gap={10}>
-          <Space size={8} wrap align="center">
-            <Select
-              aria-label="按许可状态筛选"
-              style={{ width: 128 }}
-              value={stateFilter}
-              onChange={(val) => {
-                setStateFilter(String(val))
-                setPage(1)
-              }}
-              options={STATE_OPTIONS.map((opt) => ({
-                value: opt.value,
-                label: opt.value === 'all' ? '全部状态' : opt.label,
-              }))}
-            />
-            <Select
+        isCompact ? (
+          <Flex vertical gap={8}>
+            <Input
               allowClear
-              placeholder="全部应用"
-              style={{ width: 170 }}
-              value={appFilter}
-              onChange={(val) => {
-                setAppFilter(val)
+              placeholder="按设备序列号筛选"
+              prefix={<SearchOutlined />}
+              value={serialInput}
+              onChange={(e) => {
+                const v = e.target.value
+                setSerialInput(v)
+                if (!v) {
+                  setSerialQuery('')
+                  setPage(1)
+                }
+              }}
+              onPressEnter={() => {
+                setSerialQuery(serialInput.trim().toUpperCase())
                 setPage(1)
               }}
-              options={apps.map((a) => ({ value: a.id, label: a.name }))}
             />
-            {selectedRows.length > 0 && (
-              <Popconfirm
-                title={`确认批量回收选中的 ${selectedRows.length} 台设备许可？`}
-                okText="批量回收"
-                cancelText="取消"
-                onConfirm={() => void submitRevokeForRows(selectedRows)}
-              >
-                <Button size="small" type="primary" danger icon={<RollbackOutlined />} loading={revoking}>
-                  批量回收选中 ({selectedRows.length})
-                </Button>
-              </Popconfirm>
-            )}
-          </Space>
-          <Input
-            size="small"
-            allowClear
-            placeholder="按设备序列号筛选"
-            prefix={<SearchOutlined />}
-            style={{ width: 200 }}
-            value={serialInput}
-            onChange={(e) => {
-              const v = e.target.value
-              setSerialInput(v)
-              if (!v) {
-                setSerialQuery('')
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <Select
+                aria-label="按许可状态筛选"
+                value={stateFilter}
+                onChange={(val) => {
+                  setStateFilter(String(val))
+                  setPage(1)
+                }}
+                options={STATE_OPTIONS.map((opt) => ({
+                  value: opt.value,
+                  label: opt.value === 'all' ? '全部状态' : opt.label,
+                }))}
+              />
+              <Select
+                allowClear
+                placeholder="全部应用"
+                value={appFilter}
+                onChange={(val) => {
+                  setAppFilter(val)
+                  setPage(1)
+                }}
+                options={apps.map((a) => ({ value: a.id, label: a.name }))}
+              />
+            </div>
+          </Flex>
+        ) : (
+          <Flex justify="space-between" align="center" wrap="wrap" gap={10}>
+            <Space size={8} wrap align="center">
+              <Select
+                aria-label="按许可状态筛选"
+                style={{ width: 128 }}
+                value={stateFilter}
+                onChange={(val) => {
+                  setStateFilter(String(val))
+                  setPage(1)
+                }}
+                options={STATE_OPTIONS.map((opt) => ({
+                  value: opt.value,
+                  label: opt.value === 'all' ? '全部状态' : opt.label,
+                }))}
+              />
+              <Select
+                allowClear
+                placeholder="全部应用"
+                style={{ width: 170 }}
+                value={appFilter}
+                onChange={(val) => {
+                  setAppFilter(val)
+                  setPage(1)
+                }}
+                options={apps.map((a) => ({ value: a.id, label: a.name }))}
+              />
+              {selectedRows.length > 0 && (
+                <Popconfirm
+                  title={`确认批量回收选中的 ${selectedRows.length} 台设备许可？`}
+                  okText="批量回收"
+                  cancelText="取消"
+                  onConfirm={() => void submitRevokeForRows(selectedRows)}
+                >
+                  <Button size="small" type="primary" danger icon={<RollbackOutlined />} loading={revoking}>
+                    批量回收选中 ({selectedRows.length})
+                  </Button>
+                </Popconfirm>
+              )}
+            </Space>
+            <Input
+              size="small"
+              allowClear
+              placeholder="按设备序列号筛选"
+              prefix={<SearchOutlined />}
+              style={{ width: 200 }}
+              value={serialInput}
+              onChange={(e) => {
+                const v = e.target.value
+                setSerialInput(v)
+                if (!v) {
+                  setSerialQuery('')
+                  setPage(1)
+                }
+              }}
+              onPressEnter={() => {
+                setSerialQuery(serialInput.trim().toUpperCase())
                 setPage(1)
-              }
-            }}
-            onPressEnter={() => {
-              setSerialQuery(serialInput.trim().toUpperCase())
-              setPage(1)
-            }}
-          />
-        </Flex>
+              }}
+            />
+          </Flex>
+        )
       }
       pagination={{
         page,
@@ -315,25 +369,88 @@ export function VppLicensesTab({
         },
       }}
     >
-      {(bodyHeight) => (
-        <Table<VppLicenseItem>
-          rowKey="id"
-          size="small"
-          rowSelection={{
-            selectedRowKeys,
-            onChange: setSelectedRowKeys,
-            getCheckboxProps: (record) => ({
-              disabled: record.state !== 'assigned' || !appsById[record.app_id]?.revocable,
-            }),
-          }}
-          columns={columns}
-          dataSource={items}
-          loading={loading}
-          pagination={false}
-          scroll={{ x: 1080, y: bodyHeight }}
-          locale={{ emptyText: '暂无设备许可记录' }}
-        />
-      )}
+      {(bodyHeight, isMobile) =>
+        isMobile ? (
+          <Spin spinning={loading}>
+            {items.length === 0 ? (
+              <div style={{ padding: '36px 16px' }}>
+                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无设备许可记录" />
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                {items.map((row, idx) => {
+                  const canRevoke =
+                    row.state === 'assigned' && Boolean(appsById[row.app_id]?.revocable)
+                  return (
+                    <div
+                      key={row.id}
+                      style={{
+                        padding: '12px 14px',
+                        borderBottom:
+                          idx < items.length - 1
+                            ? `1px solid ${token.colorBorderSecondary}`
+                            : undefined,
+                      }}
+                    >
+                      <Flex justify="space-between" align="flex-start" gap={8}>
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <Text copyable={{ text: row.serial_number }} className="font-mono" strong>
+                            {row.serial_number}
+                          </Text>
+                          <div>
+                            <Text type="secondary" style={{ fontSize: 12 }}>
+                              {appsById[row.app_id]?.name || `#${row.app_id}`}
+                              {row.imei ? ` · ${row.imei}` : ''}
+                            </Text>
+                          </div>
+                        </div>
+                        <VppLicenseStateBadge state={row.state} />
+                      </Flex>
+
+                      <Flex justify="space-between" align="center" gap={8} style={{ marginTop: 8 }}>
+                        <Text type="secondary" className="font-mono" style={{ fontSize: 11 }}>
+                          核实 {formatTime(row.verified_at)}
+                        </Text>
+                        {canRevoke && (
+                          <Popconfirm
+                            title={`确认回收设备 ${row.serial_number} 的许可？`}
+                            description="仅释放许可配额，不会卸载设备上的 App"
+                            okText="确认回收"
+                            cancelText="取消"
+                            onConfirm={() => void submitRevokeForRows([row])}
+                          >
+                            <Button size="small" danger icon={<RollbackOutlined />} loading={revoking}>
+                              回收
+                            </Button>
+                          </Popconfirm>
+                        )}
+                      </Flex>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </Spin>
+        ) : (
+          <Table<VppLicenseItem>
+            rowKey="id"
+            size="small"
+            rowSelection={{
+              selectedRowKeys,
+              onChange: setSelectedRowKeys,
+              getCheckboxProps: (record) => ({
+                disabled: record.state !== 'assigned' || !appsById[record.app_id]?.revocable,
+              }),
+            }}
+            columns={columns}
+            dataSource={items}
+            loading={loading}
+            pagination={false}
+            scroll={bodyHeight !== undefined ? { x: 1080, y: bodyHeight } : { x: 1080 }}
+            locale={{ emptyText: '暂无设备许可记录' }}
+          />
+        )
+      }
     </DataTableShell>
   )
 }

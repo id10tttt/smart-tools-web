@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react'
 import { Link, useLocation, useNavigate } from 'react-router-dom'
-import { Alert, Button, Flex, Form, Input, Segmented, Tooltip, Typography, theme } from 'antd'
+import { Alert, Button, Flex, Form, Grid, Input, Segmented, Tooltip, Typography, theme } from 'antd'
 import {
   ArrowLeftOutlined,
   DesktopOutlined,
@@ -42,6 +42,8 @@ export function ConsoleLoginPage({
   const location = useLocation()
   const routeState = (location.state as LoginRouteState | null) ?? null
   const { token } = theme.useToken()
+  const screens = Grid.useBreakpoint()
+  const isMobile = !screens.sm
   const [submitting, setSubmitting] = useState(false)
   const [expiredNotice, setExpiredNotice] = useState(Boolean(routeState?.expired))
   const [error, setError] = useState<string | null>(null)
@@ -96,7 +98,7 @@ export function ConsoleLoginPage({
         routeState.from.startsWith('/console/') &&
         !routeState.from.startsWith('/console/login')
           ? routeState.from
-          : '/console/devices'
+          : '/console/dashboard'
       navigate(redirectTarget, { replace: true })
     } catch (err) {
       setError(err instanceof ConsoleApiError ? err.message : '登录失败，请检查网络或账号')
@@ -189,7 +191,7 @@ export function ConsoleLoginPage({
         style={{
           width: '100%',
           maxWidth: 410,
-          padding: '40px 36px 34px',
+          padding: isMobile ? '28px 20px 24px' : '40px 36px 34px',
           position: 'relative',
           zIndex: 1,
         }}

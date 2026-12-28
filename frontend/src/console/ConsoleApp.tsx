@@ -12,6 +12,7 @@ import {
   useConsoleTheme,
   type ConsoleThemePreference,
 } from './hooks/useSystemTheme'
+import { DashboardPage } from './pages/dashboard/DashboardPage'
 import { DeviceDetailPage } from './pages/devices/DeviceDetailPage'
 import { DevicesPage } from './pages/devices/DevicesPage'
 import { ErpSyncPage } from './pages/erp-sync/ErpSyncPage'
@@ -115,6 +116,17 @@ export default function ConsoleApp() {
             }
           />
           <Route
+            path="/dashboard"
+            element={
+              <RequireConsoleAuth
+                themePreference={preference}
+                onThemePreferenceChange={setPreference}
+              >
+                <DashboardPage />
+              </RequireConsoleAuth>
+            }
+          />
+          <Route
             path="/devices"
             element={
               <RequireConsoleAuth
@@ -180,7 +192,7 @@ export default function ConsoleApp() {
               </RequireConsoleAuth>
             }
           />
-          <Route path="*" element={<Navigate to="/console/devices" replace />} />
+          <Route path="*" element={<Navigate to="/console/dashboard" replace />} />
         </Routes>
       </AntdApp>
     </ConfigProvider>

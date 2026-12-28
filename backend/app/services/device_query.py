@@ -158,53 +158,144 @@ async def device_counts(session: AsyncSession, device_id: int) -> dict:
 
 
 async def device_daily_stats(session: AsyncSession) -> dict:
-    """单次 SQL 汇总今日与昨日的激活设备数、质检设备数（按北京时间自然日切分）。"""
+    """汇总近 7 日每日激活/质检设备数、今日与昨日统计，以及今日按 SKU 分组的激活与质检数（按北京时间自然日切分）。"""
     now_local = datetime.now(SHANGHAI_TZ)
     today_start = now_local.replace(hour=0, minute=0, second=0, microsecond=0)
-    yesterday_start = today_start - timedelta(days=1)
     tomorrow_start = today_start + timedelta(days=1)
+    week_start = today_start - timedelta(days=6)
 
-    row = (
+    act_day_expr = func.date_trunc("day", func.timezone("Asia/Shanghai", Snapshot.captured_at))
+    insp_day_expr = func.date_trunc("day", func.timezone("Asia/Shanghai", Inspection.completed_at))
+
+    act_daily_rows = (
         await session.execute(
             select(
-                select(func.count(func.distinct(Snapshot.device_id)))
-                .where(
-                    Snapshot.event_type.in_(ACTIVATION_EVENT_TYPES),
-                    Snapshot.captured_at >= today_start,
-                    Snapshot.captured_at < tomorrow_start,
-                )
-                .scalar_subquery()
-                .label("today_activations"),
-                select(func.count(func.distinct(Snapshot.device_id)))
-                .where(
-                    Snapshot.event_type.in_(ACTIVATION_EVENT_TYPES),
-                    Snapshot.captured_at >= yesterday_start,
-                    Snapshot.captured_at < today_start,
-                )
-                .scalar_subquery()
-                .label("yesterday_activations"),
-                select(func.count(func.distinct(Inspection.device_id)))
-                .where(
-                    Inspection.completed_at >= today_start,
-                    Inspection.completed_at < tomorrow_start,
-                )
-                .scalar_subquery()
-                .label("today_inspections"),
-                select(func.count(func.distinct(Inspection.device_id)))
-                .where(
-                    Inspection.completed_at >= yesterday_start,
-                    Inspection.completed_at < today_start,
-                )
-                .scalar_subquery()
-                .label("yesterday_inspections"),
+                act_day_expr.label("day"),
+                func.count(func.distinct(Snapshot.device_id)).label("cnt"),
             )
+            .where(
+                Snapshot.event_type.in_(ACTIVATION_EVENT_TYPES),
+                Snapshot.captured_at >= week_start,
+                Snapshot.captured_at < tomorrow_start,
+            )
+            .group_by(act_day_expr)
         )
-    ).mappings().one()
+    ).all()
+
+    insp_daily_rows = (
+        await session.execute(
+            select(
+                insp_day_expr.label("day"),
+                func.count(func.distinct(Inspection.device_id)).label("cnt"),
+            )
+            .where(
+                Inspection.completed_at >= week_start,
+                Inspection.completed_at < tomorrow_start,
+            )
+            .group_by(insp_day_expr)
+        )
+    ).all()
+
+    act_by_day = {r.day.strftime("%Y-%m-%d"): int(r.cnt or 0) for r in act_daily_rows if r.day is not None}
+    insp_by_day = {r.day.strftime("%Y-%m-%d"): int(r.cnt or 0) for r in insp_daily_rows if r.day is not None}
+
+    daily_trend = []
+    for offset in range(7):
+        day_str = (week_start + timedelta(days=offset)).strftime("%Y-%m-%d")
+        daily_trend.append(
+            {
+                "date": day_str,
+                "activations": act_by_day.get(day_str, 0),
+                "inspections": insp_by_day.get(day_str, 0),
+            }
+        )
+
+    today_key = today_start.strftime("%Y-%m-%d")
+    yesterday_key = (today_start - timedelta(days=1)).strftime("%Y-%m-%d")
+
+    sku_key_expr = func.coalesce(func.nullif(func.btrim(Device.sku), ""), "")
+
+    act_sku_rows = (
+        await session.execute(
+            select(
+                sku_key_expr.label("sku"),
+                func.max(Device.marketing_name).label("marketing_name"),
+                func.max(Device.storage_label).label("storage_label"),
+                func.count(func.distinct(Snapshot.device_id)).label("cnt"),
+            )
+            .join(Device, Device.id == Snapshot.device_id)
+            .where(
+                Snapshot.event_type.in_(ACTIVATION_EVENT_TYPES),
+                Snapshot.captured_at >= today_start,
+                Snapshot.captured_at < tomorrow_start,
+            )
+            .group_by(sku_key_expr)
+        )
+    ).all()
+
+    insp_sku_rows = (
+        await session.execute(
+            select(
+                sku_key_expr.label("sku"),
+                func.max(Device.marketing_name).label("marketing_name"),
+                func.max(Device.storage_label).label("storage_label"),
+                func.count(func.distinct(Inspection.device_id)).label("cnt"),
+            )
+            .join(Device, Device.id == Inspection.device_id)
+            .where(
+                Inspection.completed_at >= today_start,
+                Inspection.completed_at < tomorrow_start,
+            )
+            .group_by(sku_key_expr)
+        )
+    ).all()
+
+    sku_map: dict[str, dict] = {}
+    for row in act_sku_rows:
+        key = row.sku or ""
+        sku_map[key] = {
+            "sku": key or None,
+            "marketing_name": row.marketing_name,
+            "storage_label": row.storage_label,
+            "activations": int(row.cnt or 0),
+            "inspections": 0,
+        }
+    for row in insp_sku_rows:
+        key = row.sku or ""
+        entry = sku_map.get(key)
+        if entry is None:
+            sku_map[key] = {
+                "sku": key or None,
+                "marketing_name": row.marketing_name,
+                "storage_label": row.storage_label,
+                "activations": 0,
+                "inspections": int(row.cnt or 0),
+            }
+        else:
+            entry["inspections"] = int(row.cnt or 0)
+            if not entry["marketing_name"] and row.marketing_name:
+                entry["marketing_name"] = row.marketing_name
+            if not entry["storage_label"] and row.storage_label:
+                entry["storage_label"] = row.storage_label
+
+    today_by_sku = sorted(
+        sku_map.values(),
+        key=lambda item: (
+            -(item["activations"] + item["inspections"]),
+            -item["activations"],
+            item["sku"] or "\uffff",
+        ),
+    )
+
     return {
-        "today_activations": int(row["today_activations"] or 0),
-        "today_inspections": int(row["today_inspections"] or 0),
-        "yesterday_activations": int(row["yesterday_activations"] or 0),
-        "yesterday_inspections": int(row["yesterday_inspections"] or 0),
+        "date": today_key,
+        "timezone": "Asia/Shanghai",
+        "today_activations": act_by_day.get(today_key, 0),
+        "today_inspections": insp_by_day.get(today_key, 0),
+        "yesterday_activations": act_by_day.get(yesterday_key, 0),
+        "yesterday_inspections": insp_by_day.get(yesterday_key, 0),
+        "daily_trend": daily_trend,
+        "today_by_sku": today_by_sku,
     }
 
 

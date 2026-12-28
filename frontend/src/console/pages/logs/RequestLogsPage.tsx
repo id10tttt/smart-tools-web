@@ -1,10 +1,15 @@
 import { useMemo, useState } from 'react'
 import {
   Button,
+  Empty,
+  Flex,
+  Space,
+  Spin,
   Table,
   Tag,
   Tooltip,
   Typography,
+  theme,
   type TableColumnsType,
 } from 'antd'
 import { EyeOutlined, ReloadOutlined } from '@ant-design/icons'
@@ -19,6 +24,7 @@ import { RequestLogFilterBar } from './RequestLogFilterBar'
 const { Text } = Typography
 
 export function RequestLogsPage() {
+  const { token } = theme.useToken()
   const {
     items,
     page,
@@ -178,22 +184,92 @@ export function RequestLogsPage() {
           onLimitChange: setLimit,
         }}
       >
-        {(bodyHeight) => (
-          <Table<RequestLogItem>
-            rowKey="id"
-            size="small"
-            columns={columns}
-            dataSource={items}
-            loading={loading}
-            pagination={false}
-            scroll={{ x: 1000, y: bodyHeight }}
-            locale={{ emptyText: '暂无请求记录' }}
-            onRow={(record) => ({
-              onClick: () => setSelectedLog(record),
-              style: { cursor: 'pointer' },
-            })}
-          />
-        )}
+        {(bodyHeight, isMobile) =>
+          isMobile ? (
+            <Spin spinning={loading}>
+              {items.length === 0 ? (
+                <div style={{ padding: '36px 16px' }}>
+                  <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无请求记录" />
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  {items.map((log, idx) => (
+                    <div
+                      key={log.id}
+                      role="button"
+                      tabIndex={0}
+                      onClick={() => setSelectedLog(log)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter' || e.key === ' ') {
+                          e.preventDefault()
+                          setSelectedLog(log)
+                        }
+                      }}
+                      style={{
+                        padding: '12px 14px',
+                        borderBottom:
+                          idx < items.length - 1
+                            ? `1px solid ${token.colorBorderSecondary}`
+                            : undefined,
+                        cursor: 'pointer',
+                      }}
+                    >
+                      <Flex justify="space-between" align="center" gap={8}>
+                        <Space size={6}>
+                          <Tag color="blue" variant="filled" style={{ margin: 0 }}>
+                            {log.method}
+                          </Tag>
+                          <StatusCodeBadge code={log.status_code} />
+                        </Space>
+                        <Text
+                          type={log.duration_ms > 500 ? 'warning' : 'secondary'}
+                          className="font-mono"
+                          style={{ fontSize: 12 }}
+                        >
+                          {log.duration_ms.toFixed(1)} ms
+                        </Text>
+                      </Flex>
+
+                      <div style={{ marginTop: 6 }}>
+                        <Text
+                          className="font-mono"
+                          style={{ fontSize: 12, wordBreak: 'break-all' }}
+                        >
+                          {log.path}
+                          {log.query_string ? `?${log.query_string}` : ''}
+                        </Text>
+                      </div>
+
+                      <Flex justify="space-between" align="center" wrap="wrap" gap={6} style={{ marginTop: 6 }}>
+                        <Text type="secondary" className="font-mono" style={{ fontSize: 11 }}>
+                          {log.imei || log.source || log.client_ip || '-'}
+                        </Text>
+                        <Text type="secondary" className="font-mono" style={{ fontSize: 11 }}>
+                          {formatTime(log.created_at)}
+                        </Text>
+                      </Flex>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Spin>
+          ) : (
+            <Table<RequestLogItem>
+              rowKey="id"
+              size="small"
+              columns={columns}
+              dataSource={items}
+              loading={loading}
+              pagination={false}
+              scroll={bodyHeight !== undefined ? { x: 1000, y: bodyHeight } : { x: 1000 }}
+              locale={{ emptyText: '暂无请求记录' }}
+              onRow={(record) => ({
+                onClick: () => setSelectedLog(record),
+                style: { cursor: 'pointer' },
+              })}
+            />
+          )
+        }
       </DataTableShell>
       <RequestLogDetailDrawer log={selectedLog} onClose={() => setSelectedLog(null)} />
     </>

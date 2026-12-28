@@ -3,15 +3,20 @@ import {
   App as AntdApp,
   Button,
   Drawer,
+  Empty,
+  Flex,
   Form,
+  Grid,
   Input,
   Progress,
   Space,
+  Spin,
   Switch,
   Table,
   Tag,
   Tooltip,
   Typography,
+  theme,
   type TableColumnsType,
 } from 'antd'
 import {
@@ -36,6 +41,9 @@ interface VppAppsTabProps {
 
 export function VppAppsTab({ apps, loading, error, onUpdated }: VppAppsTabProps) {
   const { message } = AntdApp.useApp()
+  const { token } = theme.useToken()
+  const screens = Grid.useBreakpoint()
+  const isCompact = !screens.md
   const [editing, setEditing] = useState<VppAppItem | null>(null)
   const [saving, setSaving] = useState(false)
   const [form] = Form.useForm()
@@ -255,25 +263,100 @@ export function VppAppsTab({ apps, loading, error, onUpdated }: VppAppsTabProps)
           onLimitChange: () => {},
         }}
       >
-        {(bodyHeight) => (
-          <Table<VppAppItem>
-            rowKey="id"
-            size="small"
-            columns={columns}
-            dataSource={apps}
-            loading={loading}
-            pagination={false}
-            scroll={{ x: 1060, y: bodyHeight }}
-            locale={{ emptyText: '暂无同步的应用资产，请先点击右上角「同步资产」' }}
-          />
-        )}
+        {(bodyHeight, isMobile) =>
+          isMobile ? (
+            <Spin spinning={loading}>
+              {apps.length === 0 ? (
+                <div style={{ padding: '36px 16px' }}>
+                  <Empty
+                    image={Empty.PRESENTED_IMAGE_SIMPLE}
+                    description="暂无同步的应用资产，请先点击「同步资产」"
+                  />
+                </div>
+              ) : (
+                <div style={{ display: 'flex', flexDirection: 'column' }}>
+                  {apps.map((app, idx) => (
+                    <div
+                      key={app.id}
+                      style={{
+                        padding: '12px 14px',
+                        borderBottom:
+                          idx < apps.length - 1
+                            ? `1px solid ${token.colorBorderSecondary}`
+                            : undefined,
+                      }}
+                    >
+                      <Flex justify="space-between" align="flex-start" gap={8}>
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <Space size={6} wrap>
+                            <Text strong>{app.name}</Text>
+                            {!app.active && (
+                              <Tag icon={<StopOutlined />} color="default" variant="filled" style={{ margin: 0 }}>
+                                已停用
+                              </Tag>
+                            )}
+                          </Space>
+                          <div>
+                            <Text type="secondary" className="font-mono" style={{ fontSize: 11 }}>
+                              adamId: {app.adam_id} · {app.bundle_id || '未配置 Bundle ID'}
+                            </Text>
+                          </div>
+                        </div>
+                        <Button size="small" icon={<EditOutlined />} onClick={() => openEditor(app)}>
+                          配置
+                        </Button>
+                      </Flex>
+
+                      <Flex justify="space-between" align="center" wrap="wrap" gap={6} style={{ marginTop: 8 }}>
+                        <Text className="font-mono" style={{ fontSize: 12 }}>
+                          {app.available_count === 0
+                            ? `已分配 ${app.assigned_count} 台（不限配额）`
+                            : `可用 ${app.available_count} / 已用 ${app.assigned_count}`}
+                        </Text>
+                        <Tag
+                          icon={<LinkOutlined />}
+                          color={
+                            app.package_mode === 'manifest'
+                              ? 'cyan'
+                              : app.package_mode === 'direct'
+                                ? 'blue'
+                                : 'default'
+                          }
+                          variant="filled"
+                          style={{ margin: 0 }}
+                        >
+                          {app.package_mode === 'manifest'
+                            ? 'JSON 清单'
+                            : app.package_mode === 'direct'
+                              ? `直链 v${app.package_version || '?'}`
+                              : '未配置包'}
+                        </Tag>
+                      </Flex>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </Spin>
+          ) : (
+            <Table<VppAppItem>
+              rowKey="id"
+              size="small"
+              columns={columns}
+              dataSource={apps}
+              loading={loading}
+              pagination={false}
+              scroll={bodyHeight !== undefined ? { x: 1060, y: bodyHeight } : { x: 1060 }}
+              locale={{ emptyText: '暂无同步的应用资产，请先点击右上角「同步资产」' }}
+            />
+          )
+        }
       </DataTableShell>
 
       <Drawer
         title={editing ? `配置应用 · ${editing.name}` : '配置应用'}
         open={Boolean(editing)}
         onClose={() => setEditing(null)}
-        width={460}
+        width={isCompact ? '100%' : 460}
         extra={
           <Space>
             <Button onClick={() => setEditing(null)}>取消</Button>

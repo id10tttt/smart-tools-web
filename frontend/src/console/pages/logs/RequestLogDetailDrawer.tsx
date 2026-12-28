@@ -7,6 +7,7 @@ import {
   Drawer,
   Empty,
   Flex,
+  Grid,
   Spin,
   Tag,
   Typography,
@@ -47,6 +48,8 @@ export function RequestLogDetailDrawer({ log, onClose }: RequestLogDetailDrawerP
   const navigate = useNavigate()
   const { message } = AntdApp.useApp()
   const { token } = theme.useToken()
+  const screens = Grid.useBreakpoint()
+  const isMobile = !screens.md
   const [detail, setDetail] = useState<RequestLogDetail | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState<string | null>(null)
@@ -105,7 +108,7 @@ export function RequestLogDetailDrawer({ log, onClose }: RequestLogDetailDrawerP
     <Drawer
       open={Boolean(log)}
       onClose={onClose}
-      width={720}
+      width={isMobile ? '100%' : 720}
       styles={{ body: { paddingTop: 16 } }}
       title={
         current ? (

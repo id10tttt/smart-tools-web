@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react'
-import { Button, Flex, Input, Select } from 'antd'
+import { Button, Flex, Grid, Input, Select } from 'antd'
 import { FilterOutlined, SearchOutlined } from '@ant-design/icons'
 import type { LogFilters } from '../../hooks/useRequestLogs'
 
@@ -32,6 +32,8 @@ const STATUS_OPTIONS = [
 export function RequestLogFilterBar({ filters, onApply, extra }: RequestLogFilterBarProps) {
   const [imeiInput, setImeiInput] = useState(filters.imei)
   const [pathInput, setPathInput] = useState(filters.path)
+  const screens = Grid.useBreakpoint()
+  const isMobile = !screens.md
 
   const submit = (overrides: Partial<LogFilters> = {}) => {
     onApply({
@@ -43,9 +45,59 @@ export function RequestLogFilterBar({ filters, onApply, extra }: RequestLogFilte
     })
   }
 
+  if (isMobile) {
+    return (
+      <Flex vertical gap={8}>
+        <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+          <Input
+            allowClear
+            prefix={<SearchOutlined />}
+            placeholder="IMEI"
+            value={imeiInput}
+            onChange={(e) => setImeiInput(e.target.value)}
+            onPressEnter={() => submit()}
+          />
+          <Input
+            allowClear
+            placeholder="请求路径"
+            value={pathInput}
+            onChange={(e) => setPathInput(e.target.value)}
+            onPressEnter={() => submit()}
+          />
+        </div>
+
+        <Flex gap={8} align="center">
+          <Select
+            aria-label="HTTP 方法"
+            value={filters.method}
+            onChange={(method) => submit({ method })}
+            style={{ flex: 1 }}
+            options={METHOD_OPTIONS}
+          />
+          <Select
+            aria-label="HTTP 状态码"
+            value={filters.statusCode}
+            onChange={(statusCode) => submit({ statusCode })}
+            style={{ flex: 1 }}
+            options={STATUS_OPTIONS}
+          />
+          <Button type="primary" icon={<FilterOutlined />} onClick={() => submit()}>
+            筛选
+          </Button>
+        </Flex>
+
+        {extra && (
+          <Flex justify="space-between" align="center" gap={8}>
+            {extra}
+          </Flex>
+        )}
+      </Flex>
+    )
+  }
+
   return (
     <Flex justify="space-between" align="center" wrap="wrap" gap={10}>
-      <Flex gap={10} wrap="wrap" align="center" style={{ flex: '1 1 420px' }}>
+      <Flex gap={10} wrap="wrap" align="center" style={{ flex: '1 1 360px', minWidth: 0 }}>
         <Input
           allowClear
           prefix={<SearchOutlined />}
@@ -53,7 +105,7 @@ export function RequestLogFilterBar({ filters, onApply, extra }: RequestLogFilte
           value={imeiInput}
           onChange={(e) => setImeiInput(e.target.value)}
           onPressEnter={() => submit()}
-          style={{ flex: '1 1 160px', maxWidth: 220 }}
+          style={{ flex: '1 1 150px', maxWidth: 220, minWidth: 0 }}
         />
         <Input
           allowClear
@@ -61,7 +113,7 @@ export function RequestLogFilterBar({ filters, onApply, extra }: RequestLogFilte
           value={pathInput}
           onChange={(e) => setPathInput(e.target.value)}
           onPressEnter={() => submit()}
-          style={{ flex: '1 1 160px', maxWidth: 240 }}
+          style={{ flex: '1 1 150px', maxWidth: 240, minWidth: 0 }}
         />
         <Select
           aria-label="HTTP 方法"

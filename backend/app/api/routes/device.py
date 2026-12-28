@@ -78,7 +78,7 @@ async def list_or_lookup_devices(
 
 @router.get("/stats")
 async def device_stats(session: SessionDep):
-    """汇总今日与昨日的激活设备数和质检设备数。"""
+    """汇总近 7 日每日激活与质检设备数、今日/昨日统计及今日按 SKU 分组统计。"""
     return await device_query.device_daily_stats(session)
 
 

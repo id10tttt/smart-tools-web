@@ -1,13 +1,17 @@
 import { Link } from 'react-router-dom'
 import {
   Button,
+  Empty,
   Flex,
+  Grid,
   Segmented,
   Space,
+  Spin,
   Table,
   Tag,
   Tooltip,
   Typography,
+  theme,
   type TableColumnsType,
 } from 'antd'
 import {
@@ -33,6 +37,10 @@ const FILTER_OPTIONS = [
 ]
 
 export function ErpSyncPage() {
+  const { token } = theme.useToken()
+  const screens = Grid.useBreakpoint()
+  const isCompact = !screens.sm
+
   const {
     data,
     page,
@@ -151,32 +159,38 @@ export function ErpSyncPage() {
     },
   ]
 
+  const items = data?.items ?? []
+
   return (
     <DataTableShell
       error={error}
       toolbar={
         <Flex justify="space-between" align="center" wrap="wrap" gap={10}>
-          <Space size={10} wrap align="center">
+          <Flex align="center" wrap="wrap" gap={8} style={{ flex: isCompact ? '1 1 100%' : undefined }}>
             <Segmented
+              block={isCompact}
+              style={{ width: isCompact ? '100%' : undefined }}
               value={statusFilter}
               onChange={(value) => setStatusFilter(String(value))}
               options={FILTER_OPTIONS}
             />
-            <Tag icon={<CheckCircleOutlined />} color="success" variant="filled" style={{ margin: 0 }}>
-              已同步 <span className="font-mono">{syncedCount}</span>
-            </Tag>
-            <Tag icon={<ClockCircleOutlined />} color="processing" variant="filled" style={{ margin: 0 }}>
-              待同步 <span className="font-mono">{pendingCount}</span>
-            </Tag>
-            <Tag
-              icon={<CloseCircleOutlined />}
-              color={failedCount > 0 ? 'error' : 'default'}
-              variant="filled"
-              style={{ margin: 0 }}
-            >
-              失败 <span className="font-mono">{failedCount}</span>
-            </Tag>
-          </Space>
+            <Space size={6} wrap>
+              <Tag icon={<CheckCircleOutlined />} color="success" variant="filled" style={{ margin: 0 }}>
+                已同步 <span className="font-mono">{syncedCount}</span>
+              </Tag>
+              <Tag icon={<ClockCircleOutlined />} color="processing" variant="filled" style={{ margin: 0 }}>
+                待同步 <span className="font-mono">{pendingCount}</span>
+              </Tag>
+              <Tag
+                icon={<CloseCircleOutlined />}
+                color={failedCount > 0 ? 'error' : 'default'}
+                variant="filled"
+                style={{ margin: 0 }}
+              >
+                失败 <span className="font-mono">{failedCount}</span>
+              </Tag>
+            </Space>
+          </Flex>
 
           <Tooltip title="刷新">
             <Button
@@ -198,18 +212,93 @@ export function ErpSyncPage() {
         onLimitChange: setLimit,
       }}
     >
-      {(bodyHeight) => (
-        <Table<ErpSyncItem>
-          rowKey="inspection_id"
-          size="small"
-          columns={columns}
-          dataSource={data?.items ?? []}
-          loading={loading}
-          pagination={false}
-          scroll={{ x: 860, y: bodyHeight }}
-          locale={{ emptyText: '暂无同步记录' }}
-        />
-      )}
+      {(bodyHeight, isMobile) =>
+        isMobile ? (
+          <Spin spinning={loading}>
+            {items.length === 0 ? (
+              <div style={{ padding: '36px 16px' }}>
+                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无同步记录" />
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                {items.map((item, idx) => (
+                  <div
+                    key={item.inspection_id}
+                    style={{
+                      padding: '12px 14px',
+                      borderBottom:
+                        idx < items.length - 1
+                          ? `1px solid ${token.colorBorderSecondary}`
+                          : undefined,
+                    }}
+                  >
+                    <Flex justify="space-between" align="flex-start" gap={8}>
+                      <div style={{ minWidth: 0, flex: 1 }}>
+                        <Link to={`/console/devices/${item.device_id}`} className="font-mono" style={{ fontWeight: 600 }}>
+                          {item.imei || item.serial_number || item.device_id.slice(0, 8)}
+                        </Link>
+                        <div>
+                          <Text type="secondary" style={{ fontSize: 12 }}>
+                            {item.marketing_name || item.serial_number || '-'}
+                          </Text>
+                        </div>
+                      </div>
+                      <Space size={6} style={{ flexShrink: 0 }}>
+                        {item.grade && (
+                          <Tag color="green" variant="filled" style={{ margin: 0 }}>
+                            {item.grade}
+                          </Tag>
+                        )}
+                        <ErpStatusBadge status={item.status} />
+                      </Space>
+                    </Flex>
+
+                    {item.last_error && (
+                      <div style={{ marginTop: 6 }}>
+                        <Text
+                          type="danger"
+                          className="font-mono"
+                          style={{ fontSize: 12, wordBreak: 'break-word' }}
+                        >
+                          {item.last_error}
+                        </Text>
+                      </div>
+                    )}
+
+                    <Flex justify="space-between" align="center" gap={8} style={{ marginTop: 8 }}>
+                      <Text type="secondary" className="font-mono" style={{ fontSize: 11 }}>
+                        第 {item.retry_count} 次 / HTTP {item.http_status ?? '-'} ·{' '}
+                        {formatTime(item.synced_at || item.created_at)}
+                      </Text>
+                      {item.status !== 'synced' && (
+                        <Button
+                          size="small"
+                          icon={<SyncOutlined spin={retryingId === item.inspection_id} />}
+                          loading={retryingId === item.inspection_id}
+                          onClick={() => void retry(item.inspection_id)}
+                        >
+                          重试
+                        </Button>
+                      )}
+                    </Flex>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Spin>
+        ) : (
+          <Table<ErpSyncItem>
+            rowKey="inspection_id"
+            size="small"
+            columns={columns}
+            dataSource={items}
+            loading={loading}
+            pagination={false}
+            scroll={bodyHeight !== undefined ? { x: 860, y: bodyHeight } : { x: 860 }}
+            locale={{ emptyText: '暂无同步记录' }}
+          />
+        )
+      }
     </DataTableShell>
   )
 }

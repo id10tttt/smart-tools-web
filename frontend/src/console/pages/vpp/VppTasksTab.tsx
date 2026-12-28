@@ -2,13 +2,17 @@ import { useCallback, useEffect, useState } from 'react'
 import {
   App as AntdApp,
   Button,
+  Empty,
   Flex,
+  Grid,
   Input,
   Select,
   Space,
+  Spin,
   Table,
   Tooltip,
   Typography,
+  theme,
   type TableColumnsType,
 } from 'antd'
 import { SearchOutlined, SyncOutlined } from '@ant-design/icons'
@@ -43,6 +47,9 @@ interface VppTasksTabProps {
 
 export function VppTasksTab({ appsById, refreshSignal, onMutated }: VppTasksTabProps) {
   const { message } = AntdApp.useApp()
+  const { token } = theme.useToken()
+  const screens = Grid.useBreakpoint()
+  const isCompact = !screens.md
   const [items, setItems] = useState<VppTaskItem[]>([])
   const [total, setTotal] = useState(0)
   const [page, setPage] = useState(1)
@@ -244,57 +251,108 @@ export function VppTasksTab({ appsById, refreshSignal, onMutated }: VppTasksTabP
     <DataTableShell
       error={error}
       toolbar={
-        <Flex justify="space-between" align="center" wrap="wrap" gap={10}>
-          <Space size={8} wrap align="center">
-            <Select
-              aria-label="按任务状态筛选"
-              style={{ width: 132 }}
-              value={statusFilter}
-              onChange={(val) => {
-                setStatusFilter(String(val))
-                setPage(1)
-              }}
-              options={STATUS_OPTIONS.map((opt) => ({
-                value: opt.value,
-                label: opt.value === 'all' ? '全部状态' : opt.label,
-              }))}
-            />
-            <Select
+        isCompact ? (
+          <Flex vertical gap={8}>
+            <Input
               allowClear
-              aria-label="按操作类型筛选"
-              placeholder="全部操作"
-              style={{ width: 120 }}
-              value={opFilter}
-              onChange={(val) => {
-                setOpFilter(val)
+              placeholder="按设备序列号筛选"
+              prefix={<SearchOutlined />}
+              value={serialInput}
+              onChange={(e) => {
+                const v = e.target.value
+                setSerialInput(v)
+                if (!v) {
+                  setSerialQuery('')
+                  setPage(1)
+                }
+              }}
+              onPressEnter={() => {
+                setSerialQuery(serialInput.trim().toUpperCase())
                 setPage(1)
               }}
-              options={[
-                { value: 'assign', label: '分配许可' },
-                { value: 'revoke', label: '回收许可' },
-              ]}
             />
-          </Space>
-          <Input
-            allowClear
-            placeholder="按设备序列号筛选"
-            prefix={<SearchOutlined />}
-            style={{ width: 240 }}
-            value={serialInput}
-            onChange={(e) => {
-              const v = e.target.value
-              setSerialInput(v)
-              if (!v) {
-                setSerialQuery('')
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <Select
+                aria-label="按任务状态筛选"
+                value={statusFilter}
+                onChange={(val) => {
+                  setStatusFilter(String(val))
+                  setPage(1)
+                }}
+                options={STATUS_OPTIONS.map((opt) => ({
+                  value: opt.value,
+                  label: opt.value === 'all' ? '全部状态' : opt.label,
+                }))}
+              />
+              <Select
+                allowClear
+                aria-label="按操作类型筛选"
+                placeholder="全部操作"
+                value={opFilter}
+                onChange={(val) => {
+                  setOpFilter(val)
+                  setPage(1)
+                }}
+                options={[
+                  { value: 'assign', label: '分配许可' },
+                  { value: 'revoke', label: '回收许可' },
+                ]}
+              />
+            </div>
+          </Flex>
+        ) : (
+          <Flex justify="space-between" align="center" wrap="wrap" gap={10}>
+            <Space size={8} wrap align="center">
+              <Select
+                aria-label="按任务状态筛选"
+                style={{ width: 132 }}
+                value={statusFilter}
+                onChange={(val) => {
+                  setStatusFilter(String(val))
+                  setPage(1)
+                }}
+                options={STATUS_OPTIONS.map((opt) => ({
+                  value: opt.value,
+                  label: opt.value === 'all' ? '全部状态' : opt.label,
+                }))}
+              />
+              <Select
+                allowClear
+                aria-label="按操作类型筛选"
+                placeholder="全部操作"
+                style={{ width: 120 }}
+                value={opFilter}
+                onChange={(val) => {
+                  setOpFilter(val)
+                  setPage(1)
+                }}
+                options={[
+                  { value: 'assign', label: '分配许可' },
+                  { value: 'revoke', label: '回收许可' },
+                ]}
+              />
+            </Space>
+            <Input
+              allowClear
+              placeholder="按设备序列号筛选"
+              prefix={<SearchOutlined />}
+              style={{ width: 240 }}
+              value={serialInput}
+              onChange={(e) => {
+                const v = e.target.value
+                setSerialInput(v)
+                if (!v) {
+                  setSerialQuery('')
+                  setPage(1)
+                }
+              }}
+              onPressEnter={() => {
+                setSerialQuery(serialInput.trim().toUpperCase())
                 setPage(1)
-              }
-            }}
-            onPressEnter={() => {
-              setSerialQuery(serialInput.trim().toUpperCase())
-              setPage(1)
-            }}
-          />
-        </Flex>
+              }}
+            />
+          </Flex>
+        )
       }
       pagination={{
         page,
@@ -309,18 +367,89 @@ export function VppTasksTab({ appsById, refreshSignal, onMutated }: VppTasksTabP
         },
       }}
     >
-      {(bodyHeight) => (
-        <Table<VppTaskItem>
-          rowKey="task_id"
-          size="small"
-          columns={columns}
-          dataSource={items}
-          loading={loading}
-          pagination={false}
-          scroll={{ x: 1120, y: bodyHeight }}
-          locale={{ emptyText: '暂无 VPP 异步任务' }}
-        />
-      )}
+      {(bodyHeight, isMobile) =>
+        isMobile ? (
+          <Spin spinning={loading}>
+            {items.length === 0 ? (
+              <div style={{ padding: '36px 16px' }}>
+                <Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="暂无 VPP 异步任务" />
+              </div>
+            ) : (
+              <div style={{ display: 'flex', flexDirection: 'column' }}>
+                {items.map((row, idx) => {
+                  const app = appsById[row.app_id]
+                  return (
+                    <div
+                      key={row.task_id}
+                      style={{
+                        padding: '12px 14px',
+                        borderBottom:
+                          idx < items.length - 1
+                            ? `1px solid ${token.colorBorderSecondary}`
+                            : undefined,
+                      }}
+                    >
+                      <Flex justify="space-between" align="flex-start" gap={8}>
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <Text copyable={{ text: row.serial_number }} className="font-mono" strong>
+                            {row.serial_number}
+                          </Text>
+                          <div>
+                            <Text type="secondary" style={{ fontSize: 12 }}>
+                              {app?.name || `#${row.app_id}`}
+                              {row.imei ? ` · ${row.imei}` : ''}
+                            </Text>
+                          </div>
+                        </div>
+                        <Space size={6} style={{ flexShrink: 0 }}>
+                          <VppOperationBadge operation={row.operation} />
+                          <VppTaskStatusBadge status={row.status} />
+                        </Space>
+                      </Flex>
+
+                      {row.error_message && (
+                        <div style={{ marginTop: 6 }}>
+                          <Text type="danger" className="font-mono" style={{ fontSize: 12, wordBreak: 'break-word' }}>
+                            {row.error_code ? `[${row.error_code}] ` : ''}
+                            {row.error_message}
+                          </Text>
+                        </div>
+                      )}
+
+                      <Flex justify="space-between" align="center" gap={8} style={{ marginTop: 8 }}>
+                        <Text type="secondary" className="font-mono" style={{ fontSize: 11 }}>
+                          {formatTime(row.completed_at || row.updated_at || row.created_at)}
+                        </Text>
+                        {row.status === 'failed' && (
+                          <Button
+                            size="small"
+                            icon={<SyncOutlined spin={retryingId === row.task_id} />}
+                            loading={retryingId === row.task_id}
+                            onClick={() => void handleRetry(row.task_id)}
+                          >
+                            重试
+                          </Button>
+                        )}
+                      </Flex>
+                    </div>
+                  )
+                })}
+              </div>
+            )}
+          </Spin>
+        ) : (
+          <Table<VppTaskItem>
+            rowKey="task_id"
+            size="small"
+            columns={columns}
+            dataSource={items}
+            loading={loading}
+            pagination={false}
+            scroll={bodyHeight !== undefined ? { x: 1120, y: bodyHeight } : { x: 1120 }}
+            locale={{ emptyText: '暂无 VPP 异步任务' }}
+          />
+        )
+      }
     </DataTableShell>
   )
 }
