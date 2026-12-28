@@ -1,6 +1,6 @@
 """仅内部授权访问的设备查询，历史列表不加载原始 JSON。"""
 
-from datetime import datetime
+from datetime import datetime, timedelta, timezone
 from math import ceil
 from typing import Optional
 from uuid import UUID
@@ -14,6 +14,9 @@ from app.models import Attachment, Device, ErpSyncJob, Inspection, OutboxEvent, 
 from app.models.device_identifier import Identity
 from app.models.device_inspection import InspectionItem
 from app.services.device_identity import find_identifiers
+
+SHANGHAI_TZ = timezone(timedelta(hours=8))
+ACTIVATION_EVENT_TYPES = ("activation", "device_read")
 
 
 def profile(device: Device, sources: bool = False) -> dict:
@@ -154,6 +157,57 @@ async def device_counts(session: AsyncSession, device_id: int) -> dict:
     }
 
 
+async def device_daily_stats(session: AsyncSession) -> dict:
+    """单次 SQL 汇总今日与昨日的激活设备数、质检设备数（按北京时间自然日切分）。"""
+    now_local = datetime.now(SHANGHAI_TZ)
+    today_start = now_local.replace(hour=0, minute=0, second=0, microsecond=0)
+    yesterday_start = today_start - timedelta(days=1)
+    tomorrow_start = today_start + timedelta(days=1)
+
+    row = (
+        await session.execute(
+            select(
+                select(func.count(func.distinct(Snapshot.device_id)))
+                .where(
+                    Snapshot.event_type.in_(ACTIVATION_EVENT_TYPES),
+                    Snapshot.captured_at >= today_start,
+                    Snapshot.captured_at < tomorrow_start,
+                )
+                .scalar_subquery()
+                .label("today_activations"),
+                select(func.count(func.distinct(Snapshot.device_id)))
+                .where(
+                    Snapshot.event_type.in_(ACTIVATION_EVENT_TYPES),
+                    Snapshot.captured_at >= yesterday_start,
+                    Snapshot.captured_at < today_start,
+                )
+                .scalar_subquery()
+                .label("yesterday_activations"),
+                select(func.count(func.distinct(Inspection.device_id)))
+                .where(
+                    Inspection.completed_at >= today_start,
+                    Inspection.completed_at < tomorrow_start,
+                )
+                .scalar_subquery()
+                .label("today_inspections"),
+                select(func.count(func.distinct(Inspection.device_id)))
+                .where(
+                    Inspection.completed_at >= yesterday_start,
+                    Inspection.completed_at < today_start,
+                )
+                .scalar_subquery()
+                .label("yesterday_inspections"),
+            )
+        )
+    ).mappings().one()
+    return {
+        "today_activations": int(row["today_activations"] or 0),
+        "today_inspections": int(row["today_inspections"] or 0),
+        "yesterday_activations": int(row["yesterday_activations"] or 0),
+        "yesterday_inspections": int(row["yesterday_inspections"] or 0),
+    }
+
+
 async def list_devices(
     session: AsyncSession,
     *,
@@ -163,6 +217,7 @@ async def list_devices(
     q: Optional[str] = None,
     grade: Optional[str] = None,
     erp_status: Optional[str] = None,
+    has_report: Optional[bool] = None,
 ) -> dict:
     """按创建时间倒序分页返回设备列表（缺省 limit=80, page=1，兼容 cursor），附带附件数、质检数与最新 ERP 同步状态。"""
     base_query = select(Device)
@@ -182,6 +237,10 @@ async def list_devices(
             ))
     if grade:
         base_query = base_query.where(Device.latest_grade == grade)
+    if has_report is True:
+        base_query = base_query.where(Device.latest_inspection_id.is_not(None))
+    elif has_report is False:
+        base_query = base_query.where(Device.latest_inspection_id.is_(None))
     if erp_status:
         base_query = base_query.join(ErpSyncJob, ErpSyncJob.inspection_id == Device.latest_inspection_id).where(
             ErpSyncJob.status == erp_status

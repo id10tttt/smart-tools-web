@@ -18,6 +18,7 @@ export function useDevices() {
 
   const [query, setQueryState] = useState('')
   const [erpStatus, setErpStatusState] = useState('')
+  const [reportFilter, setReportFilterState] = useState('')
 
   const load = useCallback(async () => {
     setLoading(true)
@@ -26,6 +27,12 @@ export function useDevices() {
       const res = await listDevices({
         q: query || undefined,
         erp_status: erpStatus || undefined,
+        has_report:
+          reportFilter === 'true'
+            ? true
+            : reportFilter === 'false'
+              ? false
+              : undefined,
         page,
         limit,
       })
@@ -41,7 +48,7 @@ export function useDevices() {
     } finally {
       setLoading(false)
     }
-  }, [query, erpStatus, page, limit, navigate])
+  }, [query, erpStatus, reportFilter, page, limit, navigate])
 
   useEffect(() => {
     void load()
@@ -54,6 +61,11 @@ export function useDevices() {
 
   const setErpStatus = useCallback((next: string) => {
     setErpStatusState(next)
+    setPageState(1)
+  }, [])
+
+  const setReportFilter = useCallback((next: string) => {
+    setReportFilterState(next)
     setPageState(1)
   }, [])
 
@@ -74,6 +86,8 @@ export function useDevices() {
     setQuery,
     erpStatus,
     setErpStatus,
+    reportFilter,
+    setReportFilter,
     setPage: setPageState,
     setLimit,
     refresh: load,

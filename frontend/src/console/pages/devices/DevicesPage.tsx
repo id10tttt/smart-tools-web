@@ -20,22 +20,26 @@ import {
 } from '@ant-design/icons'
 import { isUnauthorizedError } from '../../api/client'
 import {
+  getDeviceStats,
   getErpTraceSyncStatus,
   toggleErpTraceSync,
   triggerErpTraceSync,
 } from '../../api/devices'
-import type { DeviceListItem, ErpTraceSyncStatus } from '../../api/types'
+import type { DeviceDailyStats, DeviceListItem, ErpTraceSyncStatus } from '../../api/types'
 import { DataTableShell } from '../../components/DataTableShell'
 import { ErpStatusBadge } from '../../components/ErpStatusBadge'
 import { useDevices } from '../../hooks/useDevices'
 import { resolveDeviceDisplay } from '../../utils/deviceDisplay'
 import { formatTime } from '../../utils/format'
 import { DeviceFilterBar } from './DeviceFilterBar'
+import { DeviceStatsStrip } from './DeviceStatsStrip'
 
 const { Text } = Typography
 
 export function DevicesPage() {
   const navigate = useNavigate()
+  const [stats, setStats] = useState<DeviceDailyStats | null>(null)
+  const [statsLoading, setStatsLoading] = useState(true)
   const [syncStatus, setSyncStatus] = useState<ErpTraceSyncStatus | null>(null)
   const [togglingSync, setTogglingSync] = useState(false)
   const [triggeringSync, setTriggeringSync] = useState(false)
@@ -48,12 +52,26 @@ export function DevicesPage() {
     loading,
     error,
     erpStatus,
+    reportFilter,
     setQuery,
     setErpStatus,
+    setReportFilter,
     setPage,
     setLimit,
     refresh,
   } = useDevices()
+
+  const loadStats = useCallback(async () => {
+    setStatsLoading(true)
+    try {
+      const data = await getDeviceStats()
+      setStats(data)
+    } catch {
+      // 忽略统计加载失败，不阻塞设备列表渲染
+    } finally {
+      setStatsLoading(false)
+    }
+  }, [])
 
   const loadSyncStatus = useCallback(async () => {
     try {
@@ -65,8 +83,9 @@ export function DevicesPage() {
   }, [])
 
   useEffect(() => {
+    void loadStats()
     void loadSyncStatus()
-  }, [loadSyncStatus])
+  }, [loadStats, loadSyncStatus])
 
   const handleToggleSync = async (checked: boolean) => {
     setTogglingSync(true)
@@ -108,6 +127,17 @@ export function DevicesPage() {
   })()
 
   const columns: TableColumnsType<DeviceListItem> = [
+    {
+      title: '序号',
+      key: 'row_no',
+      width: 64,
+      align: 'center',
+      render: (_, __, index) => (
+        <Text type="secondary" className="font-mono" style={{ fontSize: 12 }}>
+          {(page - 1) * limit + index + 1}
+        </Text>
+      ),
+    },
     {
       title: 'IMEI / 序列号',
       key: 'imei',
@@ -205,82 +235,98 @@ export function DevicesPage() {
   ]
 
   return (
-    <DataTableShell
-      error={error}
-      toolbar={
-        <DeviceFilterBar
-          erpStatus={erpStatus}
-          onSearch={setQuery}
-          onErpStatusChange={setErpStatus}
-          extra={
-            <Space size={8} wrap>
-              <Tooltip title={syncTooltip}>
-                <Space size={6}>
-                  <Text type="secondary" style={{ fontSize: 12 }}>
-                    ERP同步
-                  </Text>
-                  <Switch
-                    size="small"
-                    checked={Boolean(syncStatus?.enabled)}
-                    loading={togglingSync}
-                    disabled={!syncStatus?.configured}
-                    onChange={(checked) => void handleToggleSync(checked)}
-                  />
-                </Space>
-              </Tooltip>
-              <Tooltip title={syncTooltip}>
-                <Button
-                  type="primary"
-                  size="small"
-                  icon={<CloudSyncOutlined />}
-                  loading={triggeringSync || Boolean(syncStatus?.running)}
-                  disabled={!syncStatus?.configured}
-                  onClick={() => void handleTriggerSync()}
-                >
-                  同步追溯
-                </Button>
-              </Tooltip>
-              <Tooltip title="刷新">
-                <Button
-                  icon={<ReloadOutlined />}
-                  aria-label="刷新"
-                  loading={loading}
-                  onClick={() => {
-                    void refresh()
-                    void loadSyncStatus()
-                  }}
-                />
-              </Tooltip>
-            </Space>
-          }
-        />
-      }
-      pagination={{
-        page,
-        limit,
-        total,
-        totalPages,
-        loading,
-        onPageChange: setPage,
-        onLimitChange: setLimit,
+    <div
+      style={{
+        display: 'flex',
+        flexDirection: 'column',
+        gap: 10,
+        flex: 1,
+        minHeight: 0,
+        overflow: 'hidden',
       }}
     >
-      {(bodyHeight) => (
-        <Table<DeviceListItem>
-          rowKey="uuid"
-          size="small"
-          columns={columns}
-          dataSource={items}
-          loading={loading}
-          pagination={false}
-          scroll={{ x: 860, y: bodyHeight }}
-          locale={{ emptyText: '暂无设备记录' }}
-          onRow={(record) => ({
-            onClick: () => navigate(`/console/devices/${record.uuid}`),
-            style: { cursor: 'pointer' },
-          })}
-        />
-      )}
-    </DataTableShell>
+      <DeviceStatsStrip stats={stats} loading={statsLoading} />
+
+      <DataTableShell
+        error={error}
+        toolbar={
+          <DeviceFilterBar
+            erpStatus={erpStatus}
+            reportFilter={reportFilter}
+            onSearch={setQuery}
+            onErpStatusChange={setErpStatus}
+            onReportFilterChange={setReportFilter}
+            extra={
+              <Space size={8} wrap>
+                <Tooltip title={syncTooltip}>
+                  <Space size={6}>
+                    <Text type="secondary" style={{ fontSize: 12 }}>
+                      ERP同步
+                    </Text>
+                    <Switch
+                      size="small"
+                      checked={Boolean(syncStatus?.enabled)}
+                      loading={togglingSync}
+                      disabled={!syncStatus?.configured}
+                      onChange={(checked) => void handleToggleSync(checked)}
+                    />
+                  </Space>
+                </Tooltip>
+                <Tooltip title={syncTooltip}>
+                  <Button
+                    type="primary"
+                    size="small"
+                    icon={<CloudSyncOutlined />}
+                    loading={triggeringSync || Boolean(syncStatus?.running)}
+                    disabled={!syncStatus?.configured}
+                    onClick={() => void handleTriggerSync()}
+                  >
+                    同步追溯
+                  </Button>
+                </Tooltip>
+                <Tooltip title="刷新">
+                  <Button
+                    icon={<ReloadOutlined />}
+                    aria-label="刷新"
+                    loading={loading}
+                    onClick={() => {
+                      void refresh()
+                      void loadStats()
+                      void loadSyncStatus()
+                    }}
+                  />
+                </Tooltip>
+              </Space>
+            }
+          />
+        }
+        pagination={{
+          page,
+          limit,
+          total,
+          totalPages,
+          loading,
+          onPageChange: setPage,
+          onLimitChange: setLimit,
+        }}
+      >
+        {(bodyHeight) => (
+          <Table<DeviceListItem>
+            rowKey="uuid"
+            size="small"
+            columns={columns}
+            dataSource={items}
+            loading={loading}
+            pagination={false}
+            scroll={{ x: 924, y: bodyHeight }}
+            locale={{ emptyText: '暂无设备记录' }}
+            onRow={(record) => ({
+              onClick: () => navigate(`/console/devices/${record.uuid}`),
+              style: { cursor: 'pointer' },
+            })}
+          />
+        )}
+      </DataTableShell>
+    </div>
   )
 }

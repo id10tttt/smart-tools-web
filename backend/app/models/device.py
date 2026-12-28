@@ -25,6 +25,12 @@ class Device(Base, table=True):
             "latest_inspection_id",
             postgresql_where=text("latest_inspection_id IS NOT NULL"),
         ),
+        Index(
+            "ix_devices_has_report_created_id",
+            text("created_at DESC"),
+            text("id DESC"),
+            postgresql_where=text("latest_inspection_id IS NOT NULL"),
+        ),
     )
 
     uuid: UUID = TableField(default_factory=uuid4, unique=True)

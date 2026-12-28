@@ -2,6 +2,7 @@ import { API_BASE, authFetch, ConsoleApiError, encryptedPost, parseErrorMessage 
 import { expireConsoleSession, getStoredToken } from './session'
 import type {
   DeviceAttachment,
+  DeviceDailyStats,
   DeviceInspectionSummary,
   DeviceListItem,
   ErpTraceSyncStatus,
@@ -15,6 +16,7 @@ export function listDevices(params: {
   q?: string
   grade?: string
   erp_status?: string
+  has_report?: boolean
   cursor?: string | null
   limit?: number
   page?: number
@@ -23,10 +25,15 @@ export function listDevices(params: {
   if (params.q) sp.set('q', params.q)
   if (params.grade) sp.set('grade', params.grade)
   if (params.erp_status) sp.set('erp_status', params.erp_status)
+  if (params.has_report !== undefined) sp.set('has_report', String(params.has_report))
   if (params.cursor) sp.set('cursor', params.cursor)
   sp.set('limit', String(params.limit || 80))
   sp.set('page', String(params.page || 1))
   return authFetch(`/devices?${sp.toString()}`)
+}
+
+export function getDeviceStats(): Promise<DeviceDailyStats> {
+  return authFetch('/devices/stats')
 }
 
 export function getDeviceProfile(uuid: string): Promise<DeviceListItem> {

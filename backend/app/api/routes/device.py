@@ -57,6 +57,7 @@ async def list_or_lookup_devices(
     q: Optional[str] = None,
     grade: Optional[str] = None,
     erp_status: Optional[str] = None,
+    has_report: Optional[bool] = None,
 ):
     """传入 imei 或 sn 时按标识精准定位单台设备；否则按创建时间倒序分页列出设备（缺省 limit=80, page=1）。"""
     if imei or sn:
@@ -64,8 +65,21 @@ async def list_or_lookup_devices(
         _, data = await device_query.find_by_identity(session, identity, sources=sources)
         return data
     return await device_query.list_devices(
-        session, limit=limit, page=page, cursor=cursor, q=q, grade=grade, erp_status=erp_status
+        session,
+        limit=limit,
+        page=page,
+        cursor=cursor,
+        q=q,
+        grade=grade,
+        erp_status=erp_status,
+        has_report=has_report,
     )
+
+
+@router.get("/stats")
+async def device_stats(session: SessionDep):
+    """汇总今日与昨日的激活设备数和质检设备数。"""
+    return await device_query.device_daily_stats(session)
 
 
 @router.get("/erp-trace-sync/status")

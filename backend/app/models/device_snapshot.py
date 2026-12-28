@@ -3,7 +3,7 @@ from typing import Literal, Optional
 from uuid import UUID
 
 from pydantic import AwareDatetime, Field, field_validator
-from sqlalchemy import Column, DateTime, Index, Text, UniqueConstraint
+from sqlalchemy import Column, DateTime, Index, Text, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import JSONB
 from sqlmodel import Field as TableField, SQLModel
 
@@ -18,6 +18,12 @@ class Snapshot(Event, table=True):
     __table_args__ = (
         UniqueConstraint("source", "event_id"),
         Index("ix_snapshot_history", "device_id", "captured_at", "id"),
+        Index(
+            "ix_snapshots_activation_captured",
+            text("captured_at DESC"),
+            "device_id",
+            postgresql_where=text("event_type IN ('activation', 'device_read')"),
+        ),
     )
 
     event_type: str = TableField(sa_column=Column(Text, nullable=False))

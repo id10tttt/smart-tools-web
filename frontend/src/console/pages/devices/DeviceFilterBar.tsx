@@ -4,8 +4,10 @@ import { SearchOutlined } from '@ant-design/icons'
 
 interface DeviceFilterBarProps {
   erpStatus: string
+  reportFilter: string
   onSearch: (query: string) => void
   onErpStatusChange: (status: string) => void
+  onReportFilterChange: (value: string) => void
   extra?: ReactNode
 }
 
@@ -16,10 +18,18 @@ const ERP_STATUS_OPTIONS = [
   { value: 'failed', label: '同步失败' },
 ]
 
+const REPORT_FILTER_OPTIONS = [
+  { value: '', label: '全部报告状态' },
+  { value: 'true', label: '有报告' },
+  { value: 'false', label: '无报告' },
+]
+
 export function DeviceFilterBar({
   erpStatus,
+  reportFilter,
   onSearch,
   onErpStatusChange,
+  onReportFilterChange,
   extra,
 }: DeviceFilterBarProps) {
   const [searchInput, setSearchInput] = useState('')
@@ -30,7 +40,7 @@ export function DeviceFilterBar({
 
   return (
     <Flex justify="space-between" align="center" wrap="wrap" gap={10}>
-      <Flex gap={10} wrap="wrap" align="center" style={{ flex: '1 1 320px' }}>
+      <Flex gap={10} wrap="wrap" align="center" style={{ flex: '1 1 360px' }}>
         <Input
           allowClear
           size="middle"
@@ -43,13 +53,20 @@ export function DeviceFilterBar({
             if (!val) onSearch('')
           }}
           onPressEnter={triggerSearch}
-          style={{ flex: '1 1 220px', maxWidth: 380 }}
+          style={{ flex: '1 1 220px', maxWidth: 360 }}
+        />
+        <Select
+          aria-label="报告筛选"
+          value={reportFilter}
+          onChange={onReportFilterChange}
+          style={{ width: 136 }}
+          options={REPORT_FILTER_OPTIONS}
         />
         <Select
           aria-label="ERP 同步状态"
           value={erpStatus}
           onChange={onErpStatusChange}
-          style={{ width: 148 }}
+          style={{ width: 140 }}
           options={ERP_STATUS_OPTIONS}
         />
         <Button type="primary" icon={<SearchOutlined />} onClick={triggerSearch}>

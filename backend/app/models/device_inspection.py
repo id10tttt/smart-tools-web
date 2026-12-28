@@ -3,7 +3,7 @@ from typing import Optional, Self
 from uuid import UUID
 
 from pydantic import AwareDatetime, ConfigDict, Field, field_validator, model_validator
-from sqlalchemy import BigInteger, Column, DateTime, ForeignKey, Index, Text, UniqueConstraint
+from sqlalchemy import BigInteger, Column, DateTime, ForeignKey, Index, Text, UniqueConstraint, text
 from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlmodel import Field as TableField, SQLModel
 
@@ -19,6 +19,7 @@ class Inspection(Event, table=True):
         UniqueConstraint("source", "event_id"),
         Index("ix_inspection_history", "device_id", "completed_at", "id"),
         Index("ix_snapshot_reference", "snapshot_source", "snapshot_event_id"),
+        Index("ix_inspections_completed_device", text("completed_at DESC"), "device_id"),
     )
 
     snapshot_id: Optional[int] = TableField(default=None, sa_column=Column(BigInteger, ForeignKey("device_snapshots.id")))

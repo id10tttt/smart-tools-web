@@ -3,6 +3,13 @@ export interface ConsoleUser {
   name: string
 }
 
+export interface DeviceDailyStats {
+  today_activations: number
+  today_inspections: number
+  yesterday_activations: number
+  yesterday_inspections: number
+}
+
 export interface DeviceListItem {
   uuid: string
   imei?: string | null
