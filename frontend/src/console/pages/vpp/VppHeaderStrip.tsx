@@ -1,21 +1,13 @@
 import {
   Alert,
-  Button,
-  Divider,
   Flex,
   Grid,
   Space,
-  Switch,
   Tooltip,
   Typography,
   theme,
 } from 'antd'
-import {
-  AppleOutlined,
-  CloudSyncOutlined,
-  PlusOutlined,
-  ReloadOutlined,
-} from '@ant-design/icons'
+import { AppleOutlined } from '@ant-design/icons'
 import type { VppLocationOverview } from '../../api/vpp'
 import { formatTime } from '../../utils/format'
 
@@ -23,13 +15,6 @@ const { Text } = Typography
 
 interface VppHeaderStripProps {
   overview: VppLocationOverview | null
-  loading: boolean
-  syncing: boolean
-  autoRefresh: boolean
-  onAutoRefreshChange: (next: boolean) => void
-  onRefresh: () => void
-  onSync: () => void
-  onOpenAssignModal: () => void
 }
 
 function getDaysRemaining(iso?: string | null): number | null {
@@ -39,16 +24,7 @@ function getDaysRemaining(iso?: string | null): number | null {
   return Math.ceil(ms / (24 * 60 * 60 * 1000))
 }
 
-export function VppHeaderStrip({
-  overview,
-  loading,
-  syncing,
-  autoRefresh,
-  onAutoRefreshChange,
-  onRefresh,
-  onSync,
-  onOpenAssignModal,
-}: VppHeaderStripProps) {
+export function VppHeaderStrip({ overview }: VppHeaderStripProps) {
   const { token } = theme.useToken()
   const screens = Grid.useBreakpoint()
   const isMobile = !screens.md
@@ -102,15 +78,15 @@ export function VppHeaderStrip({
           background: token.colorBgContainer,
           border: `1px solid ${token.colorBorderSecondary}`,
           borderRadius: token.borderRadiusLG,
-          padding: isMobile ? '12px 14px' : '14px 18px',
+          padding: isMobile ? '12px 14px' : '12px 18px',
         }}
       >
-        <Flex justify="space-between" align="center" wrap="wrap" gap={16}>
-          {/* 左侧：组织身份 + 精简连接状态 + 次级元数据行 */}
-          <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 4 }}>
+        <Flex justify="space-between" align="center" wrap="wrap" gap={12}>
+          {/* 左侧：组织身份 + Webhook 状态 + 精简元数据 */}
+          <div style={{ minWidth: 0, display: 'flex', flexDirection: 'column', gap: 3 }}>
             <Flex align="center" gap={10} wrap="wrap">
               <Space size={7} align="center">
-                <AppleOutlined style={{ fontSize: 17, color: token.colorText }} />
+                <AppleOutlined style={{ fontSize: 16, color: token.colorText }} />
                 <Text
                   strong
                   style={{
@@ -163,7 +139,7 @@ export function VppHeaderStrip({
                           : '#FF9500',
                     }}
                   />
-                  <span>{webhookActive ? 'Webhook 实时' : 'Webhook 未订阅'}</span>
+                  <span>{webhookActive ? 'Webhook 已订阅' : 'Webhook 未订阅'}</span>
                 </span>
               </Tooltip>
             </Flex>
@@ -207,121 +183,66 @@ export function VppHeaderStrip({
                   </span>
                 </>
               )}
-
-              {loc?.last_sync_at && (
-                <>
-                  <span aria-hidden="true" style={{ opacity: 0.4 }}>·</span>
-                  <span>
-                    上次同步 <span className="font-mono">{formatTime(loc.last_sync_at)}</span>
-                  </span>
-                </>
-              )}
             </Flex>
           </div>
 
-          {/* 右侧：克制的数字摘要 + 固定对齐的操作区 */}
-          <Flex align="center" wrap="wrap" gap={12}>
-            <Flex
-              align="center"
-              gap={14}
-              style={{
-                padding: '4px 12px',
-                borderRadius: 10,
-                background: token.colorFillTertiary,
-              }}
-            >
-              <Space size={5} align="baseline">
-                <Text type="secondary" style={{ fontSize: 12 }}>
-                  处理中
-                </Text>
-                <Text
-                  strong
-                  className="font-mono"
-                  style={{
-                    fontSize: 14,
-                    color: activeCount > 0 ? token.colorPrimary : token.colorText,
-                  }}
-                >
-                  {activeCount}
-                </Text>
-              </Space>
-
-              <Space size={5} align="baseline">
-                <Text type="secondary" style={{ fontSize: 12 }}>
-                  就绪/已装
-                </Text>
-                <Text
-                  strong
-                  className="font-mono"
-                  style={{
-                    fontSize: 14,
-                    color: isDark ? '#30D158' : '#1D7A36',
-                  }}
-                >
-                  {readyCount}
-                </Text>
-              </Space>
-
-              <Space size={5} align="baseline">
-                <Text type="secondary" style={{ fontSize: 12 }}>
-                  失败
-                </Text>
-                <Text
-                  strong
-                  className="font-mono"
-                  style={{
-                    fontSize: 14,
-                    color: failedCount > 0 ? token.colorError : token.colorTextSecondary,
-                  }}
-                >
-                  {failedCount}
-                </Text>
-              </Space>
-            </Flex>
-
-            {!isMobile && <Divider type="vertical" style={{ margin: 0, height: 20 }} />}
-
-            <Space size={8} wrap align="center">
-              <Tooltip title="每 5 秒自动刷新任务与许可状态">
-                <Space size={5} align="center">
-                  <Text type="secondary" style={{ fontSize: 12 }}>
-                    实时
-                  </Text>
-                  <Switch
-                    size="small"
-                    checked={autoRefresh}
-                    onChange={onAutoRefreshChange}
-                    aria-label="开启或暂停 5 秒自动刷新"
-                  />
-                </Space>
-              </Tooltip>
-
-              <Button
-                icon={<PlusOutlined />}
-                onClick={onOpenAssignModal}
-                disabled={!overview?.vpp_enabled}
+          {/* 右侧：克制的任务数字概览 */}
+          <Flex
+            align="center"
+            gap={16}
+            style={{
+              padding: '6px 14px',
+              borderRadius: 10,
+              background: token.colorFillTertiary,
+              border: `1px solid ${token.colorBorderSecondary}`,
+            }}
+          >
+            <Space size={5} align="baseline">
+              <Text type="secondary" style={{ fontSize: 12 }}>
+                处理中
+              </Text>
+              <Text
+                strong
+                className="font-mono"
+                style={{
+                  fontSize: 15,
+                  color: activeCount > 0 ? token.colorPrimary : token.colorText,
+                }}
               >
-                手动分配
-              </Button>
+                {activeCount}
+              </Text>
+            </Space>
 
-              <Button
-                type="primary"
-                icon={<CloudSyncOutlined />}
-                loading={syncing}
-                disabled={!overview?.vpp_enabled}
-                onClick={onSync}
+            <Space size={5} align="baseline">
+              <Text type="secondary" style={{ fontSize: 12 }}>
+                就绪/已装
+              </Text>
+              <Text
+                strong
+                className="font-mono"
+                style={{
+                  fontSize: 15,
+                  color: isDark ? '#30D158' : '#1D7A36',
+                }}
               >
-                同步资产
-              </Button>
+                {readyCount}
+              </Text>
+            </Space>
 
-              <Tooltip title="立即刷新">
-                <Button
-                  icon={<ReloadOutlined />}
-                  aria-label="立即刷新"
-                  loading={loading}
-                  onClick={onRefresh}
-                />
-              </Tooltip>
+            <Space size={5} align="baseline">
+              <Text type="secondary" style={{ fontSize: 12 }}>
+                失败
+              </Text>
+              <Text
+                strong
+                className="font-mono"
+                style={{
+                  fontSize: 15,
+                  color: failedCount > 0 ? token.colorError : token.colorTextSecondary,
+                }}
+              >
+                {failedCount}
+              </Text>
             </Space>
           </Flex>
         </Flex>

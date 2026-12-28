@@ -19,6 +19,7 @@ import { ErpSyncPage } from './pages/erp-sync/ErpSyncPage'
 import { ConsoleLoginPage } from './pages/login/ConsoleLoginPage'
 import { RequestLogsPage } from './pages/logs/RequestLogsPage'
 import { WorkerLogsPage } from './pages/logs/WorkerLogsPage'
+import { SettingsPage } from './pages/settings/SettingsPage'
 import { VppPage } from './pages/vpp/VppPage'
 import { createConsoleTheme } from './theme/consoleTheme'
 
@@ -181,14 +182,48 @@ export default function ConsoleApp() {
               </RequireConsoleAuth>
             }
           />
+          <Route path="/vpp" element={<Navigate to="/console/vpp/tasks" replace />} />
           <Route
-            path="/vpp"
+            path="/vpp/tasks"
             element={
               <RequireConsoleAuth
                 themePreference={preference}
                 onThemePreferenceChange={setPreference}
               >
-                <VppPage />
+                <VppPage section="tasks" />
+              </RequireConsoleAuth>
+            }
+          />
+          <Route
+            path="/vpp/licenses"
+            element={
+              <RequireConsoleAuth
+                themePreference={preference}
+                onThemePreferenceChange={setPreference}
+              >
+                <VppPage section="licenses" />
+              </RequireConsoleAuth>
+            }
+          />
+          <Route
+            path="/vpp/apps"
+            element={
+              <RequireConsoleAuth
+                themePreference={preference}
+                onThemePreferenceChange={setPreference}
+              >
+                <VppPage section="apps" />
+              </RequireConsoleAuth>
+            }
+          />
+          <Route
+            path="/settings"
+            element={
+              <RequireConsoleAuth
+                themePreference={preference}
+                onThemePreferenceChange={setPreference}
+              >
+                <SettingsPage />
               </RequireConsoleAuth>
             }
           />

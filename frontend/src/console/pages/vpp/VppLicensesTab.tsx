@@ -17,7 +17,7 @@ import {
   theme,
   type TableColumnsType,
 } from 'antd'
-import { RollbackOutlined, SearchOutlined } from '@ant-design/icons'
+import { PlusOutlined, ReloadOutlined, RollbackOutlined, SearchOutlined } from '@ant-design/icons'
 import { isUnauthorizedError } from '../../api/client'
 import {
   batchRevokeVppLicenses,
@@ -41,6 +41,9 @@ interface VppLicensesTabProps {
   apps: VppAppItem[]
   appsById: Record<number, VppAppItem>
   refreshSignal: number
+  vppEnabled: boolean
+  onOpenAssignModal: () => void
+  onRefresh: () => void
   onMutated: () => void
 }
 
@@ -48,6 +51,9 @@ export function VppLicensesTab({
   apps,
   appsById,
   refreshSignal,
+  vppEnabled,
+  onOpenAssignModal,
+  onRefresh,
   onMutated,
 }: VppLicensesTabProps) {
   const { message } = AntdApp.useApp()
@@ -292,13 +298,31 @@ export function VppLicensesTab({
                 options={apps.map((a) => ({ value: a.id, label: a.name }))}
               />
             </div>
+            <Flex justify="flex-end" align="center" gap={8}>
+              <Button
+                type="primary"
+                size="small"
+                icon={<PlusOutlined />}
+                disabled={!vppEnabled}
+                onClick={onOpenAssignModal}
+              >
+                手动分配
+              </Button>
+              <Button
+                size="small"
+                icon={<ReloadOutlined />}
+                aria-label="刷新"
+                loading={loading}
+                onClick={onRefresh}
+              />
+            </Flex>
           </Flex>
         ) : (
           <Flex justify="space-between" align="center" wrap="wrap" gap={10}>
             <Space size={8} wrap align="center">
               <Select
                 aria-label="按许可状态筛选"
-                style={{ width: 128 }}
+                style={{ width: 124 }}
                 value={stateFilter}
                 onChange={(val) => {
                   setStateFilter(String(val))
@@ -312,13 +336,32 @@ export function VppLicensesTab({
               <Select
                 allowClear
                 placeholder="全部应用"
-                style={{ width: 170 }}
+                style={{ width: 164 }}
                 value={appFilter}
                 onChange={(val) => {
                   setAppFilter(val)
                   setPage(1)
                 }}
                 options={apps.map((a) => ({ value: a.id, label: a.name }))}
+              />
+              <Input
+                allowClear
+                placeholder="按设备序列号筛选"
+                prefix={<SearchOutlined />}
+                style={{ width: 200 }}
+                value={serialInput}
+                onChange={(e) => {
+                  const v = e.target.value
+                  setSerialInput(v)
+                  if (!v) {
+                    setSerialQuery('')
+                    setPage(1)
+                  }
+                }}
+                onPressEnter={() => {
+                  setSerialQuery(serialInput.trim().toUpperCase())
+                  setPage(1)
+                }}
               />
               {selectedRows.length > 0 && (
                 <Popconfirm
@@ -327,32 +370,31 @@ export function VppLicensesTab({
                   cancelText="取消"
                   onConfirm={() => void submitRevokeForRows(selectedRows)}
                 >
-                  <Button size="small" type="primary" danger icon={<RollbackOutlined />} loading={revoking}>
-                    批量回收选中 ({selectedRows.length})
+                  <Button type="primary" danger icon={<RollbackOutlined />} loading={revoking}>
+                    批量回收 ({selectedRows.length})
                   </Button>
                 </Popconfirm>
               )}
             </Space>
-            <Input
-              size="small"
-              allowClear
-              placeholder="按设备序列号筛选"
-              prefix={<SearchOutlined />}
-              style={{ width: 200 }}
-              value={serialInput}
-              onChange={(e) => {
-                const v = e.target.value
-                setSerialInput(v)
-                if (!v) {
-                  setSerialQuery('')
-                  setPage(1)
-                }
-              }}
-              onPressEnter={() => {
-                setSerialQuery(serialInput.trim().toUpperCase())
-                setPage(1)
-              }}
-            />
+
+            <Space size={8} align="center">
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                disabled={!vppEnabled}
+                onClick={onOpenAssignModal}
+              >
+                手动分配
+              </Button>
+              <Tooltip title="立即刷新">
+                <Button
+                  icon={<ReloadOutlined />}
+                  aria-label="立即刷新"
+                  loading={loading}
+                  onClick={onRefresh}
+                />
+              </Tooltip>
+            </Space>
           </Flex>
         )
       }

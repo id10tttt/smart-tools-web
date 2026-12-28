@@ -19,6 +19,7 @@ import {
 import {
   ApiOutlined,
   AppleOutlined,
+  AppstoreOutlined,
   CloudSyncOutlined,
   CodeOutlined,
   DashboardOutlined,
@@ -30,7 +31,10 @@ import {
   MenuUnfoldOutlined,
   MobileOutlined,
   MoonOutlined,
+  SafetyCertificateOutlined,
+  SettingOutlined,
   SunOutlined,
+  UnorderedListOutlined,
   UserOutlined,
 } from '@ant-design/icons'
 import { clearConsoleSession, getStoredUser } from '../api/session'
@@ -61,6 +65,23 @@ const NAV_ITEMS: MenuProps['items'] = [
     key: '/console/vpp',
     icon: <AppleOutlined />,
     label: 'Apple VPP',
+    children: [
+      {
+        key: '/console/vpp/tasks',
+        icon: <UnorderedListOutlined />,
+        label: '异步任务',
+      },
+      {
+        key: '/console/vpp/licenses',
+        icon: <SafetyCertificateOutlined />,
+        label: '设备许可',
+      },
+      {
+        key: '/console/vpp/apps',
+        icon: <AppstoreOutlined />,
+        label: '应用资产',
+      },
+    ],
   },
   {
     type: 'divider',
@@ -80,6 +101,14 @@ const NAV_ITEMS: MenuProps['items'] = [
     icon: <CodeOutlined />,
     label: 'Worker 日志',
   },
+  {
+    type: 'divider',
+  },
+  {
+    key: '/console/settings',
+    icon: <SettingOutlined />,
+    label: '系统设置',
+  },
 ]
 
 function resolveRouteMeta(pathname: string): {
@@ -90,8 +119,29 @@ function resolveRouteMeta(pathname: string): {
   if (pathname.startsWith('/console/dashboard')) {
     return { key: '/console/dashboard', crumbs: [{ title: 'Dashboard' }], isListWorkspace: false }
   }
+  if (pathname.startsWith('/console/settings')) {
+    return { key: '/console/settings', crumbs: [{ title: '系统设置' }], isListWorkspace: false }
+  }
+  if (pathname.startsWith('/console/vpp/licenses')) {
+    return {
+      key: '/console/vpp/licenses',
+      crumbs: [{ title: 'Apple VPP', path: '/console/vpp/tasks' }, { title: '设备许可' }],
+      isListWorkspace: true,
+    }
+  }
+  if (pathname.startsWith('/console/vpp/apps')) {
+    return {
+      key: '/console/vpp/apps',
+      crumbs: [{ title: 'Apple VPP', path: '/console/vpp/tasks' }, { title: '应用资产' }],
+      isListWorkspace: true,
+    }
+  }
   if (pathname.startsWith('/console/vpp')) {
-    return { key: '/console/vpp', crumbs: [{ title: 'Apple VPP' }], isListWorkspace: true }
+    return {
+      key: '/console/vpp/tasks',
+      crumbs: [{ title: 'Apple VPP', path: '/console/vpp/tasks' }, { title: '异步任务' }],
+      isListWorkspace: true,
+    }
   }
   if (pathname.startsWith('/console/erp-sync')) {
     return { key: '/console/erp-sync', crumbs: [{ title: 'ERP 同步' }], isListWorkspace: true }
@@ -235,6 +285,7 @@ export function ConsoleLayout({
           <Menu
             mode="inline"
             selectedKeys={[selectedKey]}
+            defaultOpenKeys={['/console/vpp']}
             items={NAV_ITEMS}
             onClick={handleMenuClick}
             style={{ borderInlineEnd: 'none', paddingTop: 10 }}

@@ -21,8 +21,10 @@ import {
 } from 'antd'
 import {
   CheckCircleOutlined,
+  CloudSyncOutlined,
   EditOutlined,
   LinkOutlined,
+  ReloadOutlined,
   StopOutlined,
 } from '@ant-design/icons'
 import { isUnauthorizedError } from '../../api/client'
@@ -32,18 +34,54 @@ import { formatTime } from '../../utils/format'
 
 const { Text } = Typography
 
+const UNLIMITED_QUOTA_THRESHOLD = 2147483647
+
+function isUnlimitedQuota(availableCount: number): boolean {
+  return availableCount <= 0 || availableCount >= UNLIMITED_QUOTA_THRESHOLD
+}
+
+function formatCompactUrl(rawUrl: string): string {
+  try {
+    const parsed = new URL(rawUrl)
+    const segments = parsed.pathname.split('/').filter(Boolean)
+    const filename = segments[segments.length - 1]
+    if (filename) {
+      return `${parsed.hostname}/…/${filename}`
+    }
+    return parsed.hostname
+  } catch {
+    return rawUrl
+  }
+}
+
 interface VppAppsTabProps {
   apps: VppAppItem[]
   loading: boolean
+  syncing: boolean
+  vppEnabled: boolean
+  lastSyncAt?: string | null
   error: string | null
+  onSync: () => void
+  onRefresh: () => void
   onUpdated: () => void
 }
 
-export function VppAppsTab({ apps, loading, error, onUpdated }: VppAppsTabProps) {
+export function VppAppsTab({
+  apps,
+  loading,
+  syncing,
+  vppEnabled,
+  lastSyncAt,
+  error,
+  onSync,
+  onRefresh,
+  onUpdated,
+}: VppAppsTabProps) {
   const { message } = AntdApp.useApp()
   const { token } = theme.useToken()
   const screens = Grid.useBreakpoint()
   const isCompact = !screens.md
+
   const [editing, setEditing] = useState<VppAppItem | null>(null)
   const [saving, setSaving] = useState(false)
   const [form] = Form.useForm()
@@ -91,7 +129,7 @@ export function VppAppsTab({ apps, loading, error, onUpdated }: VppAppsTabProps)
     {
       title: '应用名称 / App Store ID',
       key: 'name',
-      width: 220,
+      width: 210,
       render: (_, app) => (
         <div>
           <Space size={6}>
@@ -114,7 +152,7 @@ export function VppAppsTab({ apps, loading, error, onUpdated }: VppAppsTabProps)
       title: 'Bundle ID',
       dataIndex: 'bundle_id',
       key: 'bundle_id',
-      width: 190,
+      width: 180,
       ellipsis: true,
       render: (val?: string | null) =>
         val ? (
@@ -126,15 +164,15 @@ export function VppAppsTab({ apps, loading, error, onUpdated }: VppAppsTabProps)
         ),
     },
     {
-      title: '许可使用情况',
+      title: '许可配额',
       key: 'quota',
-      width: 210,
+      width: 190,
       render: (_, app) => {
-        if (app.available_count === 0) {
+        if (isUnlimitedQuota(app.available_count)) {
           return (
-            <Space size={6} align="center">
-              <Text className="font-mono" style={{ fontSize: 12 }}>
-                已分配 <Text strong>{app.assigned_count}</Text> 台
+            <Space size={8} align="center" wrap={false}>
+              <Text className="font-mono" style={{ fontSize: 12, whiteSpace: 'nowrap' }}>
+                已用 <Text strong>{app.assigned_count}</Text>
               </Text>
               <Tag color="blue" variant="filled" style={{ margin: 0, fontSize: 11 }}>
                 不限配额
@@ -145,12 +183,15 @@ export function VppAppsTab({ apps, loading, error, onUpdated }: VppAppsTabProps)
         const total = app.available_count + app.assigned_count
         const percent = total > 0 ? Math.round((app.assigned_count / total) * 100) : 0
         return (
-          <div style={{ minWidth: 160 }}>
+          <div style={{ minWidth: 140 }}>
             <Space size={8} style={{ fontSize: 12 }}>
               <span className="font-mono">
-                可用 <Text strong type={app.available_count < 20 ? 'danger' : 'success'}>{app.available_count}</Text>
+                可用{' '}
+                <Text strong type={app.available_count < 20 ? 'danger' : 'success'}>
+                  {app.available_count.toLocaleString()}
+                </Text>
               </span>
-              <span className="font-mono">已用 {app.assigned_count}</span>
+              <span className="font-mono">已用 {app.assigned_count.toLocaleString()}</span>
             </Space>
             <Progress
               percent={percent}
@@ -166,9 +207,9 @@ export function VppAppsTab({ apps, loading, error, onUpdated }: VppAppsTabProps)
     {
       title: '能力标识',
       key: 'caps',
-      width: 150,
+      width: 186,
       render: (_, app) => (
-        <Space size={4} wrap>
+        <Space size={6} wrap={false}>
           <Tag
             icon={app.device_assignable ? <CheckCircleOutlined /> : <StopOutlined />}
             color={app.device_assignable ? 'success' : 'default'}
@@ -190,10 +231,9 @@ export function VppAppsTab({ apps, loading, error, onUpdated }: VppAppsTabProps)
     {
       title: '正式包地址 / 模式',
       key: 'package',
-      ellipsis: true,
       render: (_, app) => (
-        <div>
-          <Space size={6}>
+        <div style={{ minWidth: 0 }}>
+          <Space size={6} align="center" wrap={false}>
             <Tag
               icon={<LinkOutlined />}
               color={
@@ -204,7 +244,7 @@ export function VppAppsTab({ apps, loading, error, onUpdated }: VppAppsTabProps)
                     : 'default'
               }
               variant="filled"
-              style={{ margin: 0 }}
+              style={{ margin: 0, flexShrink: 0 }}
             >
               {app.package_mode === 'manifest'
                 ? 'JSON 清单'
@@ -214,10 +254,15 @@ export function VppAppsTab({ apps, loading, error, onUpdated }: VppAppsTabProps)
             </Tag>
           </Space>
           {app.package_url && (
-            <div>
+            <div style={{ marginTop: 2 }}>
               <Tooltip title={app.package_url}>
-                <Text type="secondary" className="font-mono" ellipsis style={{ fontSize: 11, maxWidth: 280 }}>
-                  {app.package_url}
+                <Text
+                  copyable={{ text: app.package_url }}
+                  type="secondary"
+                  className="font-mono"
+                  style={{ fontSize: 11 }}
+                >
+                  {formatCompactUrl(app.package_url)}
                 </Text>
               </Tooltip>
             </div>
@@ -226,10 +271,10 @@ export function VppAppsTab({ apps, loading, error, onUpdated }: VppAppsTabProps)
       ),
     },
     {
-      title: '资产同步时间',
+      title: '同步时间',
       dataIndex: 'last_sync_at',
       key: 'last_sync_at',
-      width: 156,
+      width: 154,
       render: (val?: string | null) => (
         <Text type="secondary" className="font-mono" style={{ fontSize: 12 }}>
           {formatTime(val)}
@@ -239,7 +284,7 @@ export function VppAppsTab({ apps, loading, error, onUpdated }: VppAppsTabProps)
     {
       title: '操作',
       key: 'actions',
-      width: 96,
+      width: 88,
       align: 'right',
       render: (_, app) => (
         <Button size="small" icon={<EditOutlined />} onClick={() => openEditor(app)}>
@@ -253,15 +298,53 @@ export function VppAppsTab({ apps, loading, error, onUpdated }: VppAppsTabProps)
     <>
       <DataTableShell
         error={error}
-        pagination={{
-          page: 1,
-          limit: Math.max(apps.length, 20),
-          total: apps.length,
-          totalPages: 1,
-          loading,
-          onPageChange: () => {},
-          onLimitChange: () => {},
-        }}
+        toolbar={
+          <Flex justify="space-between" align="center" wrap="wrap" gap={10}>
+            <Space size={10} wrap align="center">
+              <Text type="secondary" style={{ fontSize: 13 }}>
+                共 <Text strong className="font-mono">{apps.length}</Text> 个应用资产
+              </Text>
+              {lastSyncAt && (
+                <Text type="secondary" className="font-mono" style={{ fontSize: 12 }}>
+                  上次同步 {formatTime(lastSyncAt)}
+                </Text>
+              )}
+            </Space>
+
+            <Space size={8} align="center">
+              <Button
+                type="primary"
+                icon={<CloudSyncOutlined />}
+                loading={syncing}
+                disabled={!vppEnabled}
+                onClick={onSync}
+              >
+                同步资产
+              </Button>
+              <Tooltip title="刷新列表">
+                <Button
+                  icon={<ReloadOutlined />}
+                  aria-label="刷新列表"
+                  loading={loading}
+                  onClick={onRefresh}
+                />
+              </Tooltip>
+            </Space>
+          </Flex>
+        }
+        pagination={
+          apps.length > 20
+            ? {
+                page: 1,
+                limit: Math.max(apps.length, 20),
+                total: apps.length,
+                totalPages: 1,
+                loading,
+                onPageChange: () => {},
+                onLimitChange: () => {},
+              }
+            : undefined
+        }
       >
         {(bodyHeight, isMobile) =>
           isMobile ? (
@@ -309,9 +392,9 @@ export function VppAppsTab({ apps, loading, error, onUpdated }: VppAppsTabProps)
 
                       <Flex justify="space-between" align="center" wrap="wrap" gap={6} style={{ marginTop: 8 }}>
                         <Text className="font-mono" style={{ fontSize: 12 }}>
-                          {app.available_count === 0
-                            ? `已分配 ${app.assigned_count} 台（不限配额）`
-                            : `可用 ${app.available_count} / 已用 ${app.assigned_count}`}
+                          {isUnlimitedQuota(app.available_count)
+                            ? `已用 ${app.assigned_count} 台（不限配额）`
+                            : `可用 ${app.available_count.toLocaleString()} / 已用 ${app.assigned_count.toLocaleString()}`}
                         </Text>
                         <Tag
                           icon={<LinkOutlined />}
@@ -345,8 +428,8 @@ export function VppAppsTab({ apps, loading, error, onUpdated }: VppAppsTabProps)
               dataSource={apps}
               loading={loading}
               pagination={false}
-              scroll={bodyHeight !== undefined ? { x: 1060, y: bodyHeight } : { x: 1060 }}
-              locale={{ emptyText: '暂无同步的应用资产，请先点击右上角「同步资产」' }}
+              scroll={bodyHeight !== undefined ? { x: 1080, y: bodyHeight } : { x: 1080 }}
+              locale={{ emptyText: '暂无同步的应用资产，请点击右上角「同步资产」' }}
             />
           )
         }

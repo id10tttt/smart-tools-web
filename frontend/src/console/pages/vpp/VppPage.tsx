@@ -1,18 +1,13 @@
 import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useNavigate } from 'react-router-dom'
 import {
   App as AntdApp,
   Form,
   Grid,
   Input,
   Modal,
-  Segmented,
   Select,
 } from 'antd'
-import {
-  AppstoreOutlined,
-  SafetyCertificateOutlined,
-  UnorderedListOutlined,
-} from '@ant-design/icons'
 import { isUnauthorizedError } from '../../api/client'
 import {
   createVppAssignTask,
@@ -27,14 +22,18 @@ import { VppHeaderStrip } from './VppHeaderStrip'
 import { VppLicensesTab } from './VppLicensesTab'
 import { VppTasksTab } from './VppTasksTab'
 
-type VppTabKey = 'tasks' | 'licenses' | 'apps'
+export type VppSection = 'tasks' | 'licenses' | 'apps'
 
-export function VppPage() {
+interface VppPageProps {
+  section: VppSection
+}
+
+export function VppPage({ section }: VppPageProps) {
+  const navigate = useNavigate()
   const { message } = AntdApp.useApp()
   const screens = Grid.useBreakpoint()
   const isDesktop = Boolean(screens.lg)
-  const isCompact = !screens.sm
-  const [activeTab, setActiveTab] = useState<VppTabKey>('tasks')
+
   const [overview, setOverview] = useState<VppLocationOverview | null>(null)
   const [apps, setApps] = useState<VppAppItem[]>([])
   const [appsError, setAppsError] = useState<string | null>(null)
@@ -77,9 +76,9 @@ export function VppPage() {
     void loadMeta()
   }, [loadMeta])
 
-  // 实时刷新：仅在页面可见且开启自动刷新时每 5 秒轮询
+  // 仅在「异步任务 / 设备许可」页且开启自动刷新时每 5 秒轮询
   useEffect(() => {
-    if (!autoRefresh) return
+    if (!autoRefresh || section === 'apps') return
     const timer = window.setInterval(() => {
       if (document.visibilityState === 'visible') {
         void loadMeta()
@@ -87,11 +86,18 @@ export function VppPage() {
       }
     }, 5000)
     return () => window.clearInterval(timer)
-  }, [autoRefresh, loadMeta])
+  }, [autoRefresh, section, loadMeta])
 
   const handleManualRefresh = () => {
     void loadMeta()
     setRefreshSignal((s) => s + 1)
+  }
+
+  const handleOpenAssignModal = () => {
+    if (assignableApps.length === 1) {
+      assignForm.setFieldValue('app_id', assignableApps[0].id)
+    }
+    setAssignModalOpen(true)
   }
 
   const handleSync = async () => {
@@ -128,7 +134,9 @@ export function VppPage() {
       message.success(`已提交分配任务（${task.serial_number}）`)
       setAssignModalOpen(false)
       assignForm.resetFields()
-      setActiveTab('tasks')
+      if (section !== 'tasks') {
+        navigate('/console/vpp/tasks')
+      }
       handleManualRefresh()
     } catch (err) {
       if (isUnauthorizedError(err)) return
@@ -137,6 +145,8 @@ export function VppPage() {
       setAssignSubmitting(false)
     }
   }
+
+  const vppEnabled = Boolean(overview?.vpp_enabled)
 
   return (
     <div
@@ -149,46 +159,7 @@ export function VppPage() {
         overflow: isDesktop ? 'hidden' : undefined,
       }}
     >
-      <VppHeaderStrip
-        overview={overview}
-        loading={loading}
-        syncing={syncing}
-        autoRefresh={autoRefresh}
-        onAutoRefreshChange={setAutoRefresh}
-        onRefresh={handleManualRefresh}
-        onSync={() => void handleSync()}
-        onOpenAssignModal={() => {
-          if (assignableApps.length === 1) {
-            assignForm.setFieldValue('app_id', assignableApps[0].id)
-          }
-          setAssignModalOpen(true)
-        }}
-      />
-
-      <div style={{ flexShrink: 0 }}>
-        <Segmented
-          block={isCompact}
-          value={activeTab}
-          onChange={(val) => setActiveTab(val as VppTabKey)}
-          options={[
-            {
-              value: 'tasks',
-              icon: <UnorderedListOutlined />,
-              label: '异步任务',
-            },
-            {
-              value: 'licenses',
-              icon: <SafetyCertificateOutlined />,
-              label: '设备许可',
-            },
-            {
-              value: 'apps',
-              icon: <AppstoreOutlined />,
-              label: isCompact ? `应用 (${apps.length})` : `应用资产 (${apps.length})`,
-            },
-          ]}
-        />
-      </div>
+      <VppHeaderStrip overview={overview} />
 
       <div
         style={{
@@ -198,26 +169,39 @@ export function VppPage() {
           flexDirection: 'column',
         }}
       >
-        {activeTab === 'tasks' && (
+        {section === 'tasks' && (
           <VppTasksTab
             appsById={appsById}
             refreshSignal={refreshSignal}
+            vppEnabled={vppEnabled}
+            autoRefresh={autoRefresh}
+            onAutoRefreshChange={setAutoRefresh}
+            onOpenAssignModal={handleOpenAssignModal}
+            onRefresh={handleManualRefresh}
             onMutated={handleManualRefresh}
           />
         )}
-        {activeTab === 'licenses' && (
+        {section === 'licenses' && (
           <VppLicensesTab
             apps={apps}
             appsById={appsById}
             refreshSignal={refreshSignal}
+            vppEnabled={vppEnabled}
+            onOpenAssignModal={handleOpenAssignModal}
+            onRefresh={handleManualRefresh}
             onMutated={handleManualRefresh}
           />
         )}
-        {activeTab === 'apps' && (
+        {section === 'apps' && (
           <VppAppsTab
             apps={apps}
             loading={loading}
+            syncing={syncing}
+            vppEnabled={vppEnabled}
+            lastSyncAt={overview?.location?.last_sync_at}
             error={appsError}
+            onSync={() => void handleSync()}
+            onRefresh={handleManualRefresh}
             onUpdated={handleManualRefresh}
           />
         )}
@@ -231,7 +215,7 @@ export function VppPage() {
         confirmLoading={assignSubmitting}
         okText="提交"
         cancelText="取消"
-        destroyOnClose
+        destroyOnHidden
       >
         <Form form={assignForm} layout="vertical" requiredMark="optional">
           <Form.Item
@@ -243,7 +227,10 @@ export function VppPage() {
               placeholder="选择应用"
               options={assignableApps.map((a) => ({
                 value: a.id,
-                label: a.available_count > 0 ? `${a.name}（可用 ${a.available_count}）` : a.name,
+                label:
+                  a.available_count > 0 && a.available_count < 2147483647
+                    ? `${a.name}（可用 ${a.available_count}）`
+                    : a.name,
               }))}
             />
           </Form.Item>

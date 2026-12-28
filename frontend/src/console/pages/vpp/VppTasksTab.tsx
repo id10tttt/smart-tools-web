@@ -9,13 +9,14 @@ import {
   Select,
   Space,
   Spin,
+  Switch,
   Table,
   Tooltip,
   Typography,
   theme,
   type TableColumnsType,
 } from 'antd'
-import { SearchOutlined, SyncOutlined } from '@ant-design/icons'
+import { PlusOutlined, ReloadOutlined, SearchOutlined, SyncOutlined } from '@ant-design/icons'
 import { isUnauthorizedError } from '../../api/client'
 import {
   listVppTasks,
@@ -42,10 +43,24 @@ const STATUS_OPTIONS = [
 interface VppTasksTabProps {
   appsById: Record<number, VppAppItem>
   refreshSignal: number
+  vppEnabled: boolean
+  autoRefresh: boolean
+  onAutoRefreshChange: (next: boolean) => void
+  onOpenAssignModal: () => void
+  onRefresh: () => void
   onMutated: () => void
 }
 
-export function VppTasksTab({ appsById, refreshSignal, onMutated }: VppTasksTabProps) {
+export function VppTasksTab({
+  appsById,
+  refreshSignal,
+  vppEnabled,
+  autoRefresh,
+  onAutoRefreshChange,
+  onOpenAssignModal,
+  onRefresh,
+  onMutated,
+}: VppTasksTabProps) {
   const { message } = AntdApp.useApp()
   const { token } = theme.useToken()
   const screens = Grid.useBreakpoint()
@@ -299,13 +314,44 @@ export function VppTasksTab({ appsById, refreshSignal, onMutated }: VppTasksTabP
                 ]}
               />
             </div>
+            <Flex justify="space-between" align="center" gap={8}>
+              <Space size={6} align="center">
+                <Text type="secondary" style={{ fontSize: 12 }}>
+                  自动刷新
+                </Text>
+                <Switch
+                  size="small"
+                  checked={autoRefresh}
+                  onChange={onAutoRefreshChange}
+                  aria-label="开启或暂停 5 秒自动刷新"
+                />
+              </Space>
+              <Space size={8}>
+                <Button
+                  type="primary"
+                  size="small"
+                  icon={<PlusOutlined />}
+                  disabled={!vppEnabled}
+                  onClick={onOpenAssignModal}
+                >
+                  手动分配
+                </Button>
+                <Button
+                  size="small"
+                  icon={<ReloadOutlined />}
+                  aria-label="刷新"
+                  loading={loading}
+                  onClick={onRefresh}
+                />
+              </Space>
+            </Flex>
           </Flex>
         ) : (
           <Flex justify="space-between" align="center" wrap="wrap" gap={10}>
             <Space size={8} wrap align="center">
               <Select
                 aria-label="按任务状态筛选"
-                style={{ width: 132 }}
+                style={{ width: 128 }}
                 value={statusFilter}
                 onChange={(val) => {
                   setStatusFilter(String(val))
@@ -320,7 +366,7 @@ export function VppTasksTab({ appsById, refreshSignal, onMutated }: VppTasksTabP
                 allowClear
                 aria-label="按操作类型筛选"
                 placeholder="全部操作"
-                style={{ width: 120 }}
+                style={{ width: 116 }}
                 value={opFilter}
                 onChange={(val) => {
                   setOpFilter(val)
@@ -331,26 +377,58 @@ export function VppTasksTab({ appsById, refreshSignal, onMutated }: VppTasksTabP
                   { value: 'revoke', label: '回收许可' },
                 ]}
               />
-            </Space>
-            <Input
-              allowClear
-              placeholder="按设备序列号筛选"
-              prefix={<SearchOutlined />}
-              style={{ width: 240 }}
-              value={serialInput}
-              onChange={(e) => {
-                const v = e.target.value
-                setSerialInput(v)
-                if (!v) {
-                  setSerialQuery('')
+              <Input
+                allowClear
+                placeholder="按设备序列号筛选"
+                prefix={<SearchOutlined />}
+                style={{ width: 210 }}
+                value={serialInput}
+                onChange={(e) => {
+                  const v = e.target.value
+                  setSerialInput(v)
+                  if (!v) {
+                    setSerialQuery('')
+                    setPage(1)
+                  }
+                }}
+                onPressEnter={() => {
+                  setSerialQuery(serialInput.trim().toUpperCase())
                   setPage(1)
-                }
-              }}
-              onPressEnter={() => {
-                setSerialQuery(serialInput.trim().toUpperCase())
-                setPage(1)
-              }}
-            />
+                }}
+              />
+            </Space>
+
+            <Space size={10} align="center">
+              <Tooltip title="每 5 秒自动刷新任务状态">
+                <Space size={6} align="center">
+                  <Text type="secondary" style={{ fontSize: 12 }}>
+                    自动刷新
+                  </Text>
+                  <Switch
+                    size="small"
+                    checked={autoRefresh}
+                    onChange={onAutoRefreshChange}
+                    aria-label="开启或暂停 5 秒自动刷新"
+                  />
+                </Space>
+              </Tooltip>
+              <Button
+                type="primary"
+                icon={<PlusOutlined />}
+                disabled={!vppEnabled}
+                onClick={onOpenAssignModal}
+              >
+                手动分配
+              </Button>
+              <Tooltip title="立即刷新">
+                <Button
+                  icon={<ReloadOutlined />}
+                  aria-label="立即刷新"
+                  loading={loading}
+                  onClick={onRefresh}
+                />
+              </Tooltip>
+            </Space>
           </Flex>
         )
       }
