@@ -1,6 +1,6 @@
 """add indexes for device daily stats and has_report filtering
 
-Revision ID: 0006_device_stats_and_report_indexes
+Revision ID: 0006_device_stats_indexes
 Revises: 0005_performance_indexes
 Create Date: 2026-12-28 18:45:00
 """
@@ -9,7 +9,7 @@ from typing import Sequence, Union
 
 from alembic import op
 
-revision: str = "0006_device_stats_and_report_indexes"
+revision: str = "0006_device_stats_indexes"
 down_revision: Union[str, None] = "0005_performance_indexes"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
