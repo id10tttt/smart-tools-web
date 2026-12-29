@@ -12,6 +12,7 @@ import {
   useConsoleTheme,
   type ConsoleThemePreference,
 } from './hooks/useSystemTheme'
+import { CatalogPage } from './pages/catalog/CatalogPage'
 import { DashboardPage } from './pages/dashboard/DashboardPage'
 import { DeviceDetailPage } from './pages/devices/DeviceDetailPage'
 import { DevicesPage } from './pages/devices/DevicesPage'
@@ -157,6 +158,17 @@ export default function ConsoleApp() {
                 onThemePreferenceChange={setPreference}
               >
                 <ErpSyncPage />
+              </RequireConsoleAuth>
+            }
+          />
+          <Route
+            path="/catalog"
+            element={
+              <RequireConsoleAuth
+                themePreference={preference}
+                onThemePreferenceChange={setPreference}
+              >
+                <CatalogPage />
               </RequireConsoleAuth>
             }
           />

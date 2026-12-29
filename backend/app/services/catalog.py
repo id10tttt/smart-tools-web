@@ -4,6 +4,7 @@ from datetime import UTC, datetime
 import hashlib
 import json
 import logging
+from math import ceil
 import time
 from typing import Any, Optional
 
@@ -456,4 +457,172 @@ async def get_catalog_status(
         "colors_count": int(row["colors_count"] or 0),
         "updated_at": row["updated_at"],
         "last_sync": last_sync,
+    }
+
+
+async def list_catalog_items(
+    session: AsyncSession,
+    settings: ServiceSettings,
+    cache: Optional[Redis],
+    *,
+    q: Optional[str] = None,
+    missing: Optional[str] = None,
+    limit: int = 80,
+    page: int = 1,
+) -> dict[str, Any]:
+    """按机型聚合分页返回本地映射表数据，支持关键词搜索与缺失项筛选（只读视图）。"""
+    model_rows = [
+        dict(row)
+        for row in (
+            await session.execute(
+                select(
+                    DeviceModelMapping.device_sku,
+                    DeviceModelMapping.marketing_name,
+                    DeviceModelMapping.display_name,
+                    DeviceModelMapping.series,
+                    DeviceModelMapping.updated_at,
+                ).order_by(DeviceModelMapping.device_sku.asc())
+            )
+        ).mappings()
+    ]
+    product_rows = [
+        dict(row)
+        for row in (
+            await session.execute(
+                select(
+                    DeviceProductMapping.device_sku,
+                    DeviceProductMapping.storage,
+                    DeviceProductMapping.storage_label,
+                    DeviceProductMapping.sku,
+                    DeviceProductMapping.default_code,
+                    DeviceProductMapping.product_name,
+                ).order_by(DeviceProductMapping.device_sku.asc(), DeviceProductMapping.storage.asc())
+            )
+        ).mappings()
+    ]
+    color_rows = [
+        dict(row)
+        for row in (
+            await session.execute(
+                select(
+                    DeviceColorMapping.device_sku,
+                    DeviceColorMapping.color_code,
+                    DeviceColorMapping.color,
+                ).order_by(DeviceColorMapping.device_sku.asc(), DeviceColorMapping.color_code.asc())
+            )
+        ).mappings()
+    ]
+    if session.in_transaction():
+        await session.rollback()
+
+    products_by_sku: dict[str, list[dict[str, Any]]] = {}
+    for row in product_rows:
+        products_by_sku.setdefault(row["device_sku"], []).append(
+            {
+                "storage": row["storage"],
+                "storage_label": row["storage_label"] or format_storage_label(row["storage"]),
+                "sku": row["sku"],
+                "default_code": row["default_code"],
+                "product_name": row["product_name"],
+            }
+        )
+    for items in products_by_sku.values():
+        items.sort(key=lambda item: (int(item["storage"]) if str(item["storage"]).isdecimal() else 0, item["storage"]))
+
+    colors_by_sku: dict[str, list[dict[str, Any]]] = {}
+    for row in color_rows:
+        colors_by_sku.setdefault(row["device_sku"], []).append(
+            {
+                "color_code": row["color_code"],
+                "color": row["color"],
+            }
+        )
+
+    all_items: list[dict[str, Any]] = []
+    latest_updated_at: Optional[datetime] = None
+    missing_colors_count = 0
+    missing_products_count = 0
+
+    for row in model_rows:
+        sku = row["device_sku"]
+        prods = products_by_sku.get(sku, [])
+        cols = colors_by_sku.get(sku, [])
+        if not cols:
+            missing_colors_count += 1
+        if not prods:
+            missing_products_count += 1
+        updated_at = row.get("updated_at")
+        if updated_at is not None and (latest_updated_at is None or updated_at > latest_updated_at):
+            latest_updated_at = updated_at
+        all_items.append(
+            {
+                "device_sku": sku,
+                "marketing_name": row.get("marketing_name"),
+                "display_name": row.get("display_name"),
+                "series": row.get("series"),
+                "products": prods,
+                "colors": cols,
+                "updated_at": updated_at,
+            }
+        )
+
+    filtered = all_items
+    if missing == "colors":
+        filtered = [item for item in filtered if not item["colors"]]
+    elif missing == "products":
+        filtered = [item for item in filtered if not item["products"]]
+
+    if q and q.strip():
+        needle = q.strip().casefold()
+
+        def _matches(item: dict[str, Any]) -> bool:
+            for val in (item.get("device_sku"), item.get("marketing_name"), item.get("display_name"), item.get("series")):
+                if val and needle in str(val).casefold():
+                    return True
+            for p in item["products"]:
+                for val in (p.get("sku"), p.get("default_code"), p.get("product_name"), p.get("storage_label"), p.get("storage")):
+                    if val and needle in str(val).casefold():
+                        return True
+            for c in item["colors"]:
+                for val in (c.get("color_code"), c.get("color")):
+                    if val and needle in str(val).casefold():
+                        return True
+            return False
+
+        filtered = [item for item in filtered if _matches(item)]
+
+    total = len(filtered)
+    total_pages = ceil(total / limit) if total > 0 else 0
+    offset = (page - 1) * limit
+    page_items = filtered[offset : offset + limit]
+
+    version = None
+    last_sync = None
+    if cache is not None:
+        try:
+            version = await cache.get(CATALOG_VERSION_KEY)
+            raw_last = await cache.get(CATALOG_LAST_SYNC_KEY)
+            if raw_last:
+                last_sync = json.loads(raw_last)
+        except (RedisError, ValueError):
+            pass
+
+    return {
+        "summary": {
+            "configured": bool(settings.erp_mappings_url),
+            "version": version,
+            "models_count": len(model_rows),
+            "products_count": len(product_rows),
+            "colors_count": len(color_rows),
+            "missing_colors_count": missing_colors_count,
+            "missing_products_count": missing_products_count,
+            "updated_at": latest_updated_at,
+            "last_sync": last_sync,
+        },
+        "items": page_items,
+        "page": page,
+        "limit": limit,
+        "total": total,
+        "total_pages": total_pages,
+        "has_more": offset + limit < total,
     }

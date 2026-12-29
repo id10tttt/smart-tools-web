@@ -1,5 +1,7 @@
 import { authFetch, encryptedPost } from './client'
 import type {
+  CatalogListResponse,
+  CatalogSyncResult,
   ErpSyncOverview,
   PaginatedResponse,
   RequestLogDetail,
@@ -56,4 +58,23 @@ export function listWorkerLogs(params: {
   if (params.limit) sp.set('limit', String(params.limit))
   const suffix = sp.toString() ? `?${sp.toString()}` : ''
   return authFetch<WorkerLogsResponse>(`/operations/worker-logs${suffix}`)
+}
+
+export function listCatalogItems(params: {
+  q?: string
+  missing?: string
+  limit?: number
+  page?: number
+}): Promise<CatalogListResponse> {
+  const sp = new URLSearchParams({
+    limit: String(params.limit || 80),
+    page: String(params.page || 1),
+  })
+  if (params.q?.trim()) sp.set('q', params.q.trim())
+  if (params.missing && params.missing !== 'all') sp.set('missing', params.missing)
+  return authFetch<CatalogListResponse>(`/operations/catalog/items?${sp.toString()}`)
+}
+
+export function syncErpCatalog(): Promise<CatalogSyncResult> {
+  return encryptedPost<CatalogSyncResult>('/operations/catalog/sync', {})
 }

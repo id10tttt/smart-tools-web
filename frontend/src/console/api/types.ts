@@ -271,3 +271,61 @@ export interface WorkerLogsResponse {
   total_buffered: number
   redis_available: boolean
 }
+
+export interface CatalogProductItem {
+  storage: string
+  storage_label?: string | null
+  sku?: string | null
+  default_code?: string | null
+  product_name?: string | null
+}
+
+export interface CatalogColorItem {
+  color_code: string
+  color: string
+}
+
+export interface CatalogModelItem {
+  device_sku: string
+  marketing_name?: string | null
+  display_name?: string | null
+  series?: string | null
+  products: CatalogProductItem[]
+  colors: CatalogColorItem[]
+  updated_at?: string | null
+}
+
+export interface CatalogSyncResult {
+  synced?: boolean
+  changed?: boolean
+  skipped?: boolean
+  reason?: string
+  version?: string | null
+  models_count?: number
+  products_count?: number
+  colors_count?: number
+  warnings_count?: number
+  synced_at?: string | null
+}
+
+export interface CatalogSummary {
+  configured: boolean
+  version?: string | null
+  models_count: number
+  products_count: number
+  colors_count: number
+  missing_colors_count: number
+  missing_products_count: number
+  updated_at?: string | null
+  last_sync?: CatalogSyncResult | null
+}
+
+export interface CatalogListResponse {
+  summary: CatalogSummary
+  items: CatalogModelItem[]
+  page: number
+  limit: number
+  total: number
+  total_pages: number
+  has_more: boolean
+}

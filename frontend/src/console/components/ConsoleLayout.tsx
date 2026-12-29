@@ -23,6 +23,7 @@ import {
   CloudSyncOutlined,
   CodeOutlined,
   DashboardOutlined,
+  DatabaseOutlined,
   DesktopOutlined,
   HomeOutlined,
   LogoutOutlined,
@@ -92,6 +93,11 @@ const NAV_ITEMS: MenuProps['items'] = [
     label: 'ERP 同步',
   },
   {
+    key: '/console/catalog',
+    icon: <DatabaseOutlined />,
+    label: '机型映射',
+  },
+  {
     key: '/console/logs',
     icon: <ApiOutlined />,
     label: '请求日志',
@@ -145,6 +151,9 @@ function resolveRouteMeta(pathname: string): {
   }
   if (pathname.startsWith('/console/erp-sync')) {
     return { key: '/console/erp-sync', crumbs: [{ title: 'ERP 同步' }], isListWorkspace: true }
+  }
+  if (pathname.startsWith('/console/catalog')) {
+    return { key: '/console/catalog', crumbs: [{ title: '机型映射' }], isListWorkspace: true }
   }
   if (pathname.startsWith('/console/logs')) {
     return { key: '/console/logs', crumbs: [{ title: '请求日志' }], isListWorkspace: true }

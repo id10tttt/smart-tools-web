@@ -7,7 +7,7 @@ from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from app.api.deps import DEFAULT_LIMIT, DEFAULT_PAGE, Limit, Page, SessionDep, require_reader
 from app.api.routes import attachment, auth, client, device, device_inspection, device_snapshot, vpp
-from app.services.catalog import get_catalog_status, sync_erp_catalog
+from app.services.catalog import get_catalog_status, list_catalog_items, sync_erp_catalog
 from app.services.device_query import backlog
 from app.services.erp_sync import erp_sync_overview, retry_erp_sync
 from app.services.request_log import get_request_log, list_request_logs
@@ -53,6 +53,27 @@ async def catalog_status(request: Request, session: SessionDep):
         session,
         request.app.state.settings,
         request.app.state.cache,
+    )
+
+
+@api_router.get("/operations/catalog/items", dependencies=[Depends(require_reader)])
+async def catalog_items(
+    request: Request,
+    session: SessionDep,
+    q: Optional[str] = None,
+    missing: Optional[str] = None,
+    limit: Limit = DEFAULT_LIMIT,
+    page: Page = DEFAULT_PAGE,
+):
+    """按机型聚合分页查看已同步的型号、容量 SKU 与颜色映射（只读）。"""
+    return await list_catalog_items(
+        session,
+        request.app.state.settings,
+        request.app.state.cache,
+        q=q,
+        missing=missing,
+        limit=limit,
+        page=page,
     )
 
 
