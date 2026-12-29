@@ -7,6 +7,8 @@ const { Text } = Typography
 
 interface WeeklyTrendChartProps {
   data: DailyTrendPoint[]
+  selectedDate?: string
+  onSelectDate?: (date: string) => void
   loading: boolean
 }
 
@@ -38,20 +40,33 @@ function niceMax(rawMax: number): number {
   return Math.ceil(nice * magnitude)
 }
 
-export function WeeklyTrendChart({ data, loading }: WeeklyTrendChartProps) {
+export function WeeklyTrendChart({
+  data,
+  selectedDate,
+  onSelectDate,
+  loading,
+}: WeeklyTrendChartProps) {
   const { token } = theme.useToken()
   const screens = Grid.useBreakpoint()
   const isMobile = !screens.sm
   const isDark = token.colorBgLayout === '#000000'
 
   const [viewMode, setViewMode] = useState<'chart' | 'table'>('chart')
-  const [activeIndex, setActiveIndex] = useState<number | null>(null)
+  const [hoveredIndex, setHoveredIndex] = useState<number | null>(null)
 
   const activationColor = token.colorPrimary
   const inspectionColor = isDark ? '#30D158' : '#28A745'
 
-  const effectiveIndex = activeIndex !== null && activeIndex < data.length ? activeIndex : data.length - 1
-  const selectedPoint = data[effectiveIndex] ?? null
+  const selectedIndex = useMemo(() => {
+    if (data.length === 0) return -1
+    if (selectedDate) {
+      const idx = data.findIndex((p) => p.date === selectedDate)
+      if (idx >= 0) return idx
+    }
+    return data.length - 1
+  }, [data, selectedDate])
+
+  const selectedPoint = selectedIndex >= 0 ? data[selectedIndex] : null
 
   const { maxVal, ticks } = useMemo(() => {
     const raw = data.reduce((acc, p) => Math.max(acc, p.activations, p.inspections), 0)
@@ -63,7 +78,7 @@ export function WeeklyTrendChart({ data, loading }: WeeklyTrendChartProps) {
   }, [data])
 
   const selectedMeta = selectedPoint
-    ? formatDayMeta(selectedPoint.date, effectiveIndex === data.length - 1)
+    ? formatDayMeta(selectedPoint.date, selectedIndex === data.length - 1)
     : null
 
   return (
@@ -113,6 +128,11 @@ export function WeeklyTrendChart({ data, loading }: WeeklyTrendChartProps) {
                 质检设备数
               </Text>
             </Flex>
+            {!isMobile && (
+              <Text type="secondary" style={{ fontSize: 12, opacity: 0.72 }}>
+                · 点击日期查看下方机型统计
+              </Text>
+            )}
           </Flex>
         </div>
 
@@ -165,6 +185,20 @@ export function WeeklyTrendChart({ data, loading }: WeeklyTrendChartProps) {
           size="small"
           pagination={false}
           dataSource={[...data].reverse()}
+          onRow={(row) => {
+            const isSelected = row.date === selectedPoint?.date
+            return {
+              onClick: () => onSelectDate?.(row.date),
+              style: {
+                cursor: 'pointer',
+                background: isSelected
+                  ? isDark
+                    ? 'rgba(10, 132, 255, 0.14)'
+                    : 'rgba(0, 113, 227, 0.06)'
+                  : undefined,
+              },
+            }
+          }}
           columns={[
             {
               title: '日期',
@@ -172,9 +206,17 @@ export function WeeklyTrendChart({ data, loading }: WeeklyTrendChartProps) {
               key: 'date',
               render: (d: string) => {
                 const isToday = d === data[data.length - 1]?.date
+                const isSelected = d === selectedPoint?.date
                 const meta = formatDayMeta(d, isToday)
                 return (
-                  <Text className="font-mono" strong={isToday} style={{ fontSize: 13 }}>
+                  <Text
+                    className="font-mono"
+                    strong={isSelected || isToday}
+                    style={{
+                      fontSize: 13,
+                      color: isSelected ? token.colorPrimary : undefined,
+                    }}
+                  >
                     {d} <Text type="secondary" style={{ fontSize: 12 }}>({meta.weekday})</Text>
                   </Text>
                 )
@@ -287,7 +329,8 @@ export function WeeklyTrendChart({ data, loading }: WeeklyTrendChartProps) {
                 ))}
 
                 {data.map((point, idx) => {
-                  const isSelected = idx === effectiveIndex
+                  const isSelected = idx === selectedIndex
+                  const isHovered = idx === hoveredIndex
                   const actPct = maxVal > 0 ? (point.activations / maxVal) * 100 : 0
                   const inspPct = maxVal > 0 ? (point.inspections / maxVal) * 100 : 0
                   const meta = formatDayMeta(point.date, idx === data.length - 1)
@@ -296,30 +339,34 @@ export function WeeklyTrendChart({ data, loading }: WeeklyTrendChartProps) {
                     <button
                       key={point.date}
                       type="button"
-                      aria-label={`${meta.mmdd} ${meta.weekday}：激活 ${point.activations} 台，质检 ${point.inspections} 台`}
+                      aria-label={`${meta.mmdd} ${meta.weekday}：激活 ${point.activations} 台，质检 ${point.inspections} 台，点击查看当日机型统计`}
                       aria-pressed={isSelected}
-                      onMouseEnter={() => setActiveIndex(idx)}
-                      onFocus={() => setActiveIndex(idx)}
-                      onClick={() => setActiveIndex(idx)}
+                      onMouseEnter={() => setHoveredIndex(idx)}
+                      onMouseLeave={() => setHoveredIndex((cur) => (cur === idx ? null : cur))}
+                      onClick={() => onSelectDate?.(point.date)}
                       style={{
                         position: 'relative',
                         zIndex: 1,
                         height: '100%',
                         padding: isMobile ? '14px 2px 0' : '18px 6px 0',
                         margin: 0,
-                        border: 'none',
+                        border: isSelected
+                          ? `1px solid ${isDark ? 'rgba(10, 132, 255, 0.36)' : 'rgba(0, 113, 227, 0.24)'}`
+                          : '1px solid transparent',
                         borderRadius: 10,
                         background: isSelected
                           ? isDark
-                            ? 'rgba(255, 255, 255, 0.05)'
-                            : 'rgba(0, 113, 227, 0.045)'
-                          : 'transparent',
+                            ? 'rgba(10, 132, 255, 0.12)'
+                            : 'rgba(0, 113, 227, 0.065)'
+                          : isHovered
+                            ? token.colorFillQuaternary
+                            : 'transparent',
                         cursor: 'pointer',
                         display: 'flex',
                         alignItems: 'flex-end',
                         justifyContent: 'center',
                         gap: isMobile ? 3 : 6,
-                        transition: 'background-color 150ms ease',
+                        transition: 'background-color 150ms ease, border-color 150ms ease',
                         outline: 'none',
                       }}
                     >
@@ -416,13 +463,13 @@ export function WeeklyTrendChart({ data, loading }: WeeklyTrendChartProps) {
               >
                 {data.map((point, idx) => {
                   const isToday = idx === data.length - 1
-                  const isSelected = idx === effectiveIndex
+                  const isSelected = idx === selectedIndex
                   const meta = formatDayMeta(point.date, isToday)
                   return (
                     <div
                       key={`x-${point.date}`}
                       style={{ textAlign: 'center', cursor: 'pointer' }}
-                      onClick={() => setActiveIndex(idx)}
+                      onClick={() => onSelectDate?.(point.date)}
                     >
                       <div
                         className="font-mono"

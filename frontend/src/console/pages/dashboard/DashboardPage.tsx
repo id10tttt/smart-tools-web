@@ -28,6 +28,7 @@ export function DashboardPage() {
   const isDark = token.colorBgLayout === '#000000'
 
   const [stats, setStats] = useState<DeviceDailyStats | null>(null)
+  const [selectedDate, setSelectedDate] = useState<string | null>(null)
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
 
@@ -50,7 +51,26 @@ export function DashboardPage() {
   }, [loadStats])
 
   const dailyTrend = stats?.daily_trend ?? []
-  const todayBySku = stats?.today_by_sku ?? []
+  const todayDate = stats?.date ?? dailyTrend[dailyTrend.length - 1]?.date
+  const effectiveSelectedDate = useMemo(() => {
+    if (selectedDate && dailyTrend.some((d) => d.date === selectedDate)) {
+      return selectedDate
+    }
+    return todayDate
+  }, [dailyTrend, selectedDate, todayDate])
+
+  const isSelectedToday = !effectiveSelectedDate || effectiveSelectedDate === todayDate
+  const selectedTrendPoint = useMemo(
+    () => dailyTrend.find((d) => d.date === effectiveSelectedDate) ?? null,
+    [dailyTrend, effectiveSelectedDate]
+  )
+  const selectedBreakdownItems = useMemo(() => {
+    if (!effectiveSelectedDate) return stats?.today_by_sku ?? []
+    if (stats?.daily_breakdown && effectiveSelectedDate in stats.daily_breakdown) {
+      return stats.daily_breakdown[effectiveSelectedDate] ?? []
+    }
+    return isSelectedToday ? (stats?.today_by_sku ?? []) : []
+  }, [effectiveSelectedDate, isSelectedToday, stats])
 
   const weeklyTotals = useMemo(() => {
     const activations = dailyTrend.reduce((sum, d) => sum + d.activations, 0)
@@ -225,14 +245,24 @@ export function DashboardPage() {
       </Row>
 
       {/* 7-Day Daily Trend */}
-      <WeeklyTrendChart data={dailyTrend} loading={loading} />
+      <WeeklyTrendChart
+        data={dailyTrend}
+        selectedDate={effectiveSelectedDate}
+        onSelectDate={setSelectedDate}
+        loading={loading}
+      />
 
-      {/* Today's SKU Breakdown */}
+      {/* Selected Day Spec Breakdown (Model / Storage / Color) */}
       <TodaySkuBreakdownCard
-        items={todayBySku}
-        totalActivations={stats?.today_activations ?? 0}
-        totalInspections={stats?.today_inspections ?? 0}
-        dateLabel={stats?.date}
+        items={selectedBreakdownItems}
+        totalActivations={
+          selectedTrendPoint?.activations ?? (isSelectedToday ? (stats?.today_activations ?? 0) : 0)
+        }
+        totalInspections={
+          selectedTrendPoint?.inspections ?? (isSelectedToday ? (stats?.today_inspections ?? 0) : 0)
+        }
+        dateLabel={effectiveSelectedDate}
+        isToday={isSelectedToday}
         loading={loading}
       />
     </div>

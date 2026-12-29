@@ -157,8 +157,22 @@ async def device_counts(session: AsyncSession, device_id: int) -> dict:
     }
 
 
+def _format_capacity_bytes(raw: Optional[int]) -> Optional[str]:
+    """将原始磁盘字节数转换为与前端一致的标准容量标签（如 128 GB、1 TB）。"""
+    if not raw or raw <= 0:
+        return None
+    gb = round(raw / 1_000_000_000)
+    if gb >= 1000 and gb % 1000 == 0:
+        return f"{gb // 1000} TB"
+    if gb >= 1024 and gb % 1024 == 0:
+        return f"{gb // 1024} TB"
+    if gb >= 1000:
+        return f"{round(gb / 1000, 1):g} TB"
+    return f"{gb} GB" if gb > 0 else None
+
+
 async def device_daily_stats(session: AsyncSession) -> dict:
-    """汇总近 7 日每日激活/质检设备数、今日与昨日统计，以及今日按 SKU 分组的激活与质检数（按北京时间自然日切分）。"""
+    """汇总近 7 日每日激活/质检设备数、今日与昨日统计，以及近 7 日每日按机型/内存/颜色分组统计（按北京时间自然日切分）。"""
     now_local = datetime.now(SHANGHAI_TZ)
     today_start = now_local.replace(hour=0, minute=0, second=0, microsecond=0)
     tomorrow_start = today_start + timedelta(days=1)
@@ -167,39 +181,125 @@ async def device_daily_stats(session: AsyncSession) -> dict:
     act_day_expr = func.date_trunc("day", func.timezone("Asia/Shanghai", Snapshot.captured_at))
     insp_day_expr = func.date_trunc("day", func.timezone("Asia/Shanghai", Inspection.completed_at))
 
-    act_daily_rows = (
+    marketing_name_expr = func.coalesce(func.nullif(func.btrim(Device.marketing_name), ""), "")
+    product_type_expr = func.coalesce(func.nullif(func.btrim(Device.product_type), ""), "")
+    product_name_expr = func.coalesce(func.nullif(func.btrim(Device.product_name), ""), "")
+    storage_label_expr = func.coalesce(func.nullif(func.btrim(Device.storage_label), ""), "")
+    color_expr = func.coalesce(func.nullif(func.btrim(Device.color), ""), "")
+    enclosure_color_expr = func.coalesce(func.nullif(func.btrim(Device.enclosure_color_code), ""), "")
+    device_color_expr = func.coalesce(func.nullif(func.btrim(Device.device_color_code), ""), "")
+
+    spec_columns = (
+        marketing_name_expr.label("marketing_name"),
+        product_type_expr.label("product_type"),
+        product_name_expr.label("product_name"),
+        storage_label_expr.label("storage_label"),
+        Device.total_disk_capacity.label("total_disk_capacity"),
+        color_expr.label("color"),
+        enclosure_color_expr.label("enclosure_color_code"),
+        device_color_expr.label("device_color_code"),
+        func.max(func.nullif(func.btrim(Device.sku), "")).label("sku"),
+    )
+    spec_group_by = (
+        marketing_name_expr,
+        product_type_expr,
+        product_name_expr,
+        storage_label_expr,
+        Device.total_disk_capacity,
+        color_expr,
+        enclosure_color_expr,
+        device_color_expr,
+    )
+
+    act_rows = (
         await session.execute(
             select(
                 act_day_expr.label("day"),
+                *spec_columns,
                 func.count(func.distinct(Snapshot.device_id)).label("cnt"),
             )
+            .join(Device, Device.id == Snapshot.device_id)
             .where(
                 Snapshot.event_type.in_(ACTIVATION_EVENT_TYPES),
                 Snapshot.captured_at >= week_start,
                 Snapshot.captured_at < tomorrow_start,
             )
-            .group_by(act_day_expr)
+            .group_by(act_day_expr, *spec_group_by)
         )
     ).all()
 
-    insp_daily_rows = (
+    insp_rows = (
         await session.execute(
             select(
                 insp_day_expr.label("day"),
+                *spec_columns,
                 func.count(func.distinct(Inspection.device_id)).label("cnt"),
             )
+            .join(Device, Device.id == Inspection.device_id)
             .where(
                 Inspection.completed_at >= week_start,
                 Inspection.completed_at < tomorrow_start,
             )
-            .group_by(insp_day_expr)
+            .group_by(insp_day_expr, *spec_group_by)
         )
     ).all()
 
-    act_by_day = {r.day.strftime("%Y-%m-%d"): int(r.cnt or 0) for r in act_daily_rows if r.day is not None}
-    insp_by_day = {r.day.strftime("%Y-%m-%d"): int(r.cnt or 0) for r in insp_daily_rows if r.day is not None}
+    act_by_day: dict[str, int] = {}
+    insp_by_day: dict[str, int] = {}
+    day_spec_maps: dict[str, dict[tuple, dict]] = {}
+
+    def _merge_spec_row(day_str: str, row, field: str) -> None:
+        cnt = int(row.cnt or 0)
+        if cnt <= 0:
+            return
+        resolved_storage = row.storage_label or _format_capacity_bytes(row.total_disk_capacity) or ""
+        key = (
+            row.marketing_name or "",
+            row.product_type or "",
+            row.product_name or "",
+            resolved_storage,
+            row.color or "",
+            row.enclosure_color_code or "",
+            row.device_color_code or "",
+        )
+        day_map = day_spec_maps.setdefault(day_str, {})
+        entry = day_map.get(key)
+        if entry is None:
+            entry = {
+                "marketing_name": row.marketing_name or None,
+                "product_type": row.product_type or None,
+                "product_name": row.product_name or None,
+                "storage_label": resolved_storage or None,
+                "color": row.color or None,
+                "enclosure_color_code": row.enclosure_color_code or None,
+                "device_color_code": row.device_color_code or None,
+                "sku": row.sku or None,
+                "activations": 0,
+                "inspections": 0,
+            }
+            day_map[key] = entry
+        elif not entry["sku"] and row.sku:
+            entry["sku"] = row.sku
+        entry[field] += cnt
+
+    for row in act_rows:
+        if row.day is None:
+            continue
+        day_str = row.day.strftime("%Y-%m-%d")
+        cnt = int(row.cnt or 0)
+        act_by_day[day_str] = act_by_day.get(day_str, 0) + cnt
+        _merge_spec_row(day_str, row, "activations")
+
+    for row in insp_rows:
+        if row.day is None:
+            continue
+        day_str = row.day.strftime("%Y-%m-%d")
+        cnt = int(row.cnt or 0)
+        insp_by_day[day_str] = insp_by_day.get(day_str, 0) + cnt
+        _merge_spec_row(day_str, row, "inspections")
 
     daily_trend = []
+    daily_breakdown: dict[str, list[dict]] = {}
     for offset in range(7):
         day_str = (week_start + timedelta(days=offset)).strftime("%Y-%m-%d")
         daily_trend.append(
@@ -209,83 +309,20 @@ async def device_daily_stats(session: AsyncSession) -> dict:
                 "inspections": insp_by_day.get(day_str, 0),
             }
         )
+        items = sorted(
+            day_spec_maps.get(day_str, {}).values(),
+            key=lambda item: (
+                -(item["activations"] + item["inspections"]),
+                -item["activations"],
+                item["marketing_name"] or item["product_type"] or "\uffff",
+                item["storage_label"] or "\uffff",
+                item["color"] or "\uffff",
+            ),
+        )
+        daily_breakdown[day_str] = items
 
     today_key = today_start.strftime("%Y-%m-%d")
     yesterday_key = (today_start - timedelta(days=1)).strftime("%Y-%m-%d")
-
-    sku_key_expr = func.coalesce(func.nullif(func.btrim(Device.sku), ""), "")
-
-    act_sku_rows = (
-        await session.execute(
-            select(
-                sku_key_expr.label("sku"),
-                func.max(Device.marketing_name).label("marketing_name"),
-                func.max(Device.storage_label).label("storage_label"),
-                func.count(func.distinct(Snapshot.device_id)).label("cnt"),
-            )
-            .join(Device, Device.id == Snapshot.device_id)
-            .where(
-                Snapshot.event_type.in_(ACTIVATION_EVENT_TYPES),
-                Snapshot.captured_at >= today_start,
-                Snapshot.captured_at < tomorrow_start,
-            )
-            .group_by(sku_key_expr)
-        )
-    ).all()
-
-    insp_sku_rows = (
-        await session.execute(
-            select(
-                sku_key_expr.label("sku"),
-                func.max(Device.marketing_name).label("marketing_name"),
-                func.max(Device.storage_label).label("storage_label"),
-                func.count(func.distinct(Inspection.device_id)).label("cnt"),
-            )
-            .join(Device, Device.id == Inspection.device_id)
-            .where(
-                Inspection.completed_at >= today_start,
-                Inspection.completed_at < tomorrow_start,
-            )
-            .group_by(sku_key_expr)
-        )
-    ).all()
-
-    sku_map: dict[str, dict] = {}
-    for row in act_sku_rows:
-        key = row.sku or ""
-        sku_map[key] = {
-            "sku": key or None,
-            "marketing_name": row.marketing_name,
-            "storage_label": row.storage_label,
-            "activations": int(row.cnt or 0),
-            "inspections": 0,
-        }
-    for row in insp_sku_rows:
-        key = row.sku or ""
-        entry = sku_map.get(key)
-        if entry is None:
-            sku_map[key] = {
-                "sku": key or None,
-                "marketing_name": row.marketing_name,
-                "storage_label": row.storage_label,
-                "activations": 0,
-                "inspections": int(row.cnt or 0),
-            }
-        else:
-            entry["inspections"] = int(row.cnt or 0)
-            if not entry["marketing_name"] and row.marketing_name:
-                entry["marketing_name"] = row.marketing_name
-            if not entry["storage_label"] and row.storage_label:
-                entry["storage_label"] = row.storage_label
-
-    today_by_sku = sorted(
-        sku_map.values(),
-        key=lambda item: (
-            -(item["activations"] + item["inspections"]),
-            -item["activations"],
-            item["sku"] or "\uffff",
-        ),
-    )
 
     return {
         "date": today_key,
@@ -295,7 +332,8 @@ async def device_daily_stats(session: AsyncSession) -> dict:
         "yesterday_activations": act_by_day.get(yesterday_key, 0),
         "yesterday_inspections": insp_by_day.get(yesterday_key, 0),
         "daily_trend": daily_trend,
-        "today_by_sku": today_by_sku,
+        "daily_breakdown": daily_breakdown,
+        "today_by_sku": daily_breakdown.get(today_key, []),
     }
 
 

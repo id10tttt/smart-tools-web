@@ -9,13 +9,20 @@ export interface DailyTrendPoint {
   inspections: number
 }
 
-export interface TodaySkuStat {
-  sku?: string | null
+export interface DailySpecStat {
   marketing_name?: string | null
+  product_type?: string | null
+  product_name?: string | null
   storage_label?: string | null
+  color?: string | null
+  enclosure_color_code?: string | null
+  device_color_code?: string | null
+  sku?: string | null
   activations: number
   inspections: number
 }
+
+export type TodaySkuStat = DailySpecStat
 
 export interface DeviceDailyStats {
   date?: string
@@ -25,6 +32,7 @@ export interface DeviceDailyStats {
   yesterday_activations: number
   yesterday_inspections: number
   daily_trend?: DailyTrendPoint[]
+  daily_breakdown?: Record<string, DailySpecStat[]>
   today_by_sku?: TodaySkuStat[]
 }
 
