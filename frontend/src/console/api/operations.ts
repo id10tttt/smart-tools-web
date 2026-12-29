@@ -62,6 +62,7 @@ export function listWorkerLogs(params: {
 
 export function listCatalogItems(params: {
   q?: string
+  device_type?: string
   missing?: string
   limit?: number
   page?: number
@@ -71,6 +72,7 @@ export function listCatalogItems(params: {
     page: String(params.page || 1),
   })
   if (params.q?.trim()) sp.set('q', params.q.trim())
+  if (params.device_type?.trim()) sp.set('device_type', params.device_type.trim())
   if (params.missing && params.missing !== 'all') sp.set('missing', params.missing)
   return authFetch<CatalogListResponse>(`/operations/catalog/items?${sp.toString()}`)
 }

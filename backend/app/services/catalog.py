@@ -466,6 +466,7 @@ async def list_catalog_items(
     cache: Optional[Redis],
     *,
     q: Optional[str] = None,
+    device_type: Optional[str] = None,
     missing: Optional[str] = None,
     limit: int = 80,
     page: int = 1,
@@ -567,10 +568,30 @@ async def list_catalog_items(
         )
 
     filtered = all_items
+    if device_type and device_type.strip():
+        dt = device_type.strip().casefold()
+        prefixes = {
+            "iphone": ("iphone",),
+            "ipad": ("ipad",),
+            "mac": ("mac", "imac"),
+            "watch": ("watch",),
+        }.get(dt, (dt,))
+        filtered = [
+            item
+            for item in filtered
+            if any(
+                (item.get("device_sku") or "").casefold().startswith(prefix)
+                or (item.get("marketing_name") or "").casefold().startswith(prefix)
+                for prefix in prefixes
+            )
+        ]
+
     if missing == "colors":
         filtered = [item for item in filtered if not item["colors"]]
     elif missing == "products":
         filtered = [item for item in filtered if not item["products"]]
+    elif missing == "complete":
+        filtered = [item for item in filtered if item["colors"] and item["products"]]
 
     if q and q.strip():
         needle = q.strip().casefold()
