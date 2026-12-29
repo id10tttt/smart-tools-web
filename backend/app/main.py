@@ -46,6 +46,11 @@ from app.api.main import api_router
 from app.core.config import API_V1_STR, MAX_ATTACHMENT_BODY, MAX_BODY, Settings
 from app.core.db import session_factory
 from app.core.rsa_crypto import RsaDecryptionError, RsaKeyManager
+from app.services.catalog import (
+    CATALOG_VERSION_KEY,
+    load_catalog_from_db,
+    sync_erp_catalog,
+)
 from app.services.cos_storage import CosStorage
 from app.services.request_log import RequestLogBuffer, record_request_log
 from app.services.vpp_client import AppleVppClient, TokenProvider
@@ -138,6 +143,8 @@ async def lifespan(app: FastAPI):
     )
     app.state.cos = CosStorage(settings) if settings.cos_configured else None
     app.state.catalog = {}
+    app.state.catalog_version = None
+    app.state.catalog_checked_at = 0.0
     cache = Redis.from_url(
         settings.redis_url,
         socket_connect_timeout=0.3,
@@ -182,6 +189,30 @@ async def lifespan(app: FastAPI):
             pool_pre_ping=settings.DB_POOL_PRE_PING,
         ) as sessions:
             app.state.sessions = sessions
+            try:
+                async with sessions() as catalog_session:
+                    remote_version = None
+                    if cache is not None:
+                        try:
+                            remote_version = await cache.get(CATALOG_VERSION_KEY)
+                        except RedisError:
+                            remote_version = None
+                    loaded = await load_catalog_from_db(catalog_session, version=remote_version or "db")
+                    if loaded.get("models"):
+                        app.state.catalog = loaded
+                        app.state.catalog_version = remote_version or "db"
+                    elif settings.erp_mappings_url:
+                        summary, synced_catalog = await sync_erp_catalog(
+                            catalog_session,
+                            settings,
+                            http_client=erp_http_client,
+                            cache=cache,
+                        )
+                        if synced_catalog is not None:
+                            app.state.catalog = synced_catalog
+                            app.state.catalog_version = summary.get("version")
+            except Exception:
+                logger.warning("启动加载设备映射表失败，将在后续同步任务中重试", exc_info=True)
             log_buffer = RequestLogBuffer(sessions)
             log_buffer.start()
             app.state.log_buffer = log_buffer

@@ -50,6 +50,8 @@ class ServiceSettings(BaseSettings):
     ERP_PASSWORD: Optional[str] = Field(default=None, repr=False)
     ERP_REPORT_PATH: str = "/api/v1/giggle/check/report"
     ERP_TRACES_PATH: str = "/api/v1/stock/lot/traces"
+    ERP_MAPPINGS_PATH: str = "/api/v1/oms/device/mappings"
+    ERP_CATALOG_SYNC_INTERVAL_SECONDS: float = Field(default=300.0, gt=0, le=86400)
     ERP_SYNC_TIMEOUT_SECONDS: float = Field(default=30.0, gt=0, le=300)
     ERP_SYNC_RATE_LIMIT: str = "30/m"
     ERP_TRACE_PULL_ENABLED: bool = False
@@ -100,6 +102,15 @@ class ServiceSettings(BaseSettings):
             return None
         base = self.ERP_BASE_URL.rstrip("/")
         path = "/" + self.ERP_TRACES_PATH.lstrip("/")
+        return f"{base}{path}"
+
+    @property
+    def erp_mappings_url(self) -> Optional[str]:
+        """拼接 ERP 设备型号与颜色映射公开快照地址。"""
+        if not self.ERP_BASE_URL:
+            return None
+        base = self.ERP_BASE_URL.rstrip("/")
+        path = "/" + self.ERP_MAPPINGS_PATH.lstrip("/")
         return f"{base}{path}"
 
     @property

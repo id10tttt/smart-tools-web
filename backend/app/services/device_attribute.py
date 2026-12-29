@@ -148,4 +148,5 @@ def merge_attributes(device: Device, attrs: dict, at: datetime, reference: str, 
     )}
     values["version_conflict"] = sources.get("version", {}).get("conflict")
     for key, value in map_product(values, catalog).items():
-        setattr(device, key, value)
+        if value is not None or key in ("mapping_version", "mapping_status"):
+            setattr(device, key, value)

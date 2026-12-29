@@ -11,6 +11,7 @@ from sqlmodel import SQLModel
 from app.api.deps import SessionDep
 from app.models.device_inspection import InspectionInput, Report
 from app.models.device_snapshot import SnapshotInput
+from app.services.catalog import get_active_catalog
 from app.services.device_ingest import submit
 
 router = APIRouter(prefix="/client", tags=["client"])
@@ -48,7 +49,8 @@ async def desktop(body: DesktopUpload, request: Request, session: SessionDep):
     data.update(source=source, event_type="device_read" if body.device_snapshot is not None else "activation")
     data["extensions"] = {key: value for key, value in body.extensions.items()
                           if key in ("OEM", "MDM", "iCloud")}
-    result, = await submit(session, SnapshotInput, [data], source, request.app.state.catalog)
+    catalog = await get_active_catalog(request.app.state, session)
+    result, = await submit(session, SnapshotInput, [data], source, catalog)
     if result["status"] >= 400:
         raise HTTPException(result["status"], result["error"])
     return {"state": "success", "data": {**result, "accepted": True}}
@@ -72,6 +74,7 @@ async def ios(body: IOSUpload, request: Request, response: Response, session: Se
         revision = json.dumps(stable, sort_keys=True, ensure_ascii=False)
     event_id = uuid5(report_id, f"{source}:{revision}")
     data.update(schema_version=1, source=source, event_id=event_id, inspection_id=event_id)
-    result, = await submit(session, InspectionInput, [data], source, request.app.state.catalog, legacy_ios=True)
+    catalog = await get_active_catalog(request.app.state, session)
+    result, = await submit(session, InspectionInput, [data], source, catalog, legacy_ios=True)
     response.status_code = result["status"]
     return result

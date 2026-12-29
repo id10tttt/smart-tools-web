@@ -3,6 +3,7 @@
 from .base import Base
 from .device import Device
 from .device_attachment import Attachment
+from .device_catalog import DeviceColorMapping, DeviceModelMapping, DeviceProductMapping
 from .device_identifier import Identifier
 from .device_inspection import Inspection
 from .device_snapshot import Snapshot
@@ -15,6 +16,9 @@ __all__ = [
     "Attachment",
     "Base",
     "Device",
+    "DeviceColorMapping",
+    "DeviceModelMapping",
+    "DeviceProductMapping",
     "ErpSyncJob",
     "Identifier",
     "Inspection",

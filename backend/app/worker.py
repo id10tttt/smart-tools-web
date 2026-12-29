@@ -9,6 +9,11 @@ from redis.asyncio import Redis
 
 from app.core.config import ServiceSettings
 from app.core.db import session_factory
+from app.services.catalog import (
+    CATALOG_VERSION_KEY,
+    load_catalog_from_db,
+    sync_erp_catalog,
+)
 from app.services.erp_sync import drain_erp_sync
 from app.services.erp_trace_pull import pull_erp_lot_traces
 from app.services.outbox import cleanup, drain
@@ -34,6 +39,7 @@ celery.conf.update(
     task_routes={
         "smart.erp_sync": {"queue": "erp_sync"},
         "smart.erp_trace_pull": {"queue": "erp_sync"},
+        "smart.erp_catalog_sync": {"queue": "erp_sync"},
         "smart.vpp.*": {"queue": "vpp"},
     },
     beat_schedule={
@@ -43,6 +49,11 @@ celery.conf.update(
             "task": "smart.erp_trace_pull",
             "schedule": settings.ERP_TRACE_PULL_INTERVAL_SECONDS,
             "options": {"expires": max(int(settings.ERP_TRACE_PULL_INTERVAL_SECONDS), 30), "queue": "erp_sync"},
+        },
+        "erp_catalog_sync": {
+            "task": "smart.erp_catalog_sync",
+            "schedule": settings.ERP_CATALOG_SYNC_INTERVAL_SECONDS,
+            "options": {"expires": max(int(settings.ERP_CATALOG_SYNC_INTERVAL_SECONDS), 60), "queue": "erp_sync"},
         },
         "cleanup": {"task": "smart.cleanup", "schedule": 3600.0},
         "vpp_drain": {"task": "smart.vpp.drain", "schedule": 3.0, "options": {"expires": 20, "queue": "vpp"}},
@@ -118,7 +129,29 @@ async def consume_erp_trace_pull(force: bool = False) -> dict:
     try:
         async with _worker_session_factory() as sessions:
             async with sessions() as session:
-                return await pull_erp_lot_traces(session, settings, cache=cache, force=force)
+                version = None
+                try:
+                    version = await cache.get(CATALOG_VERSION_KEY)
+                except Exception:
+                    version = None
+                catalog = await load_catalog_from_db(session, version=version or "db")
+                return await pull_erp_lot_traces(
+                    session, settings, cache=cache, catalog=catalog, force=force
+                )
+    finally:
+        await cache.aclose()
+
+
+async def consume_erp_catalog_sync(force: bool = False) -> dict:
+    """从 ERP 拉取设备型号、容量产品与颜色映射并刷新本地数据库表。"""
+    if not settings.erp_mappings_url:
+        return {"skipped": True, "reason": "erp_base_url_not_configured"}
+    cache = Redis.from_url(settings.redis_url, socket_connect_timeout=0.5, socket_timeout=0.5, decode_responses=True)
+    try:
+        async with _worker_session_factory() as sessions:
+            async with sessions() as session:
+                summary, _ = await sync_erp_catalog(session, settings, cache=cache, force=force)
+                return summary
     finally:
         await cache.aclose()
 
@@ -177,6 +210,12 @@ def sync_erp_reports() -> int:
 def pull_erp_traces(force: bool = False) -> dict:
     """定期或手动从 ERP 按 write_date 增量拉取批次详情及追溯节点。"""
     return asyncio.run(consume_erp_trace_pull(force=force))
+
+
+@celery.task(name="smart.erp_catalog_sync")
+def sync_erp_device_catalog(force: bool = False) -> dict:
+    """定期或手动从 ERP 全量同步设备型号、容量与颜色映射表。"""
+    return asyncio.run(consume_erp_catalog_sync(force=force))
 
 
 @celery.task(name="smart.cleanup")

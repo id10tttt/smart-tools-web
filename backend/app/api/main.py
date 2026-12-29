@@ -3,10 +3,11 @@
 from typing import Optional
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request
+from fastapi import APIRouter, Depends, HTTPException, Query, Request
 
 from app.api.deps import DEFAULT_LIMIT, DEFAULT_PAGE, Limit, Page, SessionDep, require_reader
 from app.api.routes import attachment, auth, client, device, device_inspection, device_snapshot, vpp
+from app.services.catalog import get_catalog_status, sync_erp_catalog
 from app.services.device_query import backlog
 from app.services.erp_sync import erp_sync_overview, retry_erp_sync
 from app.services.request_log import get_request_log, list_request_logs
@@ -43,6 +44,38 @@ async def erp_sync_status(
 async def erp_sync_retry(uuid: UUID, session: SessionDep):
     """将指定质检报告的 ERP 同步任务重置为立即重试。"""
     return await retry_erp_sync(session, uuid)
+
+
+@api_router.get("/operations/catalog", dependencies=[Depends(require_reader)])
+async def catalog_status(request: Request, session: SessionDep):
+    """查看本地设备型号、容量与颜色映射表统计及最近同步状态。"""
+    return await get_catalog_status(
+        session,
+        request.app.state.settings,
+        request.app.state.cache,
+    )
+
+
+@api_router.post("/operations/catalog/sync", dependencies=[Depends(require_reader)])
+async def catalog_sync(request: Request, session: SessionDep):
+    """立即从 ERP 同步最新的设备型号、容量与颜色映射到本地数据库并刷新缓存。"""
+    settings = request.app.state.settings
+    if not settings.erp_mappings_url:
+        raise HTTPException(400, "ERP_BASE_URL 未配置，无法同步设备映射")
+    try:
+        summary, catalog = await sync_erp_catalog(
+            session,
+            settings,
+            http_client=request.app.state.erp_http_client,
+            cache=request.app.state.cache,
+            force=True,
+        )
+    except Exception as exc:
+        raise HTTPException(502, f"同步 ERP 设备映射失败: {exc}") from exc
+    if catalog is not None:
+        request.app.state.catalog = catalog
+        request.app.state.catalog_version = summary.get("version")
+    return summary
 
 
 @api_router.get("/operations/request-logs", dependencies=[Depends(require_reader)])
